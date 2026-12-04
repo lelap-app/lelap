@@ -87,6 +87,7 @@ describe('musicScore', () => {
   it('never suggests what is surely a book', () => {
     const strong = { isrc: 'XX0AB2400001', genre: 'Pop' };
     expect(musicScore(song({ fileName: 'Example.m4b' }, strong)).suggest).toBe(false);
+    expect(musicScore(song({ fileName: 'Example.m4b.mp4' }, strong)).suggest).toBe(false);
     expect(musicScore(song({}, { ...strong, mediaKind: 'audiobook' })).suggest).toBe(false);
     expect(musicScore(song({}, { ...strong, mediaKind: 'podcast' })).suggest).toBe(false);
     expect(musicScore(song({ chapterCount: 3 }, strong)).suggest).toBe(false);
