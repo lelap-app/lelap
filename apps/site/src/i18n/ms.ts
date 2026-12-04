@@ -27,6 +27,8 @@ export const ms: Record<string, string> = {
   'Add-ons made by others run on their own servers. We can’t remove them, but we’ll tell you what we know about where one is hosted.':
     'Alat tambah yang dibuat oleh pihak lain berjalan pada pelayan mereka sendiri. Kami tidak dapat membuangnya, tetapi kami akan memberitahu anda apa yang kami tahu tentang tempat ia dihoskan.',
   'Audio never passes through our servers': 'Audio tidak pernah melalui pelayan kami',
+  'An early release: everything on this page works, and you may still meet a rough edge. No Play Store and no account. Every channel ships the same signed APK.':
+    'Keluaran awal: semua yang ada di halaman ini berfungsi, dan anda mungkin masih menemui kekurangan kecil. Tanpa Play Store dan tanpa akaun. Setiap saluran menyediakan APK bertandatangan yang sama.',
   Beta: 'Beta',
   'Bring your own files': 'Bawa fail anda sendiri',
   'Bring your places and finished books from Smart AudioBook Player, your podcasts and played episodes from AntennaPod, and your shelves and read books from Goodreads.':
@@ -121,8 +123,6 @@ export const ms: Record<string, string> = {
   'No audio through us': 'Tiada audio melalui kami',
   'No iOS app is planned. iPhone and iPad can use the web app, with streaming and in-app downloads.':
     'Tiada aplikasi iOS dirancang. iPhone dan iPad boleh menggunakan aplikasi web, dengan strim dan muat turun dalam aplikasi.',
-  'No Play Store and no account. Every channel ships the same signed APK.':
-    'Tanpa Play Store dan tanpa akaun. Setiap saluran menyediakan APK bertandatangan yang sama.',
   'No. To continue on another device, pair it with a sync code. Skip that and everything stays on the one device.':
     'Tidak. Untuk menyambung di peranti lain, gandingkannya dengan kod segerak. Langkau langkah itu dan semuanya kekal dalam satu peranti itu.',
   'No. An add-on is just a web address that anyone can build, host and share, and you decide whose you trust. We can’t check what someone else’s add-on connects to, or keep checking as it changes, so we won’t vouch for any of it. We publish our own add-ons for open sources and the SDK, nothing else.':
@@ -139,7 +139,8 @@ export const ms: Record<string, string> = {
     'Pada skrin lebar, pemain berada di sebelah pustaka anda. Aplikasi web mempunyai pintasan papan kekunci untuk main, langkau dan kelajuan.',
   'On Android, finds chapters at the long silences of a book without any. Skips a podcast’s intro and outro, set once per podcast.':
     'Di Android, mencari bab pada senyap panjang dalam buku yang tiada bab. Melangkau pengenalan dan penutup podcast, ditetapkan sekali bagi setiap podcast.',
-  'Open source · Android · Web · Self-hosted': 'Sumber terbuka · Android · Web · Hos sendiri',
+  'Open source · Early release · Android, web, self-hosted':
+    'Sumber terbuka · Keluaran awal · Android, web, hos sendiri',
   'Open source · Beta · Android and web': 'Sumber terbuka · Beta · Android dan web',
   'Open source, so you can check every line of that claim.':
     'Sumber terbuka, jadi anda boleh menyemak setiap baris dakwaan itu.',
