@@ -50,9 +50,6 @@ Upgrade with `git pull`, then `docker compose pull && docker compose up -d`; the
 rebuilt whenever the checkout changed, which takes a few minutes. Every setting is in
 [`.env.example`](.env.example).
 
-The admin pages, generated secrets and health checks came after `v0.1.0-beta.8`. Until a release
-has them, build the images from your checkout: `docker compose build && docker compose up -d`.
-
 ## Admin page
 
 Each service has a small admin page on a port of its own (9787 to 9790): its version, how long it

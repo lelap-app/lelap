@@ -91,7 +91,7 @@ Decisions and architecture live in [`brief.md`](brief.md).
 | [M78 Casting 4](milestones/m78.md)                   | Done        |          11 | Speaker groups across protocols, and Cast device authentication enforced                                                                                             |
 | [M79 Library by progress](milestones/m79.md)         | Done        |           4 | The Library in three groups, In progress, Not started and Finished, each in its own order                                                                            |
 | [M80 App polish 2](milestones/m80.md)                | In progress |           7 | A zoomed scrubber, matched covers kept offline, faster web saves, player tools at 320 dp                                                                             |
-| [M81 Test round 2](milestones/m81.md)                | Planned     |             | A full phone round over adb and the fixes it finds, the gate for v0.1.0                                                                                              |
+| [M81 Test round 2](milestones/m81.md)                | Planned     |             | A full phone round over adb and the fixes it finds, on the way to v1.0.0                                                                                             |
 | [M82 First start](milestones/m82.md)                 | Done        |          10 | A first start that helps: choose a folder or a server, suggested add-ons, helpful empty states                                                                       |
 | [M83 Accessibility 2](milestones/m83.md)             | Done        |          10 | One pass over every screen with TalkBack, large text and contrast                                                                                                    |
 | [M84 Better sound](milestones/m84.md)                | Done        |          12 | Voice boost, skip silence and even loudness between books                                                                                                            |
@@ -170,7 +170,7 @@ Decisions and architecture live in [`brief.md`](brief.md).
 <!-- milestones:end -->
 
 The first stable release is `v0.1.0`, shipped by [M40](milestones/m40.md) with everything built so
-far.
+far. `v1.0.0` follows once no open check is left in a milestone file without a reason next to it.
 
 ## Future goals
 
