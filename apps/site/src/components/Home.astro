@@ -242,7 +242,7 @@ const compose = `services:
     <div class="hero-copy">
       <span class="pill">
         {site.released
-          ? t(lang, 'Open source · Android · Web · Self-hosted')
+          ? t(lang, 'Open source · Early release · Android, web, self-hosted')
           : site.beta
             ? t(lang, 'Open source · Beta · Android and web')
             : t(lang, 'In development · Open source · Android and web')}
@@ -441,7 +441,10 @@ const compose = `services:
         <h2 class="h2">{t(lang, 'Get it on Android, or open it in a browser.')}</h2>
         <p class="lead">
           {site.released
-            ? t(lang, 'No Play Store and no account. Every channel ships the same signed APK.')
+            ? t(
+                lang,
+                'An early release: everything on this page works, and you may still meet a rough edge. No Play Store and no account. Every channel ships the same signed APK.',
+              )
             : site.beta
               ? t(
                   lang,
