@@ -1,0 +1,3 @@
+The first stable Lelap: audiobooks and podcasts from your own files and servers and from open sources, with downloads, encrypted sync, casting and Android Auto.
+
+New since the last beta: a folder of podcast episodes skips played ones and marks each episode it finishes, a Previous chapter button in car mode, transcripts offline, 0.9× speed (steps now stop at 2×), and audiobooks saved as .mp4 in the library.

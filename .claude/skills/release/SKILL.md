@@ -72,9 +72,9 @@ Keep the task list in this order. Stop and ask where a step says so.
     (`npm view @lelap/sdk version`). Pending changesets mean the docs site may already describe
     features `npm install` doesn't give yet; ask whether to release the SDK first. SDK changes
     with no changeset: ask whether one is needed.
-- **Open checks:** there are many, so don't list them all. For a stable release, the release
-  milestone's “Done when” (`docs/milestones/m40.md`: no open check older than the milestone
-  without a reason) is the gate: ask the user whether it holds. Under Known issues, name only
+- **Open checks:** there are many, so don't list them all. They don't hold back a `0.x`
+  release; `v1.0.0` waits until no open check is left without a reason next to it (see
+  `docs/milestones/m40.md`). For `v1.0.0`, ask the user whether that holds. Under Known issues, name only
   features a user would try and that are untested on real hardware (for example casting or
   Android Auto when their follow-up checks are open).
 
