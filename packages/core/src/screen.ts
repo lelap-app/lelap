@@ -200,7 +200,7 @@ export function zoneAt(zones: readonly DropZone[], x: number, y: number): string
 }
 
 /** The speeds the player offers, slowest first. */
-export const SPEED_STEPS = [0.8, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3] as const;
+export const SPEED_STEPS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5] as const;
 
 /** The next speed up or down from `current`, which need not be one of the steps. */
 export function stepSpeed(current: number, faster: boolean): number {

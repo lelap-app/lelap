@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import { fetchLibriVoxBook } from './librivox';
 
 const DEFAULT_BOOK_ID = '254';
-const SPEEDS = [0.8, 1, 1.25, 1.5, 2, 3];
+const SPEEDS = [0.8, 0.9, 1, 1.25, 1.5, 2];
 const SLEEP_TIMER_MINUTES = [1, 5, 15];
 
 const INITIAL_STATE: PlayerState = {

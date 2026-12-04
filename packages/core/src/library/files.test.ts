@@ -9,6 +9,7 @@ import {
   type ImageSize,
   isAudioFile,
   isImageFile,
+  stripExtension,
 } from './files';
 import { groupIntoBooks } from './group';
 
@@ -320,6 +321,7 @@ describe('isAudioFile', () => {
       'g.opus',
       'h.flac',
       'i.wav',
+      'j.m4b.mp4',
     ]) {
       expect(isAudioFile(name), name).toBe(true);
     }
@@ -329,6 +331,16 @@ describe('isAudioFile', () => {
     for (const name of ['cover.jpg', 'position.dat', 'notes.xml', '.nomedia', 'mp3']) {
       expect(isAudioFile(name), name).toBe(false);
     }
+  });
+});
+
+describe('stripExtension', () => {
+  it('drops the extension, and the m4b of an m4b saved as mp4', () => {
+    expect(stripExtension('Emma.mp3')).toBe('Emma');
+    expect(stripExtension('Emma.m4b.mp4')).toBe('Emma');
+    expect(stripExtension('Emma.M4A.MP4')).toBe('Emma');
+    expect(stripExtension('Emma.m4b.mp3')).toBe('Emma.m4b');
+    expect(stripExtension('.nomedia')).toBe('.nomedia');
   });
 });
 
