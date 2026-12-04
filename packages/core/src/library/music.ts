@@ -144,6 +144,7 @@ export function isSurelyBook(item: MusicEvidence): boolean {
     item.fileCount !== 1 ||
     item.chapterCount > 0 ||
     extension(item.fileName) === 'm4b' ||
+    /\.m4b\.mp4$/i.test(item.fileName) ||
     item.tags?.mediaKind === 'audiobook' ||
     item.tags?.mediaKind === 'podcast'
   );
