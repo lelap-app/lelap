@@ -42,8 +42,8 @@ export const ms: Record<string, string> = {
 
   'Chapters where there were none': 'Bab untuk buku tanpa bab',
   'Clearer voices': 'Suara yang lebih jelas',
-  'Coming after the first stable release. F-Droid builds Lelap from source and, when the result matches ours, ships the same signed APK, so you can switch between F-Droid and the direct download without reinstalling.':
-    'Akan tiba selepas keluaran stabil pertama. F-Droid membina Lelap daripada kod sumber dan, apabila hasilnya sepadan dengan binaan kami, mengedarkan APK bertandatangan yang sama, jadi anda boleh bertukar antara F-Droid dan muat turun terus tanpa memasang semula.',
+  'Coming soon. F-Droid builds Lelap from source and, when the result matches ours, ships the same signed APK, so you can switch between F-Droid and the direct download without reinstalling.':
+    'Akan datang. F-Droid membina Lelap daripada kod sumber dan, apabila hasilnya sepadan dengan binaan kami, mengedarkan APK bertandatangan yang sama, jadi anda boleh bertukar antara F-Droid dan muat turun terus tanpa memasang semula.',
   'Coming soon': 'Akan datang',
   'Connect the libraries you already have through add-ons, download for the flight, and drift off to a timer that fades. Open source, no account, no app store, no lock-in.':
     'Sambungkan pustaka yang sudah anda miliki melalui alat tambah, muat turun untuk penerbangan, dan terlelap diiringi pemasa yang beransur senyap. Sumber terbuka, tanpa akaun, tanpa gedung aplikasi, tanpa ikatan.',
@@ -92,8 +92,8 @@ export const ms: Record<string, string> = {
   'How it works': 'Cara ia berfungsi',
   'How to reach you, and that you are authorised to act for the rights holder':
     'Cara menghubungi anda, dan pengesahan bahawa anda diberi kuasa untuk bertindak bagi pihak pemegang hak',
-  'Import m4b, mp3, opus and flac, or point it at a folder. Chapters come from the tags, covers from the tags or an image beside the audio, and a book you own plays from its catalog page. A folder of episodes can show as a podcast. OPML in and out for podcasts.':
-    'Import m4b, mp3, opus dan flac, atau tunjukkan folder. Bab diambil daripada tag, kulit buku daripada tag atau imej di sebelah audio, dan buku milik anda dimainkan dari halaman katalognya. Folder episod boleh dipaparkan sebagai podcast. Import dan eksport OPML untuk podcast.',
+  'Import m4b, mp4, mp3, opus and flac, or point it at a folder. Chapters come from the tags, covers from the tags or an image beside the audio, and a book you own plays from its catalog page. A folder of episodes can show as a podcast. OPML in and out for podcasts.':
+    'Import m4b, mp4, mp3, opus dan flac, atau tunjukkan folder. Bab diambil daripada tag, kulit buku daripada tag atau imej di sebelah audio, dan buku milik anda dimainkan dari halaman katalognya. Folder episod boleh dipaparkan sebagai podcast. Import dan eksport OPML untuk podcast.',
   'In development · Open source · Android and web':
     'Dalam pembangunan · Sumber terbuka · Android dan web',
   'Is it free?': 'Adakah ia percuma?',
