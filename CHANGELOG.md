@@ -2,6 +2,74 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.1.0 (2026-12-04)
+
+The first stable Lelap. It changes the app’s Android code since beta 18, so Android needs the new
+APK: beta 18 can’t get it over the air. The app’s database gains one column on first start; no
+new permissions. The betas below list every change in detail.
+
+### What Lelap does
+
+- Plays audiobooks and podcasts in the background with the screen off, from m4b, m4a, mp4,
+  mp3, aac, ogg, opus, flac and wav files. Speed per book from 0.8× to 2×, smart rewind after a
+  pause, chapters, bookmarks, a sleep timer that fades out, voice boost, skip silence and even
+  loudness.
+- Brings your books in from folders on the phone or an SD card, WebDAV, S3-compatible storage,
+  SMB and SFTP shares, Jellyfin, Emby, Plex, Navidrome and other Subsonic servers, Audiobookshelf
+  and OPDS catalogs, and through add-ons: LibriVox, Open Library, Podcast Index, RSS feeds, the
+  Internet Archive and Open Yale Courses, or add-ons you write yourself.
+- Downloads for offline listening, with Wi-Fi and charging rules, and works fully in airplane
+  mode.
+- Organises with tags, playlists, smart lists, one Up next queue, whole series in reading
+  order, ratings, listening stats and a year in sound.
+- Syncs your place between devices with a pairing code: no account, end-to-end encrypted. It
+  keeps Hardcover and a gPodder server up to date too.
+- Casts to Sonos, DLNA, Google Cast and FCast speakers, alone or as a group, and works in a car
+  mode and in Android Auto.
+- Comes in five themes, works with TalkBack and the largest text size, tablets and foldables,
+  has profiles for a household, and speaks English and Bahasa Melayu.
+
+### New since beta 18
+
+- A folder shown as a podcast skips episodes already played when it plays on into them, even with
+  the app closed, and checks off each episode it plays to the end. (#296)
+- On a podcast folder’s page, Play next and Add to Up next work on one episode, and a swipe to the
+  left marks an episode played or not, with Undo. The Library row says how many episodes are
+  left. (#296)
+- Car mode has a Previous chapter button beside Next chapter. (#297)
+- Audiobooks saved as `.mp4`, such as `Book.m4b.mp4`, show up in the library under their own
+  name. (#303)
+
+### Improved since beta 18
+
+- Speed steps run from 0.8× to 2× and include 0.9×. A book already set to 2.5× or 3× keeps its
+  speed until you change it. (#303)
+- Downloaded episodes and book parts keep their transcripts, so the transcript screen works
+  offline. (#297)
+- Add-on catalogs, covers and series load from what the app kept, for as long as the add-on allows
+  and at most a day; pull Home down to ask again. Settings → Add-ons remembers each add-on’s health
+  across starts. (#297)
+- A book whose download is waiting or running offers Cancel download instead of Download, and a
+  download from a server with a home and an away address uses the one that answers when it
+  starts. (#297)
+
+### Fixed since beta 18
+
+- Pressing Next in the notification mid-episode no longer marks that episode played, and marks
+  synced between devices whose folders differ land on the right episode. (#296)
+- Choosing another library folder gives back the old folder’s access. (#297)
+
+### Self-hosting and add-on developers
+
+- The images are tagged `latest`, `0.1` and `0.1.0` from now on; `beta` stays on the last beta.
+- The release workflow removes old over-the-air updates and keeps a list of what it published,
+  `ota/history.json`, in the downloads bucket. (#297)
+
+### Known issues
+
+- Casting to real speakers, Android Auto, voice search and live streams have had little testing on
+  real hardware yet. The update from beta 18 hasn’t been tried on a phone.
+
 ## 0.1.0-beta.18 (2026-11-24)
 
 No native changes, so beta 17 gets this over the air. The app's database gains two columns on

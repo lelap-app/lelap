@@ -6,15 +6,16 @@ Lelap is an open-source player for audiobooks and podcasts. The app plays, downl
 your place and syncs it; add-ons bring the catalogs, metadata and audio sources. It runs on Android
 and on the web from one codebase, and every server piece can be self-hosted with Docker.
 
-> **Status:** beta. The Android beta is on
-> [GitHub Releases](https://github.com/lelap-app/lelap/releases) and updates itself; the first
-> stable version follows a round of testing on phones. Decisions and architecture are in
-> [`docs/brief.md`](docs/brief.md), progress in [`docs/roadmap.md`](docs/roadmap.md).
+> **Status:** stable since 0.1.0. The Android app is on
+> [GitHub Releases](https://github.com/lelap-app/lelap/releases) and the downloads host, and
+> updates itself; F-Droid comes later. The web app needs no install. Decisions and architecture
+> are in [`docs/brief.md`](docs/brief.md), progress in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## What it does
 
-- Plays audiobooks and podcasts in the background, with the screen off. On Android a call pauses
-  it or lowers the volume to a level you choose.
+- Plays audiobooks and podcasts (m4b, m4a, mp4, mp3, aac, ogg, opus, flac and wav) in the
+  background, with the screen off. On Android a call pauses it or lowers the volume to a level you
+  choose.
 - Downloads for offline listening, and works fully in airplane mode.
 - Remembers speed per book, rewinds smartly after pauses, and fades out with the sleep timer; after
   the timer the player offers to go back to when you last used it. On Android a bedtime routine can
