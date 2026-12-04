@@ -60,6 +60,7 @@ describe('stepSpeed', () => {
   it('moves one step', () => {
     expect(stepSpeed(1, true)).toBe(1.1);
     expect(stepSpeed(1.25, false)).toBe(1.1);
+    expect(stepSpeed(1, false)).toBe(0.9);
   });
 
   it('finds the nearest step from a speed between them', () => {
@@ -68,7 +69,7 @@ describe('stepSpeed', () => {
   });
 
   it('stops at the ends', () => {
-    expect(stepSpeed(3, true)).toBe(3);
+    expect(stepSpeed(2, true)).toBe(2);
     expect(stepSpeed(0.8, false)).toBe(0.8);
   });
 
@@ -76,6 +77,9 @@ describe('stepSpeed', () => {
     expect(stepSpeed(0.5, false)).toBe(0.5);
     expect(stepSpeed(0.5, true)).toBe(0.8);
     expect(stepSpeed(3.5, true)).toBe(3.5);
+    // 2.5× and 3× are no longer steps; a book saved at either steps down to 2×.
+    expect(stepSpeed(3, false)).toBe(2);
+    expect(stepSpeed(2.5, false)).toBe(2);
   });
 });
 

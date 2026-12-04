@@ -1,6 +1,18 @@
 import type { KindTags, StoredChapter } from '../schema';
 
-const AUDIO_EXTENSIONS = new Set(['mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav']);
+// `mp4` too: some tools save audiobooks as `Book.m4b.mp4`, and Media3 plays the audio track.
+const AUDIO_EXTENSIONS = new Set([
+  'mp3',
+  'm4a',
+  'm4b',
+  'mp4',
+  'aac',
+  'ogg',
+  'oga',
+  'opus',
+  'flac',
+  'wav',
+]);
 
 /** A file from a scan of the library folder, with its tags. */
 export type ScannedFile = {
@@ -36,7 +48,10 @@ export function isAudioFile(name: string): boolean {
 
 export function stripExtension(name: string): string {
   const dot = name.lastIndexOf('.');
-  return dot > 0 ? name.slice(0, dot) : name;
+  if (dot <= 0) return name;
+  const stem = name.slice(0, dot);
+  // `Book.m4b.mp4` is named `Book`, not `Book.m4b`.
+  return name.slice(dot + 1).toLowerCase() === 'mp4' ? stem.replace(/\.m4[ab]$/i, '') : stem;
 }
 
 // Danish collation puts æ, ø and å after z, matching how the maintainer's library is named.
