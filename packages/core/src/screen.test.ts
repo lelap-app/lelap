@@ -69,7 +69,7 @@ describe('stepSpeed', () => {
   });
 
   it('stops at the ends', () => {
-    expect(stepSpeed(2.5, true)).toBe(2.5);
+    expect(stepSpeed(2, true)).toBe(2);
     expect(stepSpeed(0.8, false)).toBe(0.8);
   });
 
@@ -77,8 +77,9 @@ describe('stepSpeed', () => {
     expect(stepSpeed(0.5, false)).toBe(0.5);
     expect(stepSpeed(0.5, true)).toBe(0.8);
     expect(stepSpeed(3.5, true)).toBe(3.5);
-    // 3× is no longer a step; a book saved at it steps down to 2.5×.
-    expect(stepSpeed(3, false)).toBe(2.5);
+    // 2.5× and 3× are no longer steps; a book saved at either steps down to 2×.
+    expect(stepSpeed(3, false)).toBe(2);
+    expect(stepSpeed(2.5, false)).toBe(2);
   });
 });
 
