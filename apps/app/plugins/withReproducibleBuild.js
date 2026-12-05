@@ -11,7 +11,7 @@
 //   two builds of one commit are the same bytes. Since M54 in the direct build too: the `ota` job
 //   dates a tag's bundle with the same commit time, so the APK still skips the bundle it carries;
 // - with EXPO_PUBLIC_LELAP_DISTRIBUTION=fdroid or play, no REQUEST_INSTALL_PACKAGES: those builds
-//   never install updates themselves (see src/config.ts).
+//   never install updates themselves (see src/config.ts); in every build, no SYSTEM_ALERT_WINDOW.
 const {
   withAndroidManifest,
   withAppBuildGradle,
@@ -120,25 +120,28 @@ module.exports = function withReproducibleBuild(config) {
     }
     return mod;
   });
-  // Neither the F-Droid nor the Play build installs APKs: the store does (Play allows the
-  // permission only to apps whose purpose is installing apps).
-  if (['fdroid', 'play'].includes(process.env.EXPO_PUBLIC_LELAP_DISTRIBUTION ?? '')) {
-    config = withAndroidManifest(config, (mod) => {
-      const manifest = mod.modResults.manifest;
-      manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
-      const permissions = (manifest['uses-permission'] ??= []);
-      const remove = (name) => {
-        const found = permissions.find((p) => p.$['android:name'] === name);
-        if (found) found.$['tools:node'] = 'remove';
-        else permissions.push({ $: { 'android:name': name, 'tools:node': 'remove' } });
-      };
+  const distribution = process.env.EXPO_PUBLIC_LELAP_DISTRIBUTION ?? '';
+  config = withAndroidManifest(config, (mod) => {
+    const manifest = mod.modResults.manifest;
+    manifest.$['xmlns:tools'] = 'http://schemas.android.com/tools';
+    const permissions = (manifest['uses-permission'] ??= []);
+    const remove = (name) => {
+      const found = permissions.find((p) => p.$['android:name'] === name);
+      if (found) found.$['tools:node'] = 'remove';
+      else permissions.push({ $: { 'android:name': name, 'tools:node': 'remove' } });
+    };
+    // Expo asks for drawing over other apps by default; nothing in Lelap does, and stores ask why.
+    remove('android.permission.SYSTEM_ALERT_WINDOW');
+    // Neither the F-Droid nor the Play build installs APKs: the store does (Play allows the
+    // permission only to apps whose purpose is installing apps).
+    if (['fdroid', 'play'].includes(distribution)) {
       remove('android.permission.REQUEST_INSTALL_PACKAGES');
-      // Restricted on Play; the download module opens the battery settings list without it.
-      if (process.env.EXPO_PUBLIC_LELAP_DISTRIBUTION === 'play') {
-        remove('android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS');
-      }
-      return mod;
-    });
-  }
+    }
+    // Restricted on Play; the download module opens the battery settings list without it.
+    if (distribution === 'play') {
+      remove('android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS');
+    }
+    return mod;
+  });
   return config;
 };

@@ -1,0 +1,119 @@
+# Google Play: answers for the console
+
+What to fill in when the Play account exists (M161), and why. Check each answer against the app
+before submitting it: a later milestone can change what leaves the phone. The store text and
+pictures are in `fastlane/metadata/android/en-US/`; the pictures come from
+`node .claude/skills/site-screenshots/shoot.mjs --store`.
+
+## The build
+
+- Package `app.lelap`, the Android App Bundle `lelap-<version>-play.aab` from `release.yml`,
+  signed with the same key as every APK. Upload that key to Play App Signing with Google's PEPK
+  tool from the offline keystore backup; never let Google make one.
+- versionCode `10 × base + 3`, above both APKs of the same release, so a phone moving from a
+  direct or F-Droid APK to Play gets an upgrade.
+- No `REQUEST_INSTALL_PACKAGES` and no `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (both restricted on
+  Play), and no `SYSTEM_ALERT_WINDOW` in any build. The app finds out at run time that it can't
+  install APKs and leaves updates to Play; over-the-air JavaScript updates stay.
+
+## Store listing
+
+| Field             | Answer                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| App name          | `title.txt`                                                                         |
+| Short description | `short_description.txt` (80 characters at most)                                     |
+| Full description  | `full_description.txt`                                                              |
+| App icon          | `images/icon.png`, 512 × 512                                                        |
+| Feature graphic   | `images/featureGraphic.png`, 1024 × 500                                             |
+| Phone screenshots | `images/phoneScreenshots/`, 1080 × 1920; tablet shots are optional and not made yet |
+| Category          | Music & Audio (Books & Reference would fit audiobooks only, not podcasts)           |
+| Contact email     | the privacy address in `apps/site/src/site.ts`, or a support address                |
+| Website           | the landing page                                                                    |
+| Privacy policy    | the landing page's `/privacy`                                                       |
+
+## App content
+
+| Question                          | Answer                                                                                                                                                                     |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Privacy policy                    | The `/privacy` URL.                                                                                                                                                        |
+| Ads                               | No ads.                                                                                                                                                                    |
+| App access                        | All functionality is available without special access: there is no account. A reviewer lands on the welcome, which adds Lelap's own add-ons with public-domain audiobooks. |
+| Content rating                    | See below.                                                                                                                                                                 |
+| Target audience                   | 13 and over. Not designed for children: a kids profile is a restriction an adult sets up on their own phone, so say No to “appeals to children”.                           |
+| News app                          | No.                                                                                                                                                                        |
+| Government, financial, health app | No.                                                                                                                                                                        |
+| Data safety                       | See below.                                                                                                                                                                 |
+| Foreground services               | See below.                                                                                                                                                                 |
+| Account deletion                  | Not asked: the app has no accounts. Sync uses a key shared between the listener's devices, not an account.                                                                 |
+
+## Content rating (IARC)
+
+Category “All other app types”. Lelap ships no stories of its own; the audio comes from the sources
+the listener adds. Answer No to violence, sexuality, language, drugs and gambling, and No to
+interaction between users, sharing the user's location and digital purchases. If the
+questionnaire asks whether users can reach content from the internet the developer doesn't
+control, answer Yes: podcasts and add-ons are chosen by the listener. Expect Everyone or Teen
+depending on that last answer.
+
+## Data safety
+
+Google counts data as collected when the app sends it off the phone, except data processed only
+ephemerally and data sent end-to-end encrypted. On that basis Lelap collects and shares nothing:
+
+- **No account, no analytics, no ads, no crash reporting.** Nothing in the app reports usage.
+- **Sync** sends the library, progress and bookmarks encrypted on the phone; our server can't read
+  them. End-to-end encrypted, so not collected. Groups idle for 2 years are deleted.
+- **Lelap's own add-ons** (catalog, proxy for feeds and covers) answer a search or a feed request,
+  log only what running them needs and keep no listening history: ephemeral processing.
+- **Third-party add-ons, podcasts, Audiobookshelf and other servers** are added by the listener;
+  what they receive goes there at the listener's request (a transfer the user initiates, which
+  Google doesn't count as sharing), under their own privacy policies.
+- **Scrobblers** (Hardcover, gPodder, the Open Library reading log) send listening only once the
+  listener connects one: also user-initiated.
+- **The diagnostics log** never leaves the phone unless the listener shares the file.
+
+Answer: “Does your app collect or share any of the required user data types?” No; the form then
+asks nothing more. Read Google's help on the two exceptions again before submitting. If a
+reviewer disagrees about search queries reaching our catalog, the fallback is to declare App
+activity, “In-app search history”, collected, not shared, processed ephemerally, not required, for
+app functionality; then “encrypted in transit” is Yes and deletion is by removing sync from the
+devices or writing to the privacy address.
+
+## Foreground services
+
+Play asks for each type in the manifest, with a description and a short video of the feature.
+
+| Type            | Where                                                                      | What the listener sees                                                                                                                                                                           |
+| --------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mediaPlayback` | `modules/audio`, the Media3 playback service                               | Playing a book or episode with the screen off or from Android Auto, with the media notification. Video: start a book, lock the phone, the notification's controls.                               |
+| `dataSync`      | `modules/download` and `modules/library`, WorkManager's foreground service | Downloading a book for offline listening, with a progress notification; finding chapters from silences in a book without chapter marks. Video: download a book, leave the app, the notification. |
+
+Both start from something the listener did and show a notification while they run; neither can
+be deferred without the listener noticing (audio would stop, a download would wait until the app
+is opened again).
+
+## Add-ons and code from outside Play
+
+The Device and Network Abuse policy forbids an app to download executable code from anywhere but
+Play, with an exception for code that runs in a virtual machine or an interpreter with only
+indirect access to Android APIs, such as JavaScript in a WebView or a browser. Lelap fits that
+exception, and the answer for a review question is:
+
+- **Add-ons are web services or JavaScript in a sandbox.** Most add-ons are HTTP services that
+  return JSON (catalogs, metadata, links to audio); no code from them runs on the phone. An in-app
+  add-on is JavaScript that runs in an Android WebView, with network only to the hosts its
+  manifest declares and no access to Android APIs, files or other apps; the app reads its answers
+  as JSON checked against a schema. It can't change what the app does beyond that protocol.
+- **No native code is ever downloaded.** Every Kotlin and native library is in the bundle Play
+  reviews.
+- **Over-the-air updates** are code-signed JavaScript bundles from our own server for the same
+  native build (expo-updates), run by the app's JavaScript engine. They fix bugs and change the
+  interface; they never change the app's purpose, and a build with new native code goes through
+  Play. Listeners can turn them off in Settings, Backup and updates.
+- **No add-on directory.** The app comes with Lelap's own add-ons for open sources (LibriVox,
+  Internet Archive, Podcast Index, Open Library) and installs others only from a URL the listener
+  enters.
+
+The same points answer a question about copyrighted content: the app plays what the listener
+adds, its own add-ons reach only public-domain and openly licensed sources, and the copyright
+address on the landing page handles notices.
