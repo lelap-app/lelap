@@ -160,18 +160,32 @@ const channels: {
   whereHref?: string | undefined;
   text: string;
   link?: { href: string; label: string; primary?: boolean };
+  /** The direct APK: a beta link while in beta, and the 32-bit APK beside it. */
+  apk?: boolean;
   later?: boolean;
 }[] = [
-  {
-    icon: 'download',
-    title: t(lang, 'Direct download'),
-    where: site.downloadsHost,
-    text: t(
-      lang,
-      'The signed APK from our own downloads host. Once installed, the app checks for updates itself.',
-    ),
-    link: { href: site.apkUrl, label: t(lang, 'Download .apk'), primary: true },
-  },
+  // On Google Play, Play leads and the direct APK leaves the page (M161).
+  site.play
+    ? {
+        icon: 'play',
+        title: 'Google Play',
+        text: t(
+          lang,
+          'Installs and updates like any other app. Signed with the same key as every other channel, so you can switch to F-Droid or an APK without reinstalling.',
+        ),
+        link: { href: site.playUrl, label: t(lang, 'Open in Google Play'), primary: true },
+      }
+    : {
+        icon: 'download',
+        title: t(lang, 'Direct download'),
+        where: site.downloadsHost,
+        text: t(
+          lang,
+          'The signed APK from our own downloads host. Once installed, the app checks for updates itself.',
+        ),
+        link: { href: site.apkUrl, label: t(lang, 'Download .apk'), primary: true },
+        apk: true,
+      },
   {
     icon: 'tag',
     title: 'GitHub Releases',
@@ -249,10 +263,15 @@ const compose = `services:
       </span>
       <h1>{t(lang, site.tagline)}</h1>
       <p class="hero-lead">
-        {t(
-          lang,
-          'Connect the libraries you already have through add-ons, download for the flight, and drift off to a timer that fades. Open source, no account, no app store, no lock-in.',
-        )}
+        {site.play
+          ? t(
+              lang,
+              'Connect the libraries you already have through add-ons, download for the flight, and drift off to a timer that fades. Open source, no account, no lock-in.',
+            )
+          : t(
+              lang,
+              'Connect the libraries you already have through add-ons, download for the flight, and drift off to a timer that fades. Open source, no account, no app store, no lock-in.',
+            )}
       </p>
       <div class="cta">
         {site.released ? (
@@ -260,10 +279,17 @@ const compose = `services:
             <a class="btn btn-lg btn-primary" href={site.appUrl}>
               {t(lang, 'Open {host}', { host: site.appHost })}
             </a>
-            <a class="btn btn-lg btn-outline" href={site.apkUrl}>
-              <Icon name="download" size={18} strokeWidth={2} />
-              {t(lang, 'Download for Android')}
-            </a>
+            {site.play ? (
+              <a class="btn btn-lg btn-outline" href={site.playUrl}>
+                <Icon name="play" size={18} strokeWidth={2} />
+                {t(lang, 'Get it on Google Play')}
+              </a>
+            ) : (
+              <a class="btn btn-lg btn-outline" href={site.apkUrl}>
+                <Icon name="download" size={18} strokeWidth={2} />
+                {t(lang, 'Download for Android')}
+              </a>
+            )}
             <a class="btn-link" href="#selfhost">
               {t(lang, 'Self-host with Docker →')}
             </a>
@@ -440,20 +466,25 @@ const compose = `services:
         <span class="eyebrow">{t(lang, 'Download')}</span>
         <h2 class="h2">{t(lang, 'Get it on Android, or open it in a browser.')}</h2>
         <p class="lead">
-          {site.released
+          {site.play
             ? t(
                 lang,
-                'An early release: everything on this page works, and you may still meet a rough edge. No Play Store and no account. Every channel ships the same signed APK.',
+                'An early release: everything on this page works, and you may still meet a rough edge. No account. Google Play, F-Droid and the APKs share one signing key.',
               )
-            : site.beta
+            : site.released
               ? t(
                   lang,
-                  'A beta for Android is out: a test version, with rough edges. It updates itself as new betas arrive.',
+                  'An early release: everything on this page works, and you may still meet a rough edge. No Play Store and no account. Every channel ships the same signed APK.',
                 )
-              : t(
-                  lang,
-                  'Nothing to download yet. These are the ways you’ll get the first version.',
-                )}
+              : site.beta
+                ? t(
+                    lang,
+                    'A beta for Android is out: a test version, with rough edges. It updates itself as new betas arrive.',
+                  )
+                : t(
+                    lang,
+                    'Nothing to download yet. These are the ways you’ll get the first version.',
+                  )}
         </p>
       </div>
       <div class="download">
@@ -464,7 +495,11 @@ const compose = `services:
             </span>
             <div class="android-title">
               <h3 class="get-title">Android</h3>
-              <span class="mono-accent">{t(lang, '.apk · Android 8.0 or newer')}</span>
+              <span class="mono-accent">
+                {site.play
+                  ? t(lang, 'Android 8.0 or newer')
+                  : t(lang, '.apk · Android 8.0 or newer')}
+              </span>
             </div>
             {!site.released && (
               <span class="badge">{site.beta ? t(lang, 'Beta') : t(lang, 'Coming soon')}</span>
@@ -493,7 +528,7 @@ const compose = `services:
                       <code class="channel-where">{c.where}</code>
                     ))}
                   <p>{c.text}</p>
-                  {c.link?.primary && (site.released || site.beta) && (
+                  {c.apk && (site.released || site.beta) && (
                     <a class="channel-alt" href={site.beta ? site.betaApk32Url : site.apk32Url}>
                       {t(lang, 'Older phone with a 32-bit processor? Get the 32-bit .apk')}
                     </a>
@@ -502,17 +537,17 @@ const compose = `services:
                 {c.later ? (
                   <span class="badge channel-end">{t(lang, 'Later')}</span>
                 ) : (
-                  (site.released || (site.beta && c.link?.primary)) &&
+                  (site.released || (site.beta && c.apk)) &&
                   c.link && (
                     <a
                       class:list={[
                         'btn btn-sm channel-end',
                         c.link.primary ? 'btn-primary' : 'btn-outline',
                       ]}
-                      href={site.beta && c.link.primary ? site.betaApkUrl : c.link.href}
+                      href={site.beta && c.apk ? site.betaApkUrl : c.link.href}
                     >
-                      {c.link.primary && <Icon name="download" size={18} strokeWidth={2} />}
-                      {site.beta && c.link.primary ? t(lang, 'Download beta .apk') : c.link.label}
+                      {c.link.primary && <Icon name={c.icon} size={18} strokeWidth={2} />}
+                      {site.beta && c.apk ? t(lang, 'Download beta .apk') : c.link.label}
                     </a>
                   )
                 )}
@@ -740,15 +775,17 @@ const compose = `services:
           )}
         </p>
       </details>
-      <details>
-        <summary>{t(lang, 'Why isn’t it on Google Play?')}</summary>
-        <p>
-          {t(
-            lang,
-            'We ship the .apk directly so releases don’t wait on store review. The app checks for updates itself, or you can follow releases with Obtainium.',
-          )}
-        </p>
-      </details>
+      {!site.play && (
+        <details>
+          <summary>{t(lang, 'Why isn’t it on Google Play?')}</summary>
+          <p>
+            {t(
+              lang,
+              'We ship the .apk directly so releases don’t wait on store review. The app checks for updates itself, or you can follow releases with Obtainium.',
+            )}
+          </p>
+        </details>
+      )}
       <details>
         <summary>{t(lang, 'Can I write my own add-on?')}</summary>
         <p

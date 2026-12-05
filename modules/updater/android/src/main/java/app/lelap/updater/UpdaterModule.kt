@@ -42,6 +42,18 @@ class UpdaterModule : Module() {
       else @Suppress("DEPRECATION") info.versionCode.toDouble()
     }
 
+    Function("selfUpdates") {
+      val pm = context.packageManager
+      val requested = pm.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions
+      val installer =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          runCatching { pm.getInstallSourceInfo(context.packageName).installingPackageName }.getOrNull()
+        } else {
+          @Suppress("DEPRECATION") pm.getInstallerPackageName(context.packageName)
+        }
+      SelfUpdates.allowed(requested, installer)
+    }
+
     Function("canInstall") {
       Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
     }

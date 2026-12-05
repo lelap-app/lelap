@@ -145,8 +145,8 @@ GitHub Actions in a public repository:
   and on pull requests that change the build setup or those scripts.
 - Deploy jobs use GitHub environments (`web` for the site and services, `release` for signed
   builds) so secrets never reach pull requests from forks.
-- `release.yml` runs on `v*` tags: unsigned APKs per distribution and CPU type built with caches
-  and no secrets, signed afterwards in the `release` environment with provenance, R2 and GitHub
+- `release.yml` runs on `v*` tags: unsigned APKs per distribution and CPU type, and the Google
+  Play bundle, built with caches and no secrets, signed afterwards in the `release` environment with provenance, R2 and GitHub
   Releases, `latest.json` or `beta.json`, multi-arch images on `ghcr.io`, sync to production.
   Only runs on `main` save the caches it reads (the `apk` job in `ci.yml`); never let a job that
   holds secrets restore a cache.

@@ -90,6 +90,7 @@ jobs:
               - 'scripts/unsigned-apk.sh'
               - 'scripts/release.mts'
               - 'scripts/sign-apks.sh'
+              - 'scripts/sign-bundle.sh'
               - 'scripts/verify-fdroid-apk.sh'
               - '.github/actions/**'
               - '.github/workflows/ci.yml'
@@ -192,6 +193,31 @@ jobs:
             !~/.gradle/caches/modules-2/gc.properties
             ~/.gradle/wrapper/dists
           key: ${{ steps.apk.outputs.gradle-key }}
+
+  # The Google Play bundle the tag workflow builds (M161), on pull requests that change the build
+  # setup, so a broken bundle shows up before a tag. Reads the caches the apk job saves on main.
+  bundle:
+    name: Unsigned Play bundle
+    needs: changes
+    if: ${{ !cancelled() && github.event_name != 'push' && needs.changes.outputs.apk == 'true' }}
+    runs-on: ubuntu-latest
+    env:
+      SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: bundle
+        uses: ./.github/actions/unsigned-apk
+        with:
+          distribution: play
+          abi: bundle
+          tag: v0.0.0
+          domain: ${{ vars.LELAP_DOMAIN || 'lelap.app' }}
+      - name: Size
+        env:
+          NAME: ${{ steps.bundle.outputs.name }}
+        run: ls -l "out/$NAME"
 
   remote-integration:
     name: Remote code against real servers
