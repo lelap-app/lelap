@@ -1,0 +1,1 @@
+New: Mark as did not finish, for a book you gave up on. It gets its own Did not finish group in the Library, after Finished, leaves Continue listening, and tells your reading trackers. Mark as not started puts a book back at the start and in Not started, such as one opened and left at 0 %.

@@ -2,6 +2,20 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.1.1 (2026-12-05)
+
+The app’s Android code is the same as 0.1.0, so 0.1.0 updates itself over the air; the APK is
+there too. The app’s database gains one column on first start; no new permissions.
+
+### New
+
+- Mark as did not finish, in a book’s menu, for a book you gave up on. It moves to a new Did not
+  finish group in the Library, after Finished, and leaves Continue listening. Reading trackers
+  hear it too, so Hardcover shows it as Did not finish. Playing it again, or Mark as in progress,
+  makes it in progress. It replaces Stop reading, and smart lists can show Did not finish. (#306)
+- Mark as not started, in a book’s menu, puts a book back at the start and in Not started, such
+  as one opened and left at 0 %. Up to 5 % in it moves at once; further in it asks first. (#306)
+
 ## 0.1.0 (2026-12-04)
 
 The first stable Lelap. It changes the app’s Android code since beta 18, so Android needs the new
