@@ -134,7 +134,7 @@ export function BookActions({
     [book],
   );
   const live = useMemo(() => (book ? isLiveBook(db, book.id) : false), [book]);
-  // Stop reading means something only to a tracker that hears about this book (M66).
+  // Whether Mark as not started also tells a reading tracker about this book (M66).
   const tracked = useMemo(() => (book ? scrobblesFor(book.id, profileId) : false), [book]);
   // A book shown as a podcast is started and finished by its episodes' marks instead (M157).
   const episodic = useMemo(() => (book ? tracksEpisodes(db, profileId, book.id) : false), [book]);
@@ -193,6 +193,8 @@ export function BookActions({
               label={t('Mark as not started')}
               onPress={() => {
                 const reset = () => {
+                  // Reading trackers hear it too, as for a book given up (M66).
+                  if (tracked && book.bookPositionMs > 0) trackAbandoned(book.id, profileId);
                   void markBookNotStarted(book.id).finally(onChanged);
                   onClose();
                 };
@@ -204,26 +206,16 @@ export function BookActions({
                 }
                 showAlert(
                   t('Mark as not started?'),
-                  t('Your place in this book is lost, and it starts from the beginning.'),
+                  tracked
+                    ? t(
+                        'Your place in this book is lost, and it starts from the beginning. Your reading trackers show it as not finished.',
+                      )
+                    : t('Your place in this book is lost, and it starts from the beginning.'),
                   [
                     { text: t('Cancel'), style: 'cancel' },
                     { text: t('Mark as not started'), style: 'destructive', onPress: reset },
                   ],
                 );
-              }}
-            />
-          )}
-          {tracked && book.finishedAt === null && book.bookPositionMs > 0 && (
-            <Row
-              icon="close"
-              label={t('Stop reading')}
-              onPress={() => {
-                trackAbandoned(book.id, profileId);
-                showAlert(
-                  t('Stop reading'),
-                  t('Your reading trackers now show this book as not finished.'),
-                );
-                done();
               }}
             />
           )}
