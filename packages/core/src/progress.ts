@@ -115,3 +115,32 @@ export function resumePoint(db: Db, profileId: string, bookId: string): FilePosi
     return { index, location: stored.fileLocation, positionMs: stored.filePositionMs };
   return toFilePosition(files, stored.bookPositionMs);
 }
+
+/**
+ * Mark as not started: the place goes back to the start and the book was never played, so it
+ * moves to Not started. The place is rewritten rather than deleted, so sync carries it.
+ */
+export function markNotStarted(db: Db, profileId: string, bookId: string, now: number): void {
+  db.transaction((tx) => {
+    const first = presentFiles(tx, bookId)[0];
+    const key = and(eq(progress.profileId, profileId), eq(progress.bookId, bookId));
+    const stored = tx
+      .select({ fileLocation: progress.fileLocation })
+      .from(progress)
+      .where(key)
+      .get();
+    const fileLocation = first?.location ?? stored?.fileLocation;
+    if (fileLocation) {
+      const values = { fileLocation, filePositionMs: 0, bookPositionMs: 0, updatedAt: now };
+      tx.insert(progress)
+        .values({ profileId, bookId, ...values })
+        .onConflictDoUpdate({ target: [progress.profileId, progress.bookId], set: values })
+        .run();
+    }
+    const entry = { lastPlayedAt: null, finishedAt: null, updatedAt: now };
+    tx.insert(libraryEntries)
+      .values({ profileId, bookId, ...entry })
+      .onConflictDoUpdate({ target: [libraryEntries.profileId, libraryEntries.bookId], set: entry })
+      .run();
+  });
+}

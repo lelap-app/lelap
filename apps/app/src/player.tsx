@@ -48,6 +48,7 @@ import {
   listPrevious,
   listEarlier,
   playsFromStart,
+  markNotStarted,
   getProfile,
   listAddons,
   voiceCatalogs,
@@ -964,6 +965,22 @@ export function playQueuedEpisode(bookId: string, location: string): Promise<voi
     // Android keeps the live place of a book already loaded as one episode: go to this one.
     const start = current.bookId === bookId ? episodeStart(db, profileId, bookId, location) : null;
     if (start) await audio.seekTo(start.index, start.positionMs);
+  });
+}
+
+/**
+ * Mark as not started: a book loaded in the player is emptied out of it first, so its next
+ * place report can't put it back in progress.
+ */
+export function markBookNotStarted(bookId: string): Promise<void> {
+  return enqueue(async () => {
+    const current = await audio.getState();
+    if (current.bookId === bookId && playerProfile() === profileId) {
+      if (current.playing) await audio.pause();
+      playedThisSession.delete(bookId);
+      await audio.unload();
+    }
+    markNotStarted(db, profileId, bookId, Date.now());
   });
 }
 
