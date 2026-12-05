@@ -34,6 +34,7 @@ describe('settings', () => {
       homeSuggestions: true,
       badgesOnCovers: true,
       libraryFinishedOpen: false,
+      libraryAbandonedOpen: false,
       playerPaneWidth: null,
       detailPaneWidth: null,
       language: 'en',

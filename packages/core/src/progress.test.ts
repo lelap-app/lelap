@@ -5,7 +5,9 @@ import { createTestDb } from '../test/db';
 import { seedBook } from '../test/seed';
 import type { Db } from './db';
 import { DEFAULT_PROFILE_ID as ME } from './profiles';
-import { resumePoint, saveProgress } from './progress';
+import { markNotStarted, resumePoint, saveProgress } from './progress';
+import { listeningStatus } from './library/byProgress';
+import { continueListening, getBook, setAbandoned, setFinished } from './library/queries';
 import { bookFiles, libraryEntries, progress } from './schema';
 
 const FILES = [
@@ -103,5 +105,50 @@ describe('progress', () => {
       }),
     ).not.toThrow();
     expect(db.select().from(progress).all()).toEqual([]);
+  });
+
+  describe('markNotStarted', () => {
+    it('moves a played book back to Not started, from the start', () => {
+      saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 500, savedAt: 10 });
+      setFinished(db, ME, bookId, true, 11);
+      markNotStarted(db, ME, bookId, 20);
+      const book = getBook(db, ME, bookId)?.book;
+      expect(book && listeningStatus(book)).toBe('notStarted');
+      expect(resumePoint(db, ME, bookId)).toEqual({ index: 0, location: 'a', positionMs: 0 });
+      // Rewritten with a new time rather than deleted, so sync hands it on.
+      expect(db.select().from(progress).get()?.updatedAt).toBe(20);
+      expect(db.select().from(libraryEntries).get()?.updatedAt).toBe(20);
+    });
+
+    it('takes away a did not finish mark too', () => {
+      saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 500, savedAt: 10 });
+      setAbandoned(db, ME, bookId, true, 15);
+      markNotStarted(db, ME, bookId, 20);
+      expect(db.select().from(libraryEntries).get()?.abandonedAt).toBeNull();
+    });
+
+    it('keeps the new place against an older save from the playback service', () => {
+      saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 500, savedAt: 10 });
+      markNotStarted(db, ME, bookId, 20);
+      saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 600, savedAt: 15 });
+      expect(db.select().from(libraryEntries).get()?.lastPlayedAt).toBeNull();
+    });
+  });
+
+  describe('setAbandoned', () => {
+    const status = () => {
+      const book = getBook(db, ME, bookId)?.book;
+      return book && listeningStatus(book);
+    };
+
+    it('leaves Continue listening until the book is played again', () => {
+      saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 500, savedAt: 10 });
+      setAbandoned(db, ME, bookId, true, 20);
+      expect(status()).toBe('abandoned');
+      expect(continueListening(db, ME)).toBeNull();
+      saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 900, savedAt: 30 });
+      expect(status()).toBe('inProgress');
+      expect(continueListening(db, ME)?.id).toBe(bookId);
+    });
   });
 });

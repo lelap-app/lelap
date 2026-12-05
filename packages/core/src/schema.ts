@@ -352,6 +352,8 @@ export const libraryEntries = sqliteTable(
     evenLoudness: integer('even_loudness', { mode: 'boolean' }),
     lastPlayedAt: integer('last_played_at'),
     finishedAt: integer('finished_at'),
+    /** Marked as did not finish (given up); playing it again after this makes it in progress. */
+    abandonedAt: integer('abandoned_at'),
     /** Shows a book of episode files as a podcast (M157): each file is an episode of its own. */
     asPodcast: integer('as_podcast', { mode: 'boolean' }).notNull().default(false),
     /**
@@ -663,7 +665,7 @@ export const hiddenBooks = sqliteTable(
 export type SmartRule = {
   /** The book has every one of these tags. */
   tags?: string[];
-  status?: 'notStarted' | 'inProgress' | 'finished';
+  status?: 'notStarted' | 'inProgress' | 'finished' | 'abandoned';
   kind?: 'book' | 'episode';
   /** Local files and finished downloads only. */
   offline?: boolean;

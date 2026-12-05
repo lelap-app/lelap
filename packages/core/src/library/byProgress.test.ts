@@ -15,6 +15,7 @@ const book = (id: string, over: Partial<LibraryBook> = {}): LibraryBook => ({
   bookPositionMs: 0,
   addedAt: 0,
   finishedAt: null,
+  abandonedAt: null,
   lastPlayedAt: null,
   missing: false,
   ...over,
@@ -39,6 +40,13 @@ describe('listeningStatus', () => {
     ).toBe('finished');
   });
 
+  it('calls a book given up did not finish until it is played again', () => {
+    const given = { bookPositionMs: 500, lastPlayedAt: 10, abandonedAt: 20 };
+    expect(listeningStatus(book('a', given))).toBe('abandoned');
+    expect(listeningStatus(book('a', { ...given, lastPlayedAt: 30 }))).toBe('inProgress');
+    expect(listeningStatus(book('a', { ...given, finishedAt: 40 }))).toBe('finished');
+  });
+
   it('reads episodes the same way as books', () => {
     expect(listeningStatus(book('e', { source: 'feed' }))).toBe('notStarted');
     expect(listeningStatus(book('e', { source: 'feed', bookPositionMs: 9 }))).toBe('inProgress');
@@ -47,7 +55,7 @@ describe('listeningStatus', () => {
 });
 
 describe('groupByProgress', () => {
-  it('splits books and episodes into the three groups', () => {
+  it('splits books and episodes into the groups', () => {
     const groups = groupByProgress([
       book('new'),
       book('started', { bookPositionMs: 10, lastPlayedAt: 1 }),
@@ -110,7 +118,12 @@ describe('groupByProgress', () => {
   });
 
   it('gives empty groups for an empty library and leaves the input alone', () => {
-    expect(groupByProgress([])).toEqual({ inProgress: [], notStarted: [], finished: [] });
+    expect(groupByProgress([])).toEqual({
+      inProgress: [],
+      notStarted: [],
+      finished: [],
+      abandoned: [],
+    });
     const list = [book('b', { addedAt: 1 }), book('a', { addedAt: 2 })];
     groupByProgress(list);
     expect(ids(list)).toEqual(['b', 'a']);

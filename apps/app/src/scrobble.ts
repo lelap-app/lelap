@@ -145,13 +145,13 @@ export function trackMarkedFinished(bookId: string, profile: string): void {
   enqueue([{ event: 'finish', bookId, at: Date.now(), positionMs: durationMs }], profile);
 }
 
-/** “Stop reading” in a book's menu: the add-ons hear `abandon`, such as Did not finish. */
+/** “Mark as did not finish” in a book's menu: the add-ons hear `abandon`, such as Did not finish. */
 export function trackAbandoned(bookId: string, profile: string): void {
   const positionMs = getBook(db, profile, bookId)?.book.bookPositionMs ?? 0;
   enqueue([{ event: 'abandon', bookId, at: Date.now(), positionMs }], profile);
 }
 
-/** Whether any add-on this profile sees hears about this book, so a menu can offer Stop reading. */
+/** Whether an add-on this profile sees hears about this book, for Mark as did not finish. */
 export function scrobblesFor(bookId: string, profile: string): boolean {
   const tracked = { event: 'abandon' as const, bookId, at: Date.now(), positionMs: 0 };
   const event = scrobbleEventFor(db, tracked);

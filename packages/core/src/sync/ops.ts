@@ -153,6 +153,8 @@ export type Op =
         speed: number;
         lastPlayedAt: number | null;
         finishedAt: number | null;
+        /** Did not finish; absent from older devices, which keep what is here. */
+        abandonedAt?: number | null;
         /** Since M157; absent from older devices, which keep what is here. */
         asPodcast?: boolean;
         /** Per file, merged file by file whatever the entry's own time (M157). */
@@ -463,6 +465,7 @@ export function collectOps(db: Db, since: number): Op[] {
         speed: e.speed,
         lastPlayedAt: e.lastPlayedAt,
         finishedAt: e.finishedAt,
+        abandonedAt: e.abandonedAt,
         voiceEq: e.voiceEq,
         skipSilence: e.skipSilence,
         evenLoudness: e.evenLoudness,
@@ -1011,6 +1014,7 @@ export function applyOps(db: Db, ops: Op[], now: number, newId: IdGenerator): Ha
             speed: op.data.speed,
             lastPlayedAt: op.data.lastPlayedAt,
             finishedAt: op.data.finishedAt,
+            ...(op.data.abandonedAt !== undefined ? { abandonedAt: op.data.abandonedAt } : {}),
             ...syncedOverrides(op.data),
             ...(typeof op.data.asPodcast === 'boolean' ? { asPodcast: op.data.asPodcast } : {}),
             ...(parts ? { parts } : {}),

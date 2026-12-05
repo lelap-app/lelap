@@ -78,6 +78,8 @@ export const SettingsSchema = z.object({
   badgesOnCovers: z.boolean().default(true),
   /** The Library's Finished group (M79) is open; it starts closed, out of the way. */
   libraryFinishedOpen: z.boolean().default(false),
+  /** The Library's Did not finish group is open; it starts closed, like Finished. */
+  libraryAbandonedOpen: z.boolean().default(false),
   /**
    * Where the listener dragged the dividers on a wide screen (M113), in points; null is the
    * default width. Not synced: a laptop and a tablet want their own.
