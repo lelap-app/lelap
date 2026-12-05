@@ -194,8 +194,8 @@ export const ms: Record<string, string> = {
     'Dokumentasi, bantuan, log perubahan, terma dan dasar privasi hanya dalam bahasa Inggeris.',
   'The full experience: background playback, downloads with the screen off, casting and Android Auto. Small updates install themselves; new versions take one tap.':
     'Pengalaman penuh: main balik di latar belakang, muat turun dengan skrin dimatikan, penghantaran dan Android Auto. Kemas kini kecil dipasang sendiri; versi baharu hanya perlu satu ketikan.',
-  'The library opens in three groups: in progress, not started and finished. One queue for books and episodes, hand-made lists, and smart ones like “short and not started” or “for the flight”. Hide what you don’t want in the library; files that look like music are pointed out.':
-    'Pustaka dibuka dalam tiga kumpulan: sedang didengar, belum dimulakan dan selesai didengar. Satu baris gilir untuk buku dan episod, senarai buatan sendiri, dan senarai pintar seperti “pendek dan belum dimulakan” atau “untuk penerbangan”. Sembunyikan apa yang anda tidak mahu dalam pustaka; fail yang kelihatan seperti muzik akan ditunjukkan.',
+  'The library opens in groups: in progress, not started, finished and did not finish. One queue for books and episodes, hand-made lists, and smart ones like “short and not started” or “for the flight”. Hide what you don’t want in the library; files that look like music are pointed out.':
+    'Pustaka dibuka dalam kumpulan: sedang didengar, belum dimulakan, selesai didengar dan tidak dihabiskan. Satu baris gilir untuk buku dan episod, senarai buatan sendiri, dan senarai pintar seperti “pendek dan belum dimulakan” atau “untuk penerbangan”. Sembunyikan apa yang anda tidak mahu dalam pustaka; fail yang kelihatan seperti muzik akan ditunjukkan.',
   'The open player for audiobooks and podcasts.': 'Pemain terbuka untuk buku audio dan podcast.',
   'The PWA, served as static files.': 'PWA, disajikan sebagai fail statik.',
   'The signed APK from our own downloads host. Once installed, the app checks for updates itself.':
