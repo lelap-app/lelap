@@ -68,7 +68,8 @@ export default function BackupSettings() {
           />
         </>
       )}
-      {SELF_UPDATES && (
+      {/* The Play build installs no APKs but still takes over-the-air bundles (M161). */}
+      {(SELF_UPDATES || OTA_UPDATES) && (
         <UpdateRows
           betaUpdates={settings.betaUpdates}
           onBeta={(v) => update('betaUpdates', v)}
@@ -80,7 +81,7 @@ export default function BackupSettings() {
   );
 }
 
-/** Android: the beta channel, automatic bundle updates and a manual check. */
+/** Android: the beta channel (APK builds only), automatic bundle updates and a manual check. */
 function UpdateRows({
   betaUpdates,
   onBeta,
@@ -122,9 +123,11 @@ function UpdateRows({
   return (
     <>
       <SectionHeader text={t('Updates')} />
-      <Row label={t('Beta versions')} detail={t('Try new versions before everyone else.')}>
-        <Toggle value={betaUpdates} onValueChange={onBeta} />
-      </Row>
+      {SELF_UPDATES && (
+        <Row label={t('Beta versions')} detail={t('Try new versions before everyone else.')}>
+          <Toggle value={betaUpdates} onValueChange={onBeta} />
+        </Row>
+      )}
       {OTA_UPDATES && (
         <Row
           label={t('Download updates automatically')}
