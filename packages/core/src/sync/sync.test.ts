@@ -11,7 +11,7 @@ import { addStreamedBook, partTranscripts } from '../addons/streamed';
 import { addBookmark, deleteBookmark, listBookmarks } from '../bookmarks';
 import type { Db } from '../db';
 import { setOwnChapters } from '../library/ownChapters';
-import { getBook, setSpeed } from '../library/queries';
+import { getBook, setAbandoned, setSpeed } from '../library/queries';
 import {
   listEpisodes,
   listSubscriptions,
@@ -227,6 +227,7 @@ describe('sync between two devices', () => {
     setSetting(phone, ME, 'downloadOnWifiOnly', false, 25);
     setSetting(phone, ME, 'mono', true, 26);
     setSetting(phone, ME, 'volumeBoost', true, 27);
+    setAbandoned(phone, ME, bookId, true, 28);
 
     expect((await syncNow(phone, server, random, 100, newId)).pushed).toBeGreaterThan(0);
     const result = await syncNow(laptop, server, random, 200, newId);
@@ -238,6 +239,7 @@ describe('sync between two devices', () => {
       title: 'The Secret Garden',
       bookPositionMs: 65_000,
       source: 'addon',
+      abandonedAt: 28,
     });
     expect(detail?.speed).toBe(1.5);
     expect(detail?.chapters).toHaveLength(2);

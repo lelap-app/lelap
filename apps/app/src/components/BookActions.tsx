@@ -20,6 +20,7 @@ import {
   removeFromPlaylist,
   removeFromShelf,
   removeStreamedBook,
+  setAbandoned,
   setFinished,
   setTags,
   shelfBookIds,
@@ -37,7 +38,7 @@ import { db, newId } from '../db';
 import { showAlert } from '../dialog';
 import { deleteDownload, startDownload } from '../downloads';
 import { switchToBook, switchToPodcast } from '../folderView';
-import { markBookNotStarted, updateEpisodeMarks } from '../player';
+import { setBookAside, updateEpisodeMarks } from '../player';
 import { profileId } from '../profile';
 import { scrobblesFor, trackAbandoned, trackMarkedFinished } from '../scrobble';
 import { Icon, type IconName } from './Icon';
@@ -134,12 +135,13 @@ export function BookActions({
     [book],
   );
   const live = useMemo(() => (book ? isLiveBook(db, book.id) : false), [book]);
-  // Whether Mark as not started also tells a reading tracker about this book (M66).
+  // Whether Mark as did not finish also tells a reading tracker about this book (M66).
   const tracked = useMemo(() => (book ? scrobblesFor(book.id, profileId) : false), [book]);
   // A book shown as a podcast is started and finished by its episodes' marks instead (M157).
   const episodic = useMemo(() => (book ? tracksEpisodes(db, profileId, book.id) : false), [book]);
 
   if (!book) return null;
+  const status = listeningStatus(book);
   const done = () => {
     onChanged();
     onClose();
@@ -187,15 +189,13 @@ export function BookActions({
               }}
             />
           )}
-          {!live && !episodic && listeningStatus(book) === 'inProgress' && (
+          {!live && !episodic && status !== 'notStarted' && status !== 'finished' && (
             <Row
               icon="history"
               label={t('Mark as not started')}
               onPress={() => {
                 const reset = () => {
-                  // Reading trackers hear it too, as for a book given up (M66).
-                  if (tracked && book.bookPositionMs > 0) trackAbandoned(book.id, profileId);
-                  void markBookNotStarted(book.id).finally(onChanged);
+                  void setBookAside(book.id, 'notStarted').finally(onChanged);
                   onClose();
                 };
                 // Barely begun (or opened and left at 0 %) moves at once; further in, the place
@@ -206,16 +206,34 @@ export function BookActions({
                 }
                 showAlert(
                   t('Mark as not started?'),
-                  tracked
-                    ? t(
-                        'Your place in this book is lost, and it starts from the beginning. Your reading trackers show it as not finished.',
-                      )
-                    : t('Your place in this book is lost, and it starts from the beginning.'),
+                  t('Your place in this book is lost, and it starts from the beginning.'),
                   [
                     { text: t('Cancel'), style: 'cancel' },
                     { text: t('Mark as not started'), style: 'destructive', onPress: reset },
                   ],
                 );
+              }}
+            />
+          )}
+          {!live && status === 'inProgress' && (
+            <Row
+              icon="close"
+              label={t('Mark as did not finish')}
+              onPress={() => {
+                // Reading trackers hear it too, such as Did not finish on Hardcover (M66).
+                if (tracked) trackAbandoned(book.id, profileId);
+                void setBookAside(book.id, 'abandoned').finally(onChanged);
+                onClose();
+              }}
+            />
+          )}
+          {status === 'abandoned' && (
+            <Row
+              icon="play"
+              label={t('Mark as in progress')}
+              onPress={() => {
+                setAbandoned(db, profileId, book.id, false, now());
+                done();
               }}
             />
           )}

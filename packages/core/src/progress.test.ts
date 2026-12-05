@@ -7,7 +7,7 @@ import type { Db } from './db';
 import { DEFAULT_PROFILE_ID as ME } from './profiles';
 import { markNotStarted, resumePoint, saveProgress } from './progress';
 import { listeningStatus } from './library/byProgress';
-import { getBook, setFinished } from './library/queries';
+import { continueListening, getBook, setAbandoned, setFinished } from './library/queries';
 import { bookFiles, libraryEntries, progress } from './schema';
 
 const FILES = [
@@ -120,11 +120,35 @@ describe('progress', () => {
       expect(db.select().from(libraryEntries).get()?.updatedAt).toBe(20);
     });
 
+    it('takes away a did not finish mark too', () => {
+      saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 500, savedAt: 10 });
+      setAbandoned(db, ME, bookId, true, 15);
+      markNotStarted(db, ME, bookId, 20);
+      expect(db.select().from(libraryEntries).get()?.abandonedAt).toBeNull();
+    });
+
     it('keeps the new place against an older save from the playback service', () => {
       saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 500, savedAt: 10 });
       markNotStarted(db, ME, bookId, 20);
       saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 600, savedAt: 15 });
       expect(db.select().from(libraryEntries).get()?.lastPlayedAt).toBeNull();
+    });
+  });
+
+  describe('setAbandoned', () => {
+    const status = () => {
+      const book = getBook(db, ME, bookId)?.book;
+      return book && listeningStatus(book);
+    };
+
+    it('leaves Continue listening until the book is played again', () => {
+      saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 500, savedAt: 10 });
+      setAbandoned(db, ME, bookId, true, 20);
+      expect(status()).toBe('abandoned');
+      expect(continueListening(db, ME)).toBeNull();
+      saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 900, savedAt: 30 });
+      expect(status()).toBe('inProgress');
+      expect(continueListening(db, ME)?.id).toBe(bookId);
     });
   });
 });

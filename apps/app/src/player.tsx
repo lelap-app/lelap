@@ -49,6 +49,7 @@ import {
   listEarlier,
   playsFromStart,
   markNotStarted,
+  setAbandoned,
   getProfile,
   listAddons,
   voiceCatalogs,
@@ -969,10 +970,10 @@ export function playQueuedEpisode(bookId: string, location: string): Promise<voi
 }
 
 /**
- * Mark as not started: a book loaded in the player is emptied out of it first, so its next
- * place report can't put it back in progress.
+ * Mark as not started, or as did not finish: a book loaded in the player is emptied out of it
+ * first, so its next place report can't put it back in progress.
  */
-export function markBookNotStarted(bookId: string): Promise<void> {
+export function setBookAside(bookId: string, as: 'notStarted' | 'abandoned'): Promise<void> {
   return enqueue(async () => {
     const current = await audio.getState();
     if (current.bookId === bookId && playerProfile() === profileId) {
@@ -980,7 +981,8 @@ export function markBookNotStarted(bookId: string): Promise<void> {
       playedThisSession.delete(bookId);
       await audio.unload();
     }
-    markNotStarted(db, profileId, bookId, Date.now());
+    if (as === 'notStarted') markNotStarted(db, profileId, bookId, Date.now());
+    else setAbandoned(db, profileId, bookId, true, Date.now());
   });
 }
 

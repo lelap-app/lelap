@@ -37,6 +37,7 @@ import m0032 from './0032_easy_loners.sql';
 import m0033 from './0033_modern_blue_marvel.sql';
 import m0034 from './0034_lying_adam_warlock.sql';
 import m0035 from './0035_light_maddog.sql';
+import m0036 from './0036_futuristic_piledriver.sql';
 
 export default {
   journal,
@@ -77,5 +78,6 @@ export default {
     m0033,
     m0034,
     m0035,
+    m0036,
   },
 };

@@ -137,7 +137,7 @@ export function markNotStarted(db: Db, profileId: string, bookId: string, now: n
         .onConflictDoUpdate({ target: [progress.profileId, progress.bookId], set: values })
         .run();
     }
-    const entry = { lastPlayedAt: null, finishedAt: null, updatedAt: now };
+    const entry = { lastPlayedAt: null, finishedAt: null, abandonedAt: null, updatedAt: now };
     tx.insert(libraryEntries)
       .values({ profileId, bookId, ...entry })
       .onConflictDoUpdate({ target: [libraryEntries.profileId, libraryEntries.bookId], set: entry })
