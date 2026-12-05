@@ -8,9 +8,9 @@ description: Use when the landing page's drawn phone screens (PhoneMockup.astro,
 The landing page draws the app in markup and CSS (`apps/site/src/components/PhoneMockup.astro`
 and `CatalogMockup.astro`), sharp at any size. This skill makes reference shots of the real app
 with a demo library, never a real one, to keep those drawings faithful. The shots are for
-comparing, not for the site: never commit them. One script builds the web app against a local
-demo add-on, drives a headless Chrome through it like a person, and writes PNG files to its work
-folder.
+comparing, not for the site: never commit them (the store pictures below are the exception).
+One script builds the web app against a local demo add-on, drives a headless Chrome through it
+like a person, and writes PNG files to its work folder.
 
 ## Run it
 
@@ -28,6 +28,19 @@ with a fresh export). Node 24 and Google Chrome (or
 `failed.png` in the work folder (`--work`, default `$TMPDIR/lelap-site-screenshots`).
 
 Then put each shot beside the drawing on `/` and `/ms/` and check the list below.
+
+## Store pictures
+
+`node .claude/skills/site-screenshots/shoot.mjs --store` makes the Play and F-Droid listing's
+pictures, the one output of this script that is committed: four phone shots at 1080 × 1920 (the
+store's 16:9 limit) in `fastlane/metadata/android/en-US/images/phoneScreenshots/` (Home, the
+player, the book page, chapters) and the 1024 × 500 `featureGraphic.png` beside them, built from
+`icon.png` and `short_description.txt`. English only. The shelves hold public-domain classics
+instead of the site's titles, so the listing never shows a book still in copyright. Run it after a
+UI change to those screens, look at every picture, and commit them with the change.
+
+In a container that runs as root, Chrome needs `--no-sandbox`: point `CHROME` at a small wrapper
+script that adds it.
 
 ## What it does
 

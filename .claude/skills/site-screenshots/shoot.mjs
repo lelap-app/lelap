@@ -2,6 +2,7 @@
 // mock-ups faithful. See SKILL.md next to this file.
 //
 //   node .claude/skills/site-screenshots/shoot.mjs [--reuse-export] [--lang en|ms] [--debug] [--out dir]
+//   node .claude/skills/site-screenshots/shoot.mjs --store   # the Play and F-Droid listing's pictures
 //
 // It exports the web app pointed at a local demo add-on, serves both from one local port, drives a
 // headless Chrome with a fresh profile through the app, and writes PNG files to the work folder.
@@ -21,6 +22,7 @@ const { values: args } = parseArgs({
     'reuse-export': { type: 'boolean', default: false },
     lang: { type: 'string', multiple: true },
     debug: { type: 'boolean', default: false },
+    store: { type: 'boolean', default: false },
     port: { type: 'string', default: '8197' },
     work: { type: 'string', default: join(tmpdir(), 'lelap-site-screenshots') },
     out: { type: 'string' },
@@ -31,13 +33,17 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 const APP = join(ROOT, 'apps/app');
 const SITE = join(ROOT, 'apps/site');
 const WORK = resolve(args.work);
+const STORE = args.store;
+// The store's pictures live with the listing's text, where F-Droid and the Play upload read them.
+const LISTING = join(ROOT, 'fastlane/metadata/android/en-US/images');
 // References only: the site draws its pictures, so these never go into the repository.
-const OUT = resolve(args.out ?? join(WORK, 'shots'));
+const OUT = resolve(args.out ?? (STORE ? LISTING : join(WORK, 'shots')));
 const WEB = join(WORK, 'web');
 const PORT = Number(args.port);
 const ORIGIN = `http://localhost:${PORT}`;
 // A large phone in portrait (Pixel 10 Pro XL, 448 × 997 dp), the shape of the site's phone frame.
-const PHONE = { width: 448, height: 997, scale: 2 };
+// The store takes 16:9 at most (1080 × 1920), so its shots use a shorter phone.
+const PHONE = STORE ? { width: 540, height: 960, scale: 2 } : { width: 448, height: 997, scale: 2 };
 const FONTS = {
   'space-grotesk.woff2':
     '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2',
@@ -111,7 +117,7 @@ function sendSilence(req, res, durationMs) {
 const state = { lang: 'en', covers: new Map() };
 
 function addon(path) {
-  const lib = demoLibrary(state.lang);
+  const lib = demoLibrary(state.lang, STORE);
   const all = [lib.laksa, ...lib.rows.flatMap((row) => row.books)];
   const preview = (b) => ({
     id: b.id,
@@ -166,7 +172,7 @@ function addon(path) {
         {
           sourceKey: `${book.id}:silent`,
           name: 'Demo',
-          title: 'Silent audio',
+          title: STORE ? 'Sample audio' : 'Silent audio',
           mime: 'audio/wav',
           downloadable: false,
           parts: book.chapters.map((c) => ({
@@ -212,6 +218,10 @@ async function serve(req, res) {
     res.writeHead(200, { 'Content-Type': 'image/png' });
     return res.end(png);
   }
+  if (path === '/store-icon.png') {
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    return res.end(await readFile(join(LISTING, 'icon.png')));
+  }
   if (path.startsWith('/demo/')) {
     const body = addon(path.slice(6));
     if (!body) return res.writeHead(404).end();
@@ -227,6 +237,10 @@ async function serve(req, res) {
       source.html ??
         `<!doctype html><style>html,body{margin:0}svg{display:block}</style>${source.svg}`,
     );
+  }
+  if (path === '/feature-src') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end(await featureGraphic());
   }
   if (path.startsWith('/fonts/') && FONTS[path.slice(7)]) {
     res.writeHead(200, { 'Content-Type': 'font/woff2' });
@@ -254,6 +268,41 @@ async function renderCovers(browser, lang) {
   await page.dispose();
 }
 
+// The store's 1024 × 500 banner: the app icon, the name and the short description, next to the
+// demo book's cover. Few words, as Play crops and overlays it in places.
+async function featureGraphic() {
+  const short = (await readFile(join(LISTING, '../short_description.txt'), 'utf8')).trim();
+  return `<!doctype html><html><head><style>
+@font-face{font-family:'Space Grotesk';src:url(/fonts/space-grotesk.woff2)}
+@font-face{font-family:Inter;src:url(/fonts/inter.woff2)}
+html,body{margin:0;width:1024px;height:500px;overflow:hidden;background:#0d0e11;color:#ede6d6}
+body{display:flex;align-items:center;gap:56px;padding:0 72px;box-sizing:border-box;
+  background:radial-gradient(circle at 78% 50%,rgba(245,176,65,.16),transparent 55%),#0d0e11}
+.text{flex:1}
+.name{display:flex;align-items:center;gap:20px;font:700 72px/1 'Space Grotesk';letter-spacing:-.02em}
+.name img{width:88px;height:88px;border-radius:22px}
+p{font:400 26px/1.4 Inter;color:#b9b2a3;margin:28px 0 0;max-width:540px}
+.cover{width:300px;height:300px;border-radius:14px;transform:rotate(3deg);
+  box-shadow:0 24px 60px rgba(0,0,0,.55)}
+</style></head><body>
+<div class="text"><div class="name"><img src="/store-icon.png" alt="">Lelap</div><p>${short}</p></div>
+<img class="cover" src="/demo/covers/en/laksa.png" alt="">
+</body></html>`;
+}
+
+async function renderFeature(browser) {
+  const page = await browser.newPage({ width: 1024, height: 500, scale: 1 });
+  await page.goto(`${ORIGIN}/feature-src`);
+  await page.eval('document.fonts.ready.then(() => true)');
+  await page.waitFor(
+    () => [...document.images].every((img) => img.complete && img.naturalWidth > 0),
+    'the feature graphic',
+  );
+  const png = await page.screenshot({ x: 0, y: 0, width: 1024, height: 500 });
+  await page.dispose();
+  return png;
+}
+
 // 5. The app, driven like a person would: through its own buttons, found by their labels in the
 // language being shot (the app's catalog), so the flow fails loudly when the UI changes.
 async function shootLanguage(browser, lang) {
@@ -268,7 +317,7 @@ async function shootLanguage(browser, lang) {
     if (!line) throw new Error(`The app has no ${lang} line for “${text}”.`);
     return line.replace(/\{(\w+)\}/g, (_, key) => String(vars[key]));
   };
-  const lib = demoLibrary(lang);
+  const lib = demoLibrary(lang, STORE);
   const page = await browser.newPage(PHONE);
   state.page = page;
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -300,7 +349,7 @@ async function shootLanguage(browser, lang) {
   if (opened && (await page.has('Skip'))) await page.click('Skip');
   await page.find(lib.rows[1].name, 40_000);
   if (lang !== 'en') {
-    await page.goto(`${ORIGIN}/settings`);
+    await page.goto(`${ORIGIN}/settings/look`);
     await page.click(catalog['@language']);
     await page.find(ui('Language'));
     await pause(2500); // the web app saves its database a moment after a change
@@ -308,6 +357,12 @@ async function shootLanguage(browser, lang) {
 
   // Start the hero book, so Home has something to continue.
   await page.goto(`${ORIGIN}/item?type=audiobook&id=${encodeURIComponent(lib.laksa.id)}`);
+  const extra = {};
+  if (STORE) {
+    await page.find(ui('Play'), 40_000);
+    await settle(true);
+    extra.book = await page.screenshot();
+  }
   await page.click(ui('Play'));
   await jump();
   await pause(2500); // the position is saved every few seconds
@@ -322,6 +377,8 @@ async function shootLanguage(browser, lang) {
 
   // The player, picked up from Home, a little faster and with a sleep timer running.
   await page.click(ui('Continue listening'));
+  // At 1× the speed sits under More, which lists it by its spoken label.
+  await page.click(ui('More'));
   await page.click(ui('Speed, {speed}×', { speed: 1 }));
   await page.click('1.25×');
   if (await page.has(ui('Close'))) await page.click(ui('Close'));
@@ -331,17 +388,26 @@ async function shootLanguage(browser, lang) {
   await jump();
   await settle();
   shots.player = await page.screenshot();
+  if (STORE) {
+    shots.book = extra.book;
+    await page.click(ui('Chapters'));
+    await page.find(ui('Chapter {n}', { n: 6 }));
+    await settle();
+    shots.chapters = await page.screenshot();
+  }
   if (page.errors.length) log('page errors:', page.errors.join('\n'));
   state.page = null;
   await page.dispose();
   return shots;
 }
 
-// 6. PNG at the phone's full size, to compare with the site's mock-ups.
+// 6. PNG at the phone's full size, to compare with the site's mock-ups; for the store, numbered in
+// the order the listing shows them.
 async function save(lang, shots) {
-  await mkdir(OUT, { recursive: true });
-  for (const [screen, png] of Object.entries(shots)) {
-    const file = join(OUT, `${screen}-${lang}.png`);
+  const dir = STORE ? join(OUT, 'phoneScreenshots') : OUT;
+  await mkdir(dir, { recursive: true });
+  for (const [i, [screen, png]] of Object.entries(shots).entries()) {
+    const file = join(dir, STORE ? `${i + 1}_${screen}.png` : `${screen}-${lang}.png`);
     await writeFile(file, png);
     log('wrote', file, `${((await stat(file)).size / 1024).toFixed(0)} kB`);
   }
@@ -358,9 +424,15 @@ async function main() {
   await new Promise((r) => server.listen(PORT, 'localhost', r));
   const browser = await launchChrome();
   try {
-    for (const lang of args.lang ?? LANGUAGES) {
+    // The listing is English for now; the shelves' classics have English titles.
+    for (const lang of STORE ? ['en'] : (args.lang ?? LANGUAGES)) {
       log('shooting', lang);
       await save(lang, await shootLanguage(browser, lang));
+    }
+    if (STORE) {
+      const file = join(OUT, 'featureGraphic.png');
+      await writeFile(file, await renderFeature(browser));
+      log('wrote', file);
     }
   } catch (error) {
     // A broken page must not hide the error that broke it.

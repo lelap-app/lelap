@@ -2,6 +2,15 @@
 // catalog in apps/app/src/i18n/ms.ts (add-on is “alat tambah”, library is “pustaka”).
 // Some lines hold inline HTML (links, <code>); keep the tags and {holes} as they are.
 export const ms: Record<string, string> = {
+  'Android 8.0 or newer': 'Android 8.0 atau lebih baharu',
+  'An early release: everything on this page works, and you may still meet a rough edge. No account. Google Play, F-Droid and the APKs share one signing key.':
+    'Keluaran awal: semua yang ada di halaman ini berfungsi, dan anda mungkin masih menemui kekurangan kecil. Tanpa akaun. Google Play, F-Droid dan APK berkongsi satu kunci tandatangan.',
+  'Connect the libraries you already have through add-ons, download for the flight, and drift off to a timer that fades. Open source, no account, no lock-in.':
+    'Sambungkan pustaka yang sudah anda miliki melalui alat tambah, muat turun untuk penerbangan, dan terlelap diiringi pemasa yang beransur senyap. Sumber terbuka, tanpa akaun, tanpa ikatan.',
+  'Get it on Google Play': 'Dapatkan di Google Play',
+  'Installs and updates like any other app. Signed with the same key as every other channel, so you can switch to F-Droid or an APK without reinstalling.':
+    'Dipasang dan dikemas kini seperti aplikasi lain. Ditandatangani dengan kunci yang sama seperti saluran lain, jadi anda boleh beralih ke F-Droid atau APK tanpa memasang semula.',
+  'Open in Google Play': 'Buka di Google Play',
   '.apk · Android 8.0 or newer': '.apk · Android 8.0 atau lebih baharu',
   '1 · Add-ons answer': '1 · Alat tambah menjawab',
   '2 · Your device keeps it': '2 · Peranti anda menyimpannya',

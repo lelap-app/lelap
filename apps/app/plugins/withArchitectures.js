@@ -4,7 +4,8 @@
 //
 // Releases build one APK per CPU type (`-PreactNativeArchitectures=arm64-v8a`), each with its own
 // versionCode: app.json's code times ten plus a digit for the CPU, the scheme of
-// `abiVersionCode` in packages/core/src/release.ts. Builds for several CPUs end in 0.
+// `abiVersionCode` in packages/core/src/release.ts. Builds for several CPUs end in 0, unless
+// `-PlelapVersionDigit` names the digit: the Play bundle has both CPU types and ends in 3 (M161).
 const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugins');
 
 const ARCHITECTURES = 'arm64-v8a,armeabi-v7a';
@@ -31,7 +32,7 @@ module.exports = function withArchitectures(config) {
     const replaced = gradle.replace(
       /^([ \t]*)versionCode\s+(\d+)[ \t]*$/m,
       (_, indent, code) =>
-        `${indent}versionCode ${code} * 10 + (${DIGITS}[findProperty('reactNativeArchitectures')] ?: 0)`,
+        `${indent}versionCode ${code} * 10 + (findProperty('lelapVersionDigit')?.toString()?.toInteger() ?: (${DIGITS}[findProperty('reactNativeArchitectures')] ?: 0))`,
     );
     if (replaced === gradle) throw new Error('withArchitectures: no versionCode in defaultConfig');
     mod.modResults.contents = replaced;

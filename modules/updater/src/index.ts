@@ -2,6 +2,7 @@ import { NativeModule, requireNativeModule } from 'expo';
 
 declare class LelapUpdaterModule extends NativeModule {
   versionCode(): number;
+  selfUpdates(): boolean;
   canInstall(): boolean;
   lastError(): string | null;
   pickAbi(offered: string[]): string | null;
@@ -13,6 +14,13 @@ const native = requireNativeModule<LelapUpdaterModule>('LelapUpdater');
 
 /** This build's Android versionCode. */
 export const versionCode = (): number => native.versionCode();
+
+/**
+ * Whether this install updates itself: only a build that declares the install permission, and not
+ * one Play installed. Read from the installed app, since an over-the-air bundle is shared by the
+ * direct and Play builds.
+ */
+export const selfUpdates = (): boolean => native.selfUpdates();
 
 /** Whether the user has let Lelap install updates (Android's “unknown apps” setting). */
 export const canInstall = (): boolean => native.canInstall();

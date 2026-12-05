@@ -14,6 +14,7 @@ import { LANGUAGES, t } from '../../src/i18n';
 import { BLUETOOTH } from '../../src/platform/bluetooth';
 import * as downloads from '../../src/platform/downloads';
 import { LOCAL_FOLDERS } from '../../src/platform/library';
+import { OTA_UPDATES } from '../../src/ota';
 import { SELF_UPDATES } from '../../src/platform/updater';
 import { useLibrary } from '../../src/player';
 import { activeProfile } from '../../src/profile';
@@ -140,7 +141,7 @@ export default function SettingsScreen() {
         BLUETOOTH && settings.carModeOffer && t('Car mode'),
       ],
     },
-    (!kids || SELF_UPDATES) && {
+    (!kids || SELF_UPDATES || OTA_UPDATES) && {
       route: '/settings/backup',
       title: t('Backup and updates'),
       summary: [SELF_UPDATES && settings.betaUpdates && t('Beta versions')],

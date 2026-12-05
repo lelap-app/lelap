@@ -2,10 +2,12 @@
 
 /**
  * `fdroid` for the build F-Droid ships: no APK self-updates and no over-the-air bundles, since
- * F-Droid delivers the updates. Anything else is the direct download from our own site.
+ * F-Droid delivers the updates. `play` for Google Play (M161): no APK self-updates, but bundles
+ * over the air, which it shares with the direct build. Anything else is the direct download.
  */
-export const distribution: 'direct' | 'fdroid' =
-  process.env.EXPO_PUBLIC_LELAP_DISTRIBUTION === 'fdroid' ? 'fdroid' : 'direct';
+const named = process.env.EXPO_PUBLIC_LELAP_DISTRIBUTION;
+export const distribution: 'direct' | 'fdroid' | 'play' =
+  named === 'fdroid' ? 'fdroid' : named === 'play' ? 'play' : 'direct';
 
 // `||`, not `??`: CI passes an unset repository variable as an empty string.
 const domain: string = process.env.EXPO_PUBLIC_LELAP_DOMAIN || 'lelap.app';

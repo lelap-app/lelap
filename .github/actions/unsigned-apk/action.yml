@@ -6,10 +6,10 @@ description: >-
 
 inputs:
   distribution:
-    description: direct or fdroid
+    description: direct, fdroid or play (the Google Play bundle)
     required: true
   abi:
-    description: arm64-v8a or armeabi-v7a
+    description: arm64-v8a or armeabi-v7a; `bundle` for play
     required: true
   tag:
     description: The release tag the APK is stamped with
@@ -24,7 +24,7 @@ inputs:
 
 outputs:
   name:
-    description: The APK's file name in out/
+    description: The APK's (or bundle's) file name in out/
     value: ${{ steps.build.outputs.name }}
   sha256:
     description: The APK's SHA-256

@@ -27,6 +27,12 @@ export const site = {
   beta:
     import.meta.env.PUBLIC_LELAP_BETA === 'true' &&
     import.meta.env.PUBLIC_LELAP_RELEASED !== 'true',
+  // Once Lelap is on Google Play (M161): Play and F-Droid lead, the direct APK leaves the page
+  // (it stays on the downloads host as the update channel of direct installs).
+  play:
+    import.meta.env.PUBLIC_LELAP_PLAY === 'true' &&
+    import.meta.env.PUBLIC_LELAP_RELEASED === 'true',
+  playUrl: 'https://play.google.com/store/apps/details?id=app.lelap',
   betaApkUrl: `https://dl.${domain}/beta.apk`,
   betaApk32Url: `https://dl.${domain}/beta-armv7.apk`,
   betaInfoUrl: `https://dl.${domain}/beta.json`,

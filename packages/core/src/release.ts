@@ -45,6 +45,17 @@ export function abiVersionCode(v: Version, abi: Abi): number {
   return versionCode(v) * 10 + ABI_DIGIT[abi];
 }
 
+/**
+ * The Google Play bundle's versionCode (M161): one code for both CPU types, above both APKs', so a
+ * phone moving from a direct or F-Droid APK to the Play build gets an upgrade, not a downgrade.
+ */
+export function bundleVersionCode(v: Version): number {
+  return versionCode(v) * 10 + 3;
+}
+
+/** The Play bundle's file name on GitHub Releases. */
+export const bundleName = (v: Version): string => `lelap-${formatVersion(v)}-play.aab`;
+
 export const isAbi = (value: string): value is Abi => (ABIS as readonly string[]).includes(value);
 
 /** File names on the downloads host and GitHub Releases: the arm64 APK keeps the plain name. */
