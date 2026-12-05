@@ -6,6 +6,8 @@ import {
   abiVersionCode,
   apkUpdateNeeded,
   apkName,
+  bundleName,
+  bundleVersionCode,
   channelOf,
   formatVersion,
   parseVersion,
@@ -92,6 +94,16 @@ describe('release versions', () => {
     expect(pick('beta', release('1.2.0'), release('1.2.0-beta.3'))?.version).toBe('1.2.0');
     expect(pick('stable', release('1.0.0'), null)).toBeNull();
     expect(pick('stable', null, null)).toBeNull();
+  });
+});
+
+describe('the Play bundle', () => {
+  it('sits above both APKs of its release, so moving to Play is an upgrade', () => {
+    const v = version('v0.1.1');
+    expect(bundleVersionCode(v)).toBe(101_993);
+    expect(bundleVersionCode(v)).toBeGreaterThan(abiVersionCode(v, 'arm64-v8a'));
+    expect(bundleVersionCode(v)).toBeLessThan(abiVersionCode(version('v0.1.2'), 'armeabi-v7a'));
+    expect(bundleName(v)).toBe('lelap-0.1.1-play.aab');
   });
 });
 

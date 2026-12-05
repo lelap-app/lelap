@@ -2,6 +2,7 @@
 //   node scripts/release.mts stamp v1.2.3                 sets the app's version and versionCode
 //   node scripts/release.mts committed v1.2.3             checks app.json already carries them
 //   node scripts/release.mts apk v1.2.3 ABI [fdroid]      prints the APK's file name and versionCode
+//   node scripts/release.mts bundle v1.2.3                prints the Play bundle's name and versionCode
 //   node scripts/release.mts info v1.2.3 DIR BASE_URL [RUNTIME]
 //                                                         prints latest.json for the APKs in DIR
 //   node scripts/release.mts apk-update PREVIOUS RUNTIME OTA
@@ -15,6 +16,8 @@ import {
   abiVersionCode,
   apkName,
   apkUpdateNeeded,
+  bundleName,
+  bundleVersionCode,
   channelOf,
   formatVersion,
   isAbi,
@@ -96,6 +99,8 @@ if (command === 'committed') {
     name: apkName(version, arg1, arg2 === 'fdroid' ? 'fdroid' : 'direct'),
     code: String(abiVersionCode(version, arg1)),
   });
+} else if (command === 'bundle') {
+  output({ name: bundleName(version), code: String(bundleVersionCode(version)) });
 } else if (command === 'info' && arg1 && arg2) {
   const runtime = arg3;
   const apks = ABIS.map((abi) => {
@@ -127,7 +132,7 @@ if (command === 'committed') {
   console.log(JSON.stringify(info, null, 2));
 } else {
   console.error(
-    `Usage: release.mts stamp TAG | committed TAG | apk TAG ${ABIS.join('|')} [fdroid] | info TAG APK_DIR BASE_URL [RUNTIME] | apk-update PREVIOUS RUNTIME OTA`,
+    `Usage: release.mts stamp TAG | committed TAG | apk TAG ${ABIS.join('|')} [fdroid] | bundle TAG | info TAG APK_DIR BASE_URL [RUNTIME] | apk-update PREVIOUS RUNTIME OTA`,
   );
   process.exit(1);
 }
