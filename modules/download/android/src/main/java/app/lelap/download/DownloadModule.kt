@@ -1,8 +1,10 @@
 package app.lelap.download
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.DocumentsContract
@@ -110,10 +112,18 @@ class DownloadModule : Module() {
     }
 
     AsyncFunction("requestBatteryExemption") {
-      val intent = Intent(
-        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-        Uri.parse("package:${context.packageName}"),
-      ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      // The Play build leaves the permission out (Play restricts it, M161): it opens Android's
+      // list of apps instead, where the listener picks Lelap.
+      val asks = context.packageManager
+        .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+        .requestedPermissions
+        ?.contains(Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) == true
+      val intent =
+        if (asks) {
+          Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+        } else {
+          Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       (appContext.currentActivity ?: context).startActivity(intent)
     }
   }

@@ -168,7 +168,8 @@ or “Android only” that no longer holds, or “lower the volume” where ther
      version, and its `url` downloads. Not after a JavaScript-only release (same runtime, bundle
      published over the air): the file keeps the previous APK on purpose, and the run says so in
      a notice.
-   - `gh release view vX.Y.Z` lists four APKs (direct and F-Droid, arm64 and `-armv7`),
+   - `gh release view vX.Y.Z` lists four APKs (direct and F-Droid, arm64 and `-armv7`), the
+     Play bundle `lelap-X.Y.Z-play.aab`,
      `SHA256SUMS` and `release.json`.
    - The images exist: `docker manifest inspect ghcr.io/lelap-app/web:X.Y.Z`.
 5. Site state: the first beta needs `LELAP_BETA=true`; the first stable needs
