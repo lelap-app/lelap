@@ -1,4 +1,17 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, type SQL, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm';
 
 import type { Db } from '../db';
 import {
@@ -47,6 +60,8 @@ export type LibraryBook = {
   episodes?: { total: number; left: number } | null;
   addedAt: number;
   finishedAt: number | null;
+  /** Marked as did not finish; see `listeningStatus`. */
+  abandonedAt: number | null;
   lastPlayedAt: number | null;
   missing: boolean;
 };
@@ -87,6 +102,7 @@ function selectBooks(
         number | null
       >`CASE WHEN ${books.durationMs} = 0 AND ${progress.fileLocation} IS NOT NULL THEN (SELECT CAST(f.idx AS REAL) / (SELECT COUNT(*) FROM ${bookFiles} c WHERE c.book_id = ${books.id} AND c.missing_since IS NULL) FROM ${bookFiles} f WHERE f.location = ${progress.fileLocation} AND f.book_id = ${books.id}) END`,
       finishedAt: libraryEntries.finishedAt,
+      abandonedAt: libraryEntries.abandonedAt,
       lastPlayedAt: libraryEntries.lastPlayedAt,
       asPodcast: libraryEntries.asPodcast,
       // Only for books shown as a podcast, so other rows parse no JSON.
@@ -216,7 +232,7 @@ export function listBooksFrom(
   return all.filter((b) => b.source !== 'feed' && (kid === null || kid(b))).sort(SORTS[sort]);
 }
 
-/** The latest played book that is neither finished nor missing. */
+/** The latest played book that is neither finished, given up nor missing. */
 export function continueListening(db: Db, profileId: string): LibraryBook | null {
   const kid = kidFilter<LibraryBook>(db, profileId);
   // Started books only, through the index on when they were last played, instead of every book.
@@ -229,6 +245,11 @@ export function continueListening(db: Db, profileId: string): LibraryBook | null
         eq(libraryEntries.profileId, profileId),
         isNotNull(libraryEntries.lastPlayedAt),
         isNull(libraryEntries.finishedAt),
+        // Given up (did not finish) until played again.
+        or(
+          isNull(libraryEntries.abandonedAt),
+          lt(libraryEntries.abandonedAt, libraryEntries.lastPlayedAt),
+        ),
         isNull(books.missingSince),
         notHidden(profileId),
       ),
@@ -355,7 +376,7 @@ function upsertEntry(
   db: Db,
   profileId: string,
   bookId: string,
-  set: { speed?: number; finishedAt?: number | null },
+  set: { speed?: number; finishedAt?: number | null; abandonedAt?: number | null },
   now: number,
 ): void {
   db.insert(libraryEntries)
@@ -394,4 +415,18 @@ export function setFinished(
     return;
   }
   upsertEntry(db, profileId, bookId, { finishedAt: finished ? at : null }, now);
+}
+
+/**
+ * Marks a book as did not finish (given up), or takes the mark away. It moves to the Library's
+ * Did not finish group until it is played again.
+ */
+export function setAbandoned(
+  db: Db,
+  profileId: string,
+  bookId: string,
+  abandoned: boolean,
+  now: number,
+): void {
+  upsertEntry(db, profileId, bookId, { abandonedAt: abandoned ? now : null }, now);
 }

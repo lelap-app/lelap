@@ -147,7 +147,9 @@ const groupTitle = (header: GroupHeader) =>
     ? t('In progress ({n})', { n: header.count })
     : header.group === 'notStarted'
       ? t('Not started ({n})', { n: header.count })
-      : t('Finished ({n})', { n: header.count });
+      : header.group === 'finished'
+        ? t('Finished ({n})', { n: header.count })
+        : t('Did not finish ({n})', { n: header.count });
 
 function GroupTitle({
   header,
@@ -159,7 +161,7 @@ function GroupTitle({
   onToggle: () => void;
 }) {
   const colors = useColors();
-  if (header.group !== 'finished') {
+  if (header.group !== 'finished' && header.group !== 'abandoned') {
     return (
       <Text
         accessibilityRole="header"
@@ -169,7 +171,7 @@ function GroupTitle({
       </Text>
     );
   }
-  // The only group that folds away; TalkBack and the web hear whether it is open.
+  // The groups that fold away; TalkBack and the web hear whether it is open.
   return (
     <Pressable
       onPress={onToggle}
@@ -230,10 +232,18 @@ export default function LibraryScreen() {
     () => getSettings(db, profileId).libraryFinishedOpen,
     [version, toggled],
   );
+  const abandonedOpen = useMemo(
+    () => getSettings(db, profileId).libraryAbandonedOpen,
+    [version, toggled],
+  );
   const toggleFinished = useCallback(() => {
     setSetting(db, profileId, 'libraryFinishedOpen', !finishedOpen, Date.now());
     setToggled((n) => n + 1);
   }, [finishedOpen]);
+  const toggleAbandoned = useCallback(() => {
+    setSetting(db, profileId, 'libraryAbandonedOpen', !abandonedOpen, Date.now());
+    setToggled((n) => n + 1);
+  }, [abandonedOpen]);
   // `version` is the signal to re-read the database.
   const seriesList = useMemo(
     () => (bySeries ? listSeries(db, profileId, version) : []),
@@ -244,14 +254,16 @@ export default function LibraryScreen() {
     if (!grouped) return books;
     const groups = groupByProgress(books);
     const list: Row[] = [];
-    for (const group of ['inProgress', 'notStarted', 'finished'] as const) {
+    for (const group of ['inProgress', 'notStarted', 'finished', 'abandoned'] as const) {
       const members = groups[group];
       if (members.length === 0) continue;
       list.push({ group, count: members.length });
-      if (group !== 'finished' || finishedOpen) list.push(...members);
+      const open =
+        group === 'finished' ? finishedOpen : group === 'abandoned' ? abandonedOpen : true;
+      if (open) list.push(...members);
     }
     return list;
-  }, [books, grouped, finishedOpen, bySeries, seriesList]);
+  }, [books, grouped, finishedOpen, abandonedOpen, bySeries, seriesList]);
   // A kids profile counts only what its Hidden view can show.
   const hiddenTotal = useMemo(
     () =>
@@ -426,7 +438,11 @@ export default function LibraryScreen() {
       isSeries(item) ? (
         <SeriesRow series={item.series} onOpen={openSeries} />
       ) : isHeader(item) ? (
-        <GroupTitle header={item} open={finishedOpen} onToggle={toggleFinished} />
+        <GroupTitle
+          header={item}
+          open={item.group === 'abandoned' ? abandonedOpen : finishedOpen}
+          onToggle={item.group === 'abandoned' ? toggleAbandoned : toggleFinished}
+        />
       ) : (
         <BookRow
           book={item}
@@ -445,6 +461,8 @@ export default function LibraryScreen() {
       hideSwipe,
       finishedOpen,
       toggleFinished,
+      abandonedOpen,
+      toggleAbandoned,
       openSeries,
     ],
   );
