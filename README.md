@@ -25,7 +25,7 @@ and on the web from one codebase, and every server piece can be self-hosted with
 - Boosts voices, skips silence (showing the time saved) and keeps loudness even, per book or per
   podcast. In the browser, skip silence works on constant-bitrate MP3 files such as LibriVox's, on
   variable-bitrate MP3 in Chrome and Firefox, and on M4B, Opus, Ogg and FLAC files.
-- Opens the library in three groups: in progress, not started and finished.
+- Opens the library in groups: in progress, not started, finished and did not finish.
 - Shows your listening: time today, this week and this year, streaks, finished books and a year
   in sound to share as an image.
 - Organises with tags, playlists, smart lists and one Up next queue, and plays a list from start
