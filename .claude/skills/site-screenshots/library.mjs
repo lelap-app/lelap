@@ -182,8 +182,11 @@ const TEXT = {
 
 export const LANGUAGES = Object.keys(TEXT);
 
-/** The made-up library in one language: the hero book and three catalog rows. */
-export function demoLibrary(lang) {
+/**
+ * The made-up library in one language: the hero book and three catalog rows. `store` swaps the
+ * shelves for public-domain classics, so the store listing never shows a book still in copyright.
+ */
+export function demoLibrary(lang, store = false) {
   const text = TEXT[lang] ?? TEXT.en;
   const chapter = (n) => text.chapter.replace('{n}', String(n));
   const book = (id, name, author, cover, durationMs, chapters) => ({
@@ -215,6 +218,42 @@ export function demoLibrary(lang) {
     durationMs: laksaChapters.reduce((sum, ms) => sum + ms, 0),
     chapters: laksaChapters.map((durationMs, i) => ({ title: chapter(i + 1), durationMs })),
   };
+  if (store) {
+    return {
+      laksa,
+      rows: [
+        {
+          id: 'classics',
+          name: 'Classics of thought',
+          books: [
+            book('meditations', 'Meditations', 'Marcus Aurelius', 'meditations', min(310), 12),
+            book('walden', 'Walden', 'Henry David Thoreau', 'courage', min(705), 18),
+            book('art-of-war', 'The Art of War', 'Sun Tzu', 'weeks', min(68), 13),
+            book('thinketh', 'As a Man Thinketh', 'James Allen', 'atomic', min(52), 7),
+          ],
+        },
+        {
+          id: 'adventure',
+          name: 'Adventure',
+          books: [
+            book('treasure', 'Treasure Island', 'Robert Louis Stevenson', 'flies', min(420), 34),
+            book('peter-pan', 'Peter Pan', 'J. M. Barrie', 'batEater', min(295), 17),
+            book('anne', 'Anne of Green Gables', 'L. M. Montgomery', 'inherit', min(620), 38),
+          ],
+        },
+        {
+          id: 'horror',
+          name: text.horror,
+          books: [
+            book('screw', 'The Turn of the Screw', 'Henry James', 'strange', min(245), 24),
+            book('dorian', 'The Picture of Dorian Gray', 'Oscar Wilde', 'apple', min(500), 20),
+            book('dracula', 'Dracula', 'Bram Stoker', 'gothic', min(940), 27),
+            book('frankenstein', 'Frankenstein', 'Mary Shelley', 'wound', min(520), 28),
+          ],
+        },
+      ],
+    };
+  }
   // Real titles with our own drawings, never the publishers' covers, as on the old mock-up.
   return {
     laksa,
