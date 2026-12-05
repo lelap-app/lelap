@@ -48,7 +48,9 @@ function describeRule(rule: SmartRule): string {
         ? t('In progress')
         : rule.status === 'finished'
           ? t('Finished')
-          : null,
+          : rule.status === 'abandoned'
+            ? t('Did not finish')
+            : null,
     rule.kind === 'book' ? t('Books') : rule.kind === 'episode' ? t('Episodes') : null,
     rule.maxDurationMs !== undefined
       ? t('Up to {h} h', { h: Math.round(rule.maxDurationMs / HOUR) })
@@ -115,6 +117,7 @@ function RuleSheet({
             { label: t('Not started'), value: 'notStarted' as const },
             { label: t('In progress'), value: 'inProgress' as const },
             { label: t('Finished'), value: 'finished' as const },
+            { label: t('Did not finish'), value: 'abandoned' as const },
           ]}
         />
         <Choice

@@ -77,6 +77,7 @@ const entry = (title: string, number: number | null, finished = false): SeriesBo
     bookPositionMs: 0,
     addedAt: 0,
     finishedAt: finished ? 1 : null,
+    abandonedAt: null,
     lastPlayedAt: null,
     missing: false,
   },

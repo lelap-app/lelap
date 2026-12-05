@@ -5,6 +5,7 @@ import { addonBase, type InstalledAddon, searchCatalogs, usableAddon } from './a
 import { isLocalAddonUrl } from './addons/local';
 import { APP_PROTOCOL_VERSION } from './addons/revision';
 import type { Db } from './db';
+import { listeningStatus } from './library/byProgress';
 import { continueListening, type LibraryBook, listBooks } from './library/queries';
 import { followedList, listPlayOrder, listStart, playsFromStart } from './listPlay';
 import { type Library, listPlaylists, readLibrary, smartBooks } from './organise';
@@ -38,7 +39,10 @@ const playable = (b: LibraryBook) => !b.missing && b.finishedAt === null;
 export function carShelves(db: Db, profileId: string, limit = 20, libraryLimit = 60): CarShelves {
   const recent = listBooks(db, profileId, 'recent');
   const latest = continueListening(db, profileId);
-  const started = recent.filter((b) => playable(b) && b.lastPlayedAt !== null);
+  // A book given up (did not finish) leaves Continue listening, as on Home.
+  const started = recent.filter(
+    (b) => playable(b) && b.lastPlayedAt !== null && listeningStatus(b) !== 'abandoned',
+  );
   // Episodes are left out of listBooks; the latest one played may still be one.
   if (latest && !started.some((b) => b.id === latest.id)) started.unshift(latest);
   const episodes = newestUnfinishedEpisodes(db, profileId).sort(
