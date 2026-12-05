@@ -103,6 +103,15 @@ dismiss_system_anr() {
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
 }
 
+# The build's version code sits below the released APK's, so a real release is offered on start
+# and its dialog covers the screen; “Later” dismisses it.
+dismiss_update_offer() {
+  local xml="$1"
+  grep -Eq 'text="Lelap [0-9][^"]* is available"' <<< "$xml" || return 0
+  echo 'Dismissing the update offer.'
+  tap_in "$xml" text 'Later' || true
+}
+
 # Waits up to [seconds] for [text] on screen, failing early if the app died.
 wait_for_text() {
   local text="$1" seconds="$2" xml
@@ -111,6 +120,7 @@ wait_for_text() {
     xml="$(screen || true)"
     if grep -q -- "$text" <<< "$xml"; then return 0; fi
     dismiss_system_anr "$xml"
+    dismiss_update_offer "$xml"
     if ! alive; then
       echo "::error::The app stopped while waiting for “$text”" >&2
       return 1
