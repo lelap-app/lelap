@@ -8,6 +8,7 @@ import {
   downloadAllowed,
   getDownload,
   isLiveBook,
+  listeningStatus,
   getTags,
   hideBooks,
   isHidden,
@@ -24,6 +25,7 @@ import {
   shelfBookIds,
   showInLibrary,
   showsAsPodcast,
+  tracksEpisodes,
   unlinkBook,
 } from '@lelap/core';
 import { useRouter } from 'expo-router';
@@ -35,7 +37,7 @@ import { db, newId } from '../db';
 import { showAlert } from '../dialog';
 import { deleteDownload, startDownload } from '../downloads';
 import { switchToBook, switchToPodcast } from '../folderView';
-import { updateEpisodeMarks } from '../player';
+import { markBookNotStarted, updateEpisodeMarks } from '../player';
 import { profileId } from '../profile';
 import { scrobblesFor, trackAbandoned, trackMarkedFinished } from '../scrobble';
 import { Icon, type IconName } from './Icon';
@@ -45,6 +47,9 @@ import { TextButton } from './TextButton';
 import { Button } from './Button';
 import { TextField } from './TextField';
 import { useColors } from '../theme';
+
+/** How far in Mark as not started still moves a book without asking. */
+const NOT_STARTED_SHARE = 0.05;
 
 type Mode = 'menu' | 'tags' | 'lists' | 'shelf' | 'rating';
 
@@ -131,6 +136,8 @@ export function BookActions({
   const live = useMemo(() => (book ? isLiveBook(db, book.id) : false), [book]);
   // Stop reading means something only to a tracker that hears about this book (M66).
   const tracked = useMemo(() => (book ? scrobblesFor(book.id, profileId) : false), [book]);
+  // A book shown as a podcast is started and finished by its episodes' marks instead (M157).
+  const episodic = useMemo(() => (book ? tracksEpisodes(db, profileId, book.id) : false), [book]);
 
   if (!book) return null;
   const done = () => {
@@ -177,6 +184,32 @@ export function BookActions({
                 void updateEpisodeMarks(book.id).catch(() => {});
                 if (finishing) trackMarkedFinished(book.id, profileId);
                 done();
+              }}
+            />
+          )}
+          {!live && !episodic && listeningStatus(book) === 'inProgress' && (
+            <Row
+              icon="history"
+              label={t('Mark as not started')}
+              onPress={() => {
+                const reset = () => {
+                  void markBookNotStarted(book.id).finally(onChanged);
+                  onClose();
+                };
+                // Barely begun (or opened and left at 0 %) moves at once; further in, the place
+                // is worth a question.
+                if (book.bookPositionMs <= book.durationMs * NOT_STARTED_SHARE) {
+                  reset();
+                  return;
+                }
+                showAlert(
+                  t('Mark as not started?'),
+                  t('Your place in this book is lost, and it starts from the beginning.'),
+                  [
+                    { text: t('Cancel'), style: 'cancel' },
+                    { text: t('Mark as not started'), style: 'destructive', onPress: reset },
+                  ],
+                );
               }}
             />
           )}
