@@ -15,9 +15,11 @@ interface Props {
   lang?: Lang;
   /** The home page, which exists in every language: in-page anchors, hreflang links and the switch. */
   home?: boolean;
+  /** Keeps the page out of search results and the sitemap, such as the 404 page. */
+  noindex?: boolean;
 }
 
-const { lang = 'en', home = false } = Astro.props;
+const { lang = 'en', home = false, noindex = false } = Astro.props;
 const {
   title = `${site.name}: ${t(lang, site.descriptor)}`,
   description = `${t(lang, site.descriptor)} ${t(lang, site.tagline)} ${t(lang, 'Open source, works offline, no account.')}`,
@@ -50,7 +52,7 @@ const english = lang === 'en' ? undefined : 'en';
     />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
