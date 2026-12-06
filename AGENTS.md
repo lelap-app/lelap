@@ -3,6 +3,10 @@
 Applies to every agent and contributor working in this repository. Nested `AGENTS.md` files add
 rules for their own folder.
 
+Studio-wide rules, the portfolio and a map of every repo live in the hub,
+[sayang-studio/studio](https://github.com/sayang-studio/studio) (`~/Documents/GitHub/Sayang.Studio`):
+start there for work that spans several projects or for a new one.
+
 ## What this is
 
 Lelap is an open-source audiobook and podcast player. The app plays, downloads, remembers and
