@@ -36,4 +36,8 @@ The landing page for lelap.app. Astro, static output, no client-side framework.
   the Malay line in `src/i18n/ms.ts`; `test/i18n.test.ts` fails on a missing or unused line. Docs,
   help, the changelog (built from the root `CHANGELOG.md` by `src/lib/changelog.ts`), privacy,
   terms and the 404 page stay English only.
+- **Search engines:** `src/pages/sitemap.xml.ts` lists every `.astro` page by itself, with the
+  home page's language versions as hreflang alternates; `robots.txt` is an endpoint too, so both
+  follow the configured domain. A page that must stay out of search passes `noindex` to `Base`
+  and goes into the sitemap's exclusions in `src/lib/sitemap.ts`.
 - **Commands:** `pnpm --filter @lelap/site dev | build | check | test`. Deploy setup is in `README.md`.
