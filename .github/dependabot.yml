@@ -25,6 +25,12 @@ updates:
       # astro check and typescript-eslint support TypeScript below 6.1 only.
       - dependency-name: typescript
         versions: ['>=6.1.0']
+      # NativeWind 4 compiles with Tailwind CSS 3; Tailwind 4 waits for NativeWind 5.
+      - dependency-name: tailwindcss
+        update-types: ['version-update:semver-major']
+      # Babel 8 plugins need @babel/core 8; Metro and babel-preset-expo are still on Babel 7.
+      - dependency-name: '@babel/plugin-transform-react-jsx'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: docker
     directories: ['/docker']
