@@ -10,6 +10,8 @@
 //   gets an ID from its contents and the time of the release commit (or SOURCE_DATE_EPOCH), so
 //   two builds of one commit are the same bytes. Since M54 in the direct build too: the `ota` job
 //   dates a tag's bundle with the same commit time, so the APK still skips the bundle it carries;
+// - release builds name `localhost` as the dev server: React Native's Gradle plugin writes the
+//   build machine's IP address into a resource of every build type otherwise;
 // - with EXPO_PUBLIC_LELAP_DISTRIBUTION=fdroid or play, no REQUEST_INSTALL_PACKAGES: those builds
 //   never install updates themselves (see src/config.ts); in every build, no SYSTEM_ALERT_WINDOW.
 const {
@@ -82,6 +84,12 @@ tasks.configureEach { task ->
 }
 `;
 
+// A build type's value wins over the default config's, where React Native's plugin puts the IP.
+const NO_HOST_IP = `
+// lelap: no build machine address in release builds (plugins/withReproducibleBuild.js)
+android.buildTypes.release.resValue('string', 'react_native_dev_server_ip', 'localhost')
+`;
+
 module.exports = function withReproducibleBuild(config) {
   config = withAppBuildGradle(config, (mod) => {
     if (!mod.modResults.contents.includes(MARKER)) {
@@ -117,6 +125,9 @@ module.exports = function withReproducibleBuild(config) {
   config = withAppBuildGradle(config, (mod) => {
     if (!mod.modResults.contents.includes('fixed embedded update manifest')) {
       mod.modResults.contents += FIXED_MANIFEST;
+    }
+    if (!mod.modResults.contents.includes('no build machine address')) {
+      mod.modResults.contents += NO_HOST_IP;
     }
     return mod;
   });
