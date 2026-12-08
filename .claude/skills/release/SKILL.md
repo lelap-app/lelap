@@ -138,9 +138,9 @@ or “Android only” that no longer holds, or “lower the volume” where ther
 - **F-Droid recipe** (`docs/fdroid/app.lelap.yml`), stable only: two `Builds` entries (one per
   CPU type) with `versionName`, `versionCode` and `commit`, and `CurrentVersion`,
   `CurrentVersionCode` (the arm64 code). Once the recipe is in fdroiddata, F-Droid adds these
-  itself from the committed `app.json`; the copy here only keeps up. Before the first
-  submission, `AllowedAPKSigningKeys` needs the certificate hash; ask the user whether this
-  release is the one to submit, and make the landing page's F-Droid card say the same.
+  itself from the committed `app.json`; the copy here only keeps up. The first submission
+  follows `docs/fdroid/README.md` (it swaps the tag in `commit` for the full hash); ask the user
+  whether this release is the one to submit, and make the landing page's F-Droid card say the same.
 - **Project docs:** the front matter and record of the release milestone
   (`docs/milestones/m40.md` for `v0.1.0`) and of any milestone this release finishes, then
   `pnpm roadmap`; `docs/brief.md` if a decision changed. Never edit the table in
