@@ -99,6 +99,10 @@ Workers, and Cloudflare's dashboard shows the same. The status page (`services/s
 on Workers only and is not part of the Docker setup: the admin pages and `/health` cover a
 self-hosted server.
 
+From a checkout of this repository, `pnpm smoke <part> <base-url>` checks a running server from
+outside, the way the deploy jobs check lelap.app: `pnpm smoke catalog https://catalog.example.org`
+(parts: `web`, `catalog`, `proxy`, `sync`, `updates`). It only reads, and retries for a minute.
+
 ## Back up
 
 Back up the `sync-data` and `secrets` volumes (the catalog's). Sync holds encrypted messages only, but losing it

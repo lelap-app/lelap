@@ -321,6 +321,11 @@ addresses; the Workers have none.
 | `sdk.yml`      | Push to `main` changing the SDK's version | Publishes `@lelap/sdk` to npm with provenance (environment `npm`)                          |
 | `release.yml`  | Tag `v*`                                  | See below                                                                                  |
 
+Every deploy job ends with `scripts/smoke.mts` for what it deployed: read-only
+checks of the live address, such as health, the landing and privacy pages, robots.txt and the
+web app's script, retried for a minute. A failure turns the run red; nothing rolls back on its
+own.
+
 A release tag (`v1.2.3`, or `v1.2.3-beta.4` for a beta):
 
 <img src="images/release-pipeline.svg" alt="A version tag runs the checks and builds unsigned APKs, waits for a maintainer to approve, signs the direct and F-Droid APKs in parallel, then publishes them, the over-the-air bundle and the Docker images." width="100%">
