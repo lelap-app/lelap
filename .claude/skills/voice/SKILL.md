@@ -1,5 +1,5 @@
 ---
-name: lelap-voice
+name: voice
 description: Use when writing any English text for Lelap that a person reads, such as UI copy, landing page text, docs, README, changelog, store descriptions, commit messages, pull request titles and bodies, or code comments, or when reviewing such text.
 ---
 

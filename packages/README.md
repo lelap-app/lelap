@@ -9,4 +9,4 @@ Shared TypeScript packages:
   as [`@lelap/sdk`](sdk/README.md). `pnpm --filter @lelap/sdk build` writes ESM, type declarations
   and `protocol.schema.json` to `dist/`; workspace packages import the TypeScript source directly.
 
-See [`docs/brief.md`](../docs/brief.md).
+See [`docs/architecture.md`](../docs/architecture.md) and [`docs/brief.md`](../docs/brief.md).

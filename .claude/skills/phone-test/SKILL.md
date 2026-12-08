@@ -1,15 +1,15 @@
 ---
-name: phone-test-round
+name: phone-test
 description: Use when running Lelap's open checks on a real Android phone over adb, when the user says a phone is connected or asks for a test round, or when results from a phone test need recording in the milestone files and docs/testing.md.
 ---
 
 # A phone test round
 
 Open checks live in each milestone file, `docs/milestones/mN.md`, under `## Open checks`, as task
-items tagged `(adb)` (an agent with a USB phone and `adb` can run it) or `(you)` (needs the user:
+items tagged `(agent)` (an agent with a USB phone and `adb` can run it) or `(you)` (needs the user:
 calls, headphones, a car, speakers, accounts, a second device, browsers, days of use).
-`pnpm checks` lists them by milestone; `--adb` and `--you` filter by tag. `docs/testing.md` says
-how to run a round and logs each one. A round runs the `(adb)` checks, hands the `(you)` checks
+`pnpm checks` lists them by milestone; `--agent` and `--you` filter by tag. `docs/testing.md` says
+how to run a round and logs each one. A round runs the `(agent)` checks, hands the `(you)` checks
 to the user, and records every result in the milestone files.
 
 ## Set up
@@ -22,9 +22,9 @@ to the user, and records every result in the milestone files.
    wants a build of a branch.
 3. `adb install -r <apk>`; if the signature differs from what is installed, ask before
    uninstalling, since that deletes the phone's library and places.
-4. `pnpm checks --adb` into the scratchpad: that is the round's list.
+4. `pnpm checks --agent` into the scratchpad: that is the round's list.
 
-## Run the `(adb)` checks
+## Run the `(agent)` checks
 
 Start with whether the release build starts and plays at all, then playback, downloads and
 offline, the background engine, sync on one device, and UI features; a failure in the first
