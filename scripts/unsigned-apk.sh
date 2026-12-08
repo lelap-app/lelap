@@ -20,7 +20,13 @@ release() { GITHUB_OUTPUT='' node scripts/release.mts "$@"; }
 
 case "$distribution" in
   direct) unset EXPO_PUBLIC_LELAP_DISTRIBUTION; flavour='' ;;
-  fdroid) export EXPO_PUBLIC_LELAP_DISTRIBUTION=fdroid; flavour=fdroid ;;
+  # F-Droid's recipe sets no other EXPO_PUBLIC_ variable, and the bundler inlines each one it
+  # finds, so the code would differ from F-Droid's rebuild even with the default values.
+  fdroid)
+    unset "${!EXPO_PUBLIC_@}"
+    export EXPO_PUBLIC_LELAP_DISTRIBUTION=fdroid
+    flavour=fdroid
+    ;;
   play) export EXPO_PUBLIC_LELAP_DISTRIBUTION=play; flavour=play ;;
   *) echo "Unknown distribution: $distribution" >&2; exit 1 ;;
 esac
