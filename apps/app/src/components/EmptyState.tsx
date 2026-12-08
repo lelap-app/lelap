@@ -1,3 +1,4 @@
+// An empty or failed list or screen: what's missing, what to do, and one button for it.
 import { Text, View } from 'react-native';
 
 import { Button } from './Button';

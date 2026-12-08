@@ -1,3 +1,4 @@
+// Covers of books matched with a catalog, kept on the phone so they show offline.
 import { catalogCoverName, linkedCoverUrls, looksLikeImage } from '@lelap/core';
 import { Directory, File, Paths } from 'expo-file-system';
 

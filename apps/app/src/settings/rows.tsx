@@ -1,3 +1,4 @@
+// The pieces of Settings pages (M133): the page, headers, rows and choices.
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

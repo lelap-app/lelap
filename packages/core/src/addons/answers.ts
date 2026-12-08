@@ -1,3 +1,4 @@
+// Add-on answers kept in memory for their `cacheMaxAge` (M159).
 import type { Fetcher } from './client';
 
 // Answers kept for as long as an add-on says (`cacheMaxAge`, M159). React Native's `fetch` keeps

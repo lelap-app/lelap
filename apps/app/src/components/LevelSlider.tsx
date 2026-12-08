@@ -1,3 +1,4 @@
+// A level in fixed steps, such as a volume, readable and movable with TalkBack.
 import { useMemo, useRef, useState } from 'react';
 import { PanResponder, Text, View } from 'react-native';
 

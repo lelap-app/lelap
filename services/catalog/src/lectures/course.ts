@@ -1,3 +1,4 @@
+// The hand-kept list of courses and their lectures.
 import { z } from 'zod';
 
 /** Yale's site; course and lecture pages in the list are paths on it. */

@@ -1,3 +1,4 @@
+// The playing episode's or book part's transcript: the current line lit, a tap seeks to it.
 import { cueAt, episodeDetail, getBook, toBookPosition, type TranscriptCue } from '@lelap/core';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';

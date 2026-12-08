@@ -1,3 +1,4 @@
+// Where a file plays from and what to send with it, for servers that need a login.
 import {
   addonFileAccess,
   addonLogin,

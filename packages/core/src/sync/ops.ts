@@ -1,3 +1,4 @@
+// Sync operations: what each change to a synced row becomes, and applying them.
 import { normalizeIds } from '@lelap/sdk';
 import { and, asc, eq, gt, inArray, like, lte } from 'drizzle-orm';
 

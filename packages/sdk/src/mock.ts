@@ -1,3 +1,4 @@
+// A fake `fetch` with fixed answers, for add-ons' tests.
 type Awaitable<T> = T | Promise<T>;
 
 /** A `Response`, a string sent as text, or anything else sent as JSON. */

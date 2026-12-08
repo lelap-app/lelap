@@ -1,3 +1,4 @@
+// The Hardcover sign-in pages, from the button to coming back.
 import { AddonError, allowedReturn, decodeConfig, encodeConfig, PAGE_STYLE } from '@lelap/sdk';
 
 import type { Grants } from './hardcover-grants';

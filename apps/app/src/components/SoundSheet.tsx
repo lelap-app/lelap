@@ -1,3 +1,4 @@
+// Sound settings: voice boost, skip silence and even loudness, per book or show or for all.
 import {
   BOOK_SOUND_KEYS,
   type BookSoundKey,

@@ -1,3 +1,4 @@
+// The route for a podcast's page.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { PodcastPage } from '../src/components/PodcastPage';

@@ -1,3 +1,4 @@
+// Planning downloads for the native worker and folding its statuses into the database.
 import type { Meta } from '@lelap/sdk';
 import { and, asc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
 

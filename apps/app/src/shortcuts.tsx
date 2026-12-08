@@ -1,3 +1,4 @@
+// The web app's keyboard shortcuts and their list on `?`.
 import {
   addBookmark,
   chapterJump,

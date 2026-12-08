@@ -1,3 +1,4 @@
+// The database on Android: expo-sqlite through Drizzle, migrated once before screens read it.
 import {
   createIdGenerator,
   type Db,

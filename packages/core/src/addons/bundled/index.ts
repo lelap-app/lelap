@@ -1,3 +1,4 @@
+// The add-ons bundled into the app, by their `lelap-local://` manifest URLs.
 import { Manifest } from '@lelap/sdk';
 
 import { localAddonUrl } from '../local';

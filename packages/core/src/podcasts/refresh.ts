@@ -1,3 +1,4 @@
+// Refreshes every followed feed and reports what failed.
 import type { Db } from '../db';
 import { isPlaceholderFeed } from './placeholder';
 import { listSubscriptions } from './repository';

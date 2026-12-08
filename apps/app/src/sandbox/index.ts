@@ -1,3 +1,4 @@
+// The sandbox in-app add-ons run in: boxes per add-on, calls in and answers out.
 import { t } from '../i18n';
 import {
   addonBlock,

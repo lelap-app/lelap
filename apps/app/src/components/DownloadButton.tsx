@@ -1,3 +1,4 @@
+// Download, its progress, or Remove download for a book.
 import { getDownload, getSettings } from '@lelap/core';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';

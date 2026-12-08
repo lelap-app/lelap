@@ -1,3 +1,4 @@
+// `lookupWork`: finds the catalog work a file belongs to.
 import { normalizeId, normalizeIds, type WorkInfo } from './match';
 
 export type LookupOptions = {

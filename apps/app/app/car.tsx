@@ -1,3 +1,4 @@
+// Car mode: a large cover and big buttons, upright or sideways in a holder.
 import {
   type CarPalette as Palette,
   chapterAt,

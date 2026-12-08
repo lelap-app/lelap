@@ -1,3 +1,4 @@
+// Ratings in half stars: the row, the words for screen readers, and the next value.
 import { getRating, setRating } from '@lelap/core';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';

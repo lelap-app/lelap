@@ -1,3 +1,4 @@
+// Covers, chapters and places read from the listener's servers into the library.
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 import type { Db } from '../db';

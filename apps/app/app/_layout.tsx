@@ -1,3 +1,5 @@
+// The root layout: database, theme, language and profile before any screen, and the hosts mounted
+// once.
 import '../global.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';

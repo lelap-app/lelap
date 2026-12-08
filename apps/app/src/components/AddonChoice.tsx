@@ -1,3 +1,4 @@
+// An add-on form's choice fields: options to tick or pick one of, asked of the add-on.
 import {
   type ChoiceOption,
   choiceOptions,

@@ -1,3 +1,4 @@
+// Vitest for the SDK.
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({

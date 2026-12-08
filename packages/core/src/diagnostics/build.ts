@@ -1,3 +1,4 @@
+// Diagnostics events for failed add-on requests, downloads and scans.
 import { addonBase, type InstalledAddon } from '../addons/client';
 import type { RemoteSource } from '../schema';
 import { addonResource, classifyError } from './classify';

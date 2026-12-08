@@ -1,3 +1,4 @@
+// Reads `S04E01` and `Episode 12` codes in file names.
 const CODE = /\bS(\d{1,3})\s*E(\d{1,4})\b|\bE(?:p(?:isode)?)?\.?\s*(\d{1,4})\b/i;
 
 /** `S04E01` → season 4, episode 1; `E12` or `Episode 12` → episode 12. */

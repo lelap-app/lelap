@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/audio`: loading books, controls, settings and the service's events.
 import { type EventSubscription, NativeModule, requireNativeModule } from 'expo';
 
 /** A book for the player. The service keeps it to resume with the app closed. */

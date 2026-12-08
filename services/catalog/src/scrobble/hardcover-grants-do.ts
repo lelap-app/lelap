@@ -1,3 +1,4 @@
+// Hardcover sign-ins in Durable Objects, one per grant.
 import { AddonError } from '@lelap/sdk';
 
 import { type Env, userAgent } from '../app';

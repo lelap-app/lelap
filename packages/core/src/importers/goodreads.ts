@@ -1,3 +1,4 @@
+// Imports a Goodreads CSV: shelves as tags, read books finished.
 import type { Db } from '../db';
 import { setFinished } from '../library/queries';
 import { getTags, normalizeTag, setTags } from '../organise';

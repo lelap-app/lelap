@@ -1,3 +1,4 @@
+// Holds a screen out of sight still until it is in front again (M151).
 import { useIsFocused } from 'expo-router';
 import type { ReactNode } from 'react';
 

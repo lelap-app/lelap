@@ -1,3 +1,4 @@
+// Home and away addresses of a server (M146).
 import type { RemoteSource } from '../schema';
 import { basicAuth, type Fetch, fetchText, RemoteError } from './http';
 

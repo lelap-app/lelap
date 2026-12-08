@@ -1,3 +1,4 @@
+// Links between library books and catalog works: the listener's own copy on a work's page.
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import {

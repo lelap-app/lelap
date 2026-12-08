@@ -1,3 +1,4 @@
+// Starts the sample add-on on `PORT` (default 8787).
 import { createAddonServer } from './addon.mjs';
 
 const port = Number(process.env.PORT ?? 8787);

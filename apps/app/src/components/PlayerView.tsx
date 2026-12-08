@@ -1,3 +1,4 @@
+// The player: cover, scrubber, controls and its tools.
 import {
   addBookmark,
   chapterAt,

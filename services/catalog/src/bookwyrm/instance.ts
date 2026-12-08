@@ -1,3 +1,4 @@
+// Reading shelves and books from a BookWyrm instance.
 import { AddonError } from '@lelap/sdk';
 import { z } from 'zod';
 

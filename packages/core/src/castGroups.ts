@@ -1,3 +1,4 @@
+// Speaker groups the listener played on (M125), offered again as one choice.
 import { z } from 'zod';
 
 /**

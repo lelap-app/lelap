@@ -1,3 +1,4 @@
+// The database in the browser: sql.js in memory, saved to OPFS, the same Drizzle API as on Android.
 import { t } from './i18n';
 import {
   ChunkedFile,

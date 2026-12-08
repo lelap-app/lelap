@@ -1,3 +1,4 @@
+// Settings → Look and language: language, theme, accent and theme files, badges, the web's extras.
 import { ACCENT_IDS, type Settings, type ThemeChoice } from '@lelap/core';
 import { Text, View } from 'react-native';
 

@@ -1,3 +1,4 @@
+// The lists in the rail; each takes a book, episode or catalog item dropped on it.
 import { listPlaylists, type Playlist } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';

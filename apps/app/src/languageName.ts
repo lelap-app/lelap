@@ -1,3 +1,4 @@
+// A language's name in the profile's language.
 import { locale } from './format';
 
 /** A language's name in the profile's; some engines lack `Intl.DisplayNames`, so fall back to the code. */

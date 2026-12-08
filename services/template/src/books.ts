@@ -1,3 +1,4 @@
+// The template's two LibriVox books.
 import type { Meta, Stream } from '@lelap/sdk';
 
 // Two public-domain LibriVox recordings, served by archive.org. Replace these with your own source.

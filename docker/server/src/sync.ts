@@ -1,3 +1,4 @@
+// The sync service's entry in Docker, on a SQLite file.
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';

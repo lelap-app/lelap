@@ -1,3 +1,4 @@
+// The updates service's routes: Expo Updates manifests from the downloads bucket.
 import { Hono } from 'hono';
 
 import { CONTENT_TYPES } from './manifest';

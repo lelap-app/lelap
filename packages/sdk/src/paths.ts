@@ -1,3 +1,4 @@
+// The protocol's resource paths and their extras.
 import { CONTENT_TYPES, type ContentType } from './protocol';
 
 export type Extra = Record<string, string>;

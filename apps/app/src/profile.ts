@@ -1,3 +1,4 @@
+// The profile everything is read and saved for on this device.
 import {
   DEFAULT_PROFILE_ID,
   getActiveProfile,

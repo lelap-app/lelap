@@ -1,3 +1,4 @@
+// The protocol's JSON Schema, rendered at build time from the SDK's zod schemas.
 import type { APIRoute } from 'astro';
 import { z } from 'zod';
 import {

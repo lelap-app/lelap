@@ -1,3 +1,4 @@
+// Scanning the library: the chosen folder and the listener's servers into the database.
 import { t } from './i18n';
 import {
   addonLibraryScan,

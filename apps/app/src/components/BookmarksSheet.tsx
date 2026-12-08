@@ -1,3 +1,4 @@
+// A book's bookmarks: go to one, change its note, share or delete it.
 import type { Bookmark } from '@lelap/core';
 import { useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';

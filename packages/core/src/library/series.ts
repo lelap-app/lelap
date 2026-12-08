@@ -1,3 +1,4 @@
+// Series in the library: books in order and missing numbers.
 import { createWorkIndex, matchStrength, splitAuthors } from '@lelap/sdk';
 import { and, desc, eq, isNotNull, isNull, like, ne } from 'drizzle-orm';
 

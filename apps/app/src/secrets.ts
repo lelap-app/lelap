@@ -1,3 +1,4 @@
+// The key that seals the sync key and server passwords, kept in expo-secure-store.
 import { createSecretBox, fromBase64Url, type SecretBox, toBase64Url } from '@lelap/core';
 import { getRandomBytes } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';

@@ -1,3 +1,4 @@
+// Scanned files: which are audio, and their natural order.
 import type { KindTags, StoredChapter } from '../schema';
 
 // `mp4` too: some tools save audiobooks as `Book.m4b.mp4`, and Media3 plays the audio track.

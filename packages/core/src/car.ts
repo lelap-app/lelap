@@ -1,3 +1,4 @@
+// What Android Auto offers: shelves of books and episodes, and voice search's catalog.
 import { sendsAppProtocol } from '@lelap/sdk';
 import { and, eq, inArray } from 'drizzle-orm';
 

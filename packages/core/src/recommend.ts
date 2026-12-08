@@ -1,3 +1,4 @@
+// “Because you finished …” suggestions, from catalog pages Home already loaded.
 import type { MetaPreview } from '@lelap/sdk';
 import { and, desc, eq, isNotNull, ne } from 'drizzle-orm';
 

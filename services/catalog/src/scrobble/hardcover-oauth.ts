@@ -1,3 +1,4 @@
+// Hardcover's OAuth: authorizing, tokens and the callback.
 import { AddonError } from '@lelap/sdk';
 
 import type { FetchLike } from '../upstream';

@@ -1,3 +1,4 @@
+// The edition a profile chose for a work.
 import type { Edition, Meta } from '@lelap/sdk';
 import { and, eq } from 'drizzle-orm';
 

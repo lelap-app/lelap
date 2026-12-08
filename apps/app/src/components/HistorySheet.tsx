@@ -1,3 +1,4 @@
+// A book's history of plays, pauses, skips and jumps.
 import { bookHistory, type HistoryEntry, type HistorySource } from '@lelap/core';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';

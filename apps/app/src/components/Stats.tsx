@@ -1,3 +1,4 @@
+// The pieces of the stats screen: today, streaks, and listening time in words.
 import { dayDate, dayKey, type StatsPalette, type Streak, type YearInSound } from '@lelap/core';
 import { type Ref, useEffect, useState } from 'react';
 import { AppState, Text, View } from 'react-native';

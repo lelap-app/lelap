@@ -1,3 +1,4 @@
+// The top of every pushed screen: Back or Close, an optional action, the title.
 import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Text, View } from 'react-native';

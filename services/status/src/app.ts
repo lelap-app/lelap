@@ -1,3 +1,4 @@
+// The status page's routes, which read only stored results.
 import { Hono } from 'hono';
 
 import { renderPage, toJson } from './page';

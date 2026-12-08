@@ -1,3 +1,4 @@
+// The Home tab: what the listener is in the middle of, and what to play next.
 import {
   browseCatalogs,
   continueListening,

@@ -1,3 +1,4 @@
+// A book's actions: mark as finished or not started, lists, tags, download, hide, remove.
 import {
   addToPlaylist,
   addToShelf,

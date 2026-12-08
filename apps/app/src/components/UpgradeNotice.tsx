@@ -1,3 +1,4 @@
+// What an add-on that won't work with this app shows (M156): a newer Lelap is needed.
 import type { AddonBlock } from '@lelap/core';
 import { Text, View } from 'react-native';
 

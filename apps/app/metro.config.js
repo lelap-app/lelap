@@ -1,3 +1,5 @@
+// Metro for the app: the cache keyed on the migrations, sql.js for the web, and trims to the
+// bundle.
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');

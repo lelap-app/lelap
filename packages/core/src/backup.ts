@@ -1,3 +1,4 @@
+// The library as one JSON file: export and import.
 import { z } from 'zod';
 
 import { listAddons } from './addons/repository';

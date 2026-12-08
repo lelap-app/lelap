@@ -1,3 +1,4 @@
+// The gPodder scrobbler: episode actions to a gPodder server.
 import { AddonError, type Manifest, type ScrobbleEvent } from '@lelap/sdk';
 
 import type { FetchLike } from '../upstream';

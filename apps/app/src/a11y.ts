@@ -1,3 +1,4 @@
+// Accessibility helpers: hints and actions TalkBack and the web read.
 import { Platform } from 'react-native';
 
 import { t } from './i18n';

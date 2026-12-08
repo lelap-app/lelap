@@ -1,3 +1,4 @@
+// The add-on client and everything around it, re-exported.
 export * from './client';
 export * from './manifest';
 export * from './health';

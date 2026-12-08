@@ -1,3 +1,4 @@
+// Scores how much an item looks like music (M77).
 import type { KindTags } from '../schema';
 
 // Which library items look like music rather than books (M77). Only ever a suggestion: the

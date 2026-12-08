@@ -1,3 +1,4 @@
+// Finding a series' numbered volumes among catalog works (M127).
 import { fold, type MetaPreview, sameAuthors, splitAuthors, titleKey } from '@lelap/sdk';
 
 import { seriesKey, seriesNumber } from '../library/seriesNames';

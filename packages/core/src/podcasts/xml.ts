@@ -1,3 +1,4 @@
+// The XML parser feeds and server listings go through.
 import type { XMLParser } from 'fast-xml-parser';
 
 // Entities stay off: RSS text is decoded below, and no feed gets to define its own.

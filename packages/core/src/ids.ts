@@ -1,3 +1,4 @@
+// Row IDs: UUIDv7, sorting by creation time.
 export type IdGenerator = () => string;
 
 /** RFC 9562 UUIDv7: 48-bit millisecond timestamp, then 74 random bits. Sorts by creation time. */

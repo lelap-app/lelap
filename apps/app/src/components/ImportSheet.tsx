@@ -1,3 +1,4 @@
+// Picks another app's export and merges it into this profile.
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 

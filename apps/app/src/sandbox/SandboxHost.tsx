@@ -1,3 +1,4 @@
+// The hidden WebView that runs in-app add-ons on Android; mounted once at the root.
 import { type ComponentType, type Ref, useEffect, useRef, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { WebView, type WebViewProps } from 'react-native-webview';

@@ -1,3 +1,4 @@
+// The Internet Archive add-on beyond LibriVox: radio, lectures and readings.
 import {
   type Addon,
   type CatalogResponse,

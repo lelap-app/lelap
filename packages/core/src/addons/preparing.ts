@@ -1,3 +1,4 @@
+// Streams an add-on is still preparing (M152): how long to wait, and its reasons.
 import { RETRY_AFTER_MAX_S, RETRY_AFTER_MIN_S, type Stream } from '@lelap/sdk';
 
 /** How long the player keeps asking a preparing stream while the listener waits (M152). */

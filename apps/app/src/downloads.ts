@@ -1,3 +1,4 @@
+// Downloads of streamed books: starting, deleting and their Wi-Fi and charging rules.
 import { t } from './i18n';
 import {
   applyDownloadStatuses,

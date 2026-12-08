@@ -1,3 +1,4 @@
+// Voice boost, skip silence and even loudness (M84): defaults and a book's or show's own.
 import { and, eq } from 'drizzle-orm';
 
 import type { Db } from './db';

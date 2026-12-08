@@ -1,3 +1,4 @@
+// Following a list as it plays (M112).
 import type { Db } from './db';
 import { listeningStatus } from './library/byProgress';
 import { type LibraryBook, listBooksById } from './library/queries';

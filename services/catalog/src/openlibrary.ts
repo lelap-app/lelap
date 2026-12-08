@@ -1,3 +1,4 @@
+// Open Library: search, works, editions and covers.
 import type { Edition as MetaEdition, Meta, MetaPreview } from '@lelap/sdk';
 import { z } from 'zod';
 

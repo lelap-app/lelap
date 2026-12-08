@@ -1,3 +1,4 @@
+// SMB and SFTP servers (M62), read and played by the Android app's `netfs` module.
 import type { ListedFile } from '../library/scan';
 import type { RemoteSource } from '../schema';
 

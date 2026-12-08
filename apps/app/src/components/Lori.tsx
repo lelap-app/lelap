@@ -1,3 +1,4 @@
+// Lori asleep with headphones, the mascot; decorative.
 import { View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 

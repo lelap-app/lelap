@@ -1,3 +1,4 @@
+// Seals secrets that earlier versions stored in plain text, once at start.
 import type { Db } from './db';
 import { sealRemoteRoots } from './library/scan';
 import { sealMembership } from './sync/engine';

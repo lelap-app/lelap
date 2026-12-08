@@ -1,3 +1,4 @@
+// The M1 audio spike: playback, focus and sleep timer checks on a LibriVox book; debug builds only.
 import * as audio from '../platform/audio';
 import type { PlayerState } from '@lelap/audio';
 import { useEffect, useState } from 'react';

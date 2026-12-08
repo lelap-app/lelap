@@ -1,3 +1,4 @@
+// The updates Worker's entry, on R2.
 import type { Hono } from 'hono';
 
 import { createApp, type Storage } from './app';

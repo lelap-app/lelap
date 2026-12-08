@@ -1,3 +1,4 @@
+// Whether an address is on the local network, for Android 17's permission.
 import type { RemoteSource } from '../schema';
 import { serverAddresses } from './addresses';
 

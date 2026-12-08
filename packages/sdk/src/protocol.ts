@@ -1,3 +1,4 @@
+// The add-on protocol as zod schemas: manifests, catalogs, metas, streams and more.
 import { z } from 'zod';
 
 /**

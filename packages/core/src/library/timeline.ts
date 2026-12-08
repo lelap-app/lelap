@@ -1,3 +1,4 @@
+// The whole-book timeline across files, and back to a file and its offset.
 export type TimelineFile = { location: string; durationMs: number };
 
 export type FilePosition = { index: number; location: string; positionMs: number };
