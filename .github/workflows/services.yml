@@ -75,6 +75,10 @@ jobs:
           workingDirectory: services/catalog
           # The custom domain comes from the environment, so forks deploy to their own.
           command: deploy ${{ vars.CATALOG_DOMAIN && format('--domain {0}', vars.CATALOG_DOMAIN) || '' }}
+      - name: Smoke test
+        run: node scripts/smoke.mts catalog
+        env:
+          CATALOG_DOMAIN: ${{ vars.CATALOG_DOMAIN }}
 
   deploy-proxy:
     name: Deploy proxy to Cloudflare Workers
@@ -103,6 +107,10 @@ jobs:
           command: >-
             deploy ${{ vars.PROXY_DOMAIN && format('--domain {0}', vars.PROXY_DOMAIN) || '' }}
             ${{ vars.WEB_ORIGIN && format('--var ALLOW_ORIGIN:{0}', vars.WEB_ORIGIN) || '' }}
+      - name: Smoke test
+        run: node scripts/smoke.mts proxy
+        env:
+          PROXY_DOMAIN: ${{ vars.PROXY_DOMAIN }}
 
   # Over-the-air bundles: reads what the release workflow signs and uploads; holds no secret.
   deploy-updates:
@@ -130,6 +138,10 @@ jobs:
           workingDirectory: services/updates
           # The custom domain comes from the environment, so forks deploy to their own.
           command: deploy ${{ vars.UPDATES_DOMAIN && format('--domain {0}', vars.UPDATES_DOMAIN) || '' }}
+      - name: Smoke test
+        run: node scripts/smoke.mts updates
+        env:
+          UPDATES_DOMAIN: ${{ vars.UPDATES_DOMAIN }}
 
   # The first service with user data: main deploys to staging, `v*` tags to production (M8).
   deploy-sync-staging:
@@ -166,6 +178,10 @@ jobs:
             deploy --env staging
             ${{ vars.SYNC_STAGING_DOMAIN && format('--domain {0}', vars.SYNC_STAGING_DOMAIN) || '' }}
             ${{ vars.SYNC_STAGING_IDLE_EXPIRY_DAYS && format('--var SYNC_IDLE_EXPIRY_DAYS:{0}', vars.SYNC_STAGING_IDLE_EXPIRY_DAYS) || '' }}
+      - name: Smoke test
+        run: node scripts/smoke.mts sync
+        env:
+          SYNC_DOMAIN: ${{ vars.SYNC_STAGING_DOMAIN }}
 
   # The status page (M142): checks the others every 5 minutes, so it depends on none of them.
   deploy-status:
@@ -207,3 +223,7 @@ jobs:
             ${{ vars.SYNC_STAGING_DOMAIN && format('--var SYNC_STAGING_DOMAIN:{0}', vars.SYNC_STAGING_DOMAIN) || '' }}
             ${{ vars.UPDATES_DOMAIN && format('--var UPDATES_DOMAIN:{0}', vars.UPDATES_DOMAIN) || '' }}
             ${{ vars.STATUS_EMAIL_FROM && format('--var STATUS_EMAIL_FROM:{0}', vars.STATUS_EMAIL_FROM) || '' }}
+      - name: Smoke test
+        run: node scripts/smoke.mts status
+        env:
+          STATUS_DOMAIN: ${{ vars.STATUS_DOMAIN }}
