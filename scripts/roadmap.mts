@@ -185,6 +185,7 @@ function sectionItems(text: string, name: string): string[] {
 function printStatus() {
   const milestones = readMilestones().map((m) => {
     const open = m.checks.filter((c) => c.startsWith('- [ ]'));
+    const later = sectionItems(m.text, 'Later').filter((l) => l.startsWith('[ ] '));
     const body = m.text.split('\n## ')[0] ?? '';
     return {
       n: m.n,
@@ -198,8 +199,10 @@ function printStatus() {
         adb: open.filter((c) => c.startsWith('- [ ] (adb)')).length,
         you: open.filter((c) => c.startsWith('- [ ] (you)')).length,
       },
-      openQuestions: sectionItems(m.text, 'Open questions'),
-      leftOut: sectionItems(m.text, 'Left out').length,
+      later: {
+        agent: later.filter((l) => l.startsWith('[ ] (agent)')).length,
+        you: later.filter((l) => l.startsWith('[ ] (you)')),
+      },
     };
   });
   console.log(JSON.stringify({ milestones }, null, 2));

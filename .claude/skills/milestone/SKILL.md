@@ -75,9 +75,12 @@ milestone's `## Open checks`, one item each: the action, on what, and what shoul
 group word may follow the tag (`(you) [car]`).
 
 **Skipped work is not a check.** Code or a feature you left out (a deferred review finding, a
-known limit you could fix, “later”) goes into a planned milestone: add it to an existing planned
-milestone of the same area, or make a new file with the next free number, `status: planned`, a
-summary and a short body. Small unrelated ideas can go under “Future goals” in `docs/roadmap.md`.
+known limit you could fix, “later”) is a `- [ ] (agent)` or `- [ ] (you)` item in the milestone's
+`## Later`, after its open checks; tick it `- [x]` with where it landed when another milestone
+does it. A new idea that changes what Lelap does goes into `docs/proposals.md` under Open (`###`
+title, then `From:` with the day, optional `Size:`), never straight into a milestone. When the
+maintainer says yes to a proposal, make it a planned milestone and delete the entry in the same
+pull request; a no moves it to Turned down with `Turned down: YYYY-MM-DD. <reason>`.
 
 ## Finishing
 
