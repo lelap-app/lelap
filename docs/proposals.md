@@ -33,35 +33,30 @@ is shown beside its data. M137 is left unused.
 From: M89 (left unused), 2026-11-17
 Size: L
 
-Control playback from the watch (tile and app: play, pause, skip, the sleep timer), and maybe play
-downloads on it. Was M89; set aside on 2026-11-18 until there is a watch to test on.
+A watch app of its own: a tile, and maybe playing downloads on the watch with the phone away.
+Control from the watch already works without one: Wear OS shows the phone's media session, with
+play and pause, skips, the sleep timer and volume (`modules/audio/README.md`). Was M89; set aside
+on 2026-11-18 until there is a watch to test on.
 
 ### Smart AudioBook Player bookmarks
 
 From: [M34](milestones/m34.md) and [M118](milestones/m118.md), 2026-11-17
 Size: S
 
-Import that app's bookmarks with the rest of a move to Lelap. Bookmarks are a paid feature there,
+Import that app's bookmarks too; its places already import (M34). Bookmarks are a paid feature there,
 so no sample with known places has turned up. The one public sample is a `<root>` of `<bookmark>`
 elements, each with `<title/>`, `<description/>`, `<fileName>` and `<filePosition>` (141 for a
 preface), and whether `filePosition` is seconds or milliseconds is unknown. The import waits for
 someone to send a real `bookmarks.sabp.xml` with places they know.
-
-### Podcast soundbites as clips
-
-From: [M75](milestones/m75.md), 2026-11-18
-Size: S
-
-Play a Podcasting 2.0 `podcast:soundbite` as a clip that stops at its end, so a show's own
-highlights can be heard before following it.
 
 ### Value-for-value payments
 
 From: [M75](milestones/m75.md), 2026-11-18
 Size: L
 
-Podcasting 2.0's `podcast:value` lets listeners pay a show as they listen. It would move money, so
-it needs a decision on whether Lelap should do that at all before any design.
+Send the payments Podcasting 2.0's `podcast:value` asks for as the listener plays. A show's page
+already says that it takes them, through what and to whom (M111), and sends nothing. Paying would
+move money, so it needs a decision on whether Lelap should do that at all before any design.
 
 ### Series from Hardcover
 
@@ -95,8 +90,9 @@ one more request a book.
 From: Taste 2, 2026-11-19
 Size: M
 
-A row of books like the one open, from its genres, author, narrator and series, so a listener who
-liked one finds the next. Left of Taste 2 after it was weighed on 2026-11-20.
+A row on a book's own page of books like it, from its genres, author, narrator and series. Home
+already has “Because you finished …” rows (M46); this is the same from any book, before finishing
+it. Left of Taste 2 after it was weighed on 2026-11-20.
 
 ### I have N hours
 
