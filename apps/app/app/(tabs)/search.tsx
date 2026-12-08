@@ -1,3 +1,4 @@
+// The Search tab: the library and the add-ons' search catalogs.
 import { addonLabels, APP_PROTOCOL_VERSION, fetchCatalog, searchCatalogs } from '@lelap/core';
 import { useQueries } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';

@@ -1,3 +1,4 @@
+// A series page: every book of the series in reading order, owned or not.
 import {
   getSeries,
   type LibraryBook,

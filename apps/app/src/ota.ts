@@ -1,3 +1,4 @@
+// Over-the-air JavaScript updates: fetching a newer bundle for the next start.
 import { t } from './i18n';
 // Over-the-air JavaScript updates (expo-updates, M18). The APK updater in `updates.ts` replaces
 // the whole app; this only swaps the JavaScript bundle within one native build (runtime version).

@@ -1,3 +1,4 @@
+// Sharing a place, a bookmark or the last 30 seconds as a link.
 import { placeOfBook, placeUrl } from '@lelap/core';
 import { Platform, Share } from 'react-native';
 

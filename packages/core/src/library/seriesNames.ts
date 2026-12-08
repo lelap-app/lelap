@@ -1,3 +1,4 @@
+// Reads and writes series names with their positions, such as `Dune #1`.
 import { fold } from '@lelap/sdk';
 
 // How series are written and compared (M109); pure, so the add-on client can use it too.

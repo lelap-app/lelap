@@ -1,3 +1,4 @@
+// The listener's own servers, re-exported.
 export {
   AddressBook,
   type AddressedRemote,

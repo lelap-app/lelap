@@ -1,3 +1,4 @@
+// A bottom sheet over a dimmed backdrop, or a dialog in the middle on a wide screen.
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -1,3 +1,4 @@
+// Where a catalog item can be heard from, for the badge on its cover.
 import type { ContentType } from '@lelap/sdk';
 import { and, eq, like } from 'drizzle-orm';
 

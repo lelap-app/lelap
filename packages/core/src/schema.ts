@@ -1,3 +1,4 @@
+// The SQLite schema: shared tables for files on this device, the rest per profile.
 import type { Meta, PartTranscript, ScrobbleEvent, SeriesList } from '@lelap/sdk';
 
 import type { EpisodeExtras, PodcastExtras } from './podcasts/podcasting';

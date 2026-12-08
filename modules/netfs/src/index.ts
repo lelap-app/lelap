@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/netfs`: SMB and SFTP listing, host keys and add-ons' fetch.
 import { requireNativeModule } from 'expo';
 
 /** A file below the listed folder: `path` is relative to it, `/`-separated. */

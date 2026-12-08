@@ -1,3 +1,4 @@
+// The Hardcover scrobbler: shelves, reads and ratings as the listener plays.
 import {
   AddonError,
   type Edition,

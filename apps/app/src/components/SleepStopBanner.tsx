@@ -1,3 +1,4 @@
+// The banner after the sleep timer stopped playback, offering to go back to the last place used.
 import {
   bookHistory,
   deviceValue,

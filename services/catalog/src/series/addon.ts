@@ -1,3 +1,4 @@
+// Whole series from Wikidata (M127), as an add-on of its own.
 import { type Addon, createAddon, type Manifest } from '@lelap/sdk';
 
 import { PREFIX as OPEN_LIBRARY } from '../openlibrary';

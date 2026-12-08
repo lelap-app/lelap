@@ -1,3 +1,4 @@
+// Downloads in the browser: files into OPFS while the tab is open.
 import { endMessage, integrityCheck, retryAfterSeconds, withoutDigestLogin } from '@lelap/core';
 
 import { t } from '../i18n';

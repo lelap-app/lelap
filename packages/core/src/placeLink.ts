@@ -1,3 +1,4 @@
+// Shared place links (M85): what they carry, building and reading them.
 import { createWorkIndex, normalizeIds, splitAuthors } from '@lelap/sdk';
 import { and, desc, eq, isNotNull, isNull, ne } from 'drizzle-orm';
 

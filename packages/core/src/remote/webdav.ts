@@ -1,3 +1,4 @@
+// A WebDAV server as a library.
 import type { ListedFile } from '../library/scan';
 import { asArray, isNode, parseXml, textOf } from '../podcasts/xml';
 import { rebaseUri } from './addresses';

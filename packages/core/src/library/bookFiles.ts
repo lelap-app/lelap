@@ -1,3 +1,4 @@
+// A book's files on disk, chapter titles and learned durations.
 import { and, asc, eq, isNull } from 'drizzle-orm';
 
 import type { Db } from '../db';

@@ -1,3 +1,4 @@
+// The admin page each service has in Docker: checks, settings and counts, never listeners' data.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { BlockList, isIP } from 'node:net';

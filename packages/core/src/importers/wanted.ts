@@ -1,3 +1,4 @@
+// Books on a Goodreads to-read shelf the library lacks, to look up in the catalogs (M102).
 import type { MetaPreview } from '@lelap/sdk';
 
 import { type Fetcher, fetchCatalog, type InstalledAddon, searchCatalogs } from '../addons/client';

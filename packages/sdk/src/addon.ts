@@ -1,3 +1,4 @@
+// `createAddon()`: handlers in, a `fetch(request)` handler out, with CORS and checked answers.
 import type { ZodType } from 'zod';
 
 import {

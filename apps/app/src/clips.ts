@@ -1,3 +1,4 @@
+// Plays a stretch of a book and pauses at its end (M88): a soundbite, or a shared clip.
 import { clipStep, getBook, toBookPosition, type Clip } from '@lelap/core';
 import { useEffect } from 'react';
 

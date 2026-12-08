@@ -1,3 +1,4 @@
+// Babel for the app: Expo's preset with NativeWind. Release builds bundle with it.
 module.exports = function (api) {
   api.cache(true);
   return {

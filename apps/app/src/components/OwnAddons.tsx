@@ -1,3 +1,4 @@
+// Lelap's own optional add-ons, offered with Set up or Add.
 import { bundledAddons, type InstalledAddon, listRoots } from '@lelap/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';

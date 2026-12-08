@@ -1,3 +1,4 @@
+// A series in the Library's Series view (M109): its first cover, name, author and count.
 import type { Series } from '@lelap/core';
 import { memo } from 'react';
 import { Pressable, Text, View } from 'react-native';

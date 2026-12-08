@@ -1,3 +1,4 @@
+// Opens an add-on link (`lelap://addon?…`): shows what the add-on does before installing it.
 import { parseAddonLink } from '@lelap/core';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';

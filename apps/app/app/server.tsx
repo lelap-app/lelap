@@ -1,3 +1,4 @@
+// Adds a WebDAV server, an S3-compatible bucket, or a Jellyfin or Audiobookshelf server.
 import {
   AddressBook,
   addonSettings,

@@ -1,3 +1,4 @@
+// When a book ends (M109): the next book of its series, from the library or the add-ons.
 import { mainSeriesOf, nextInWholeSeries } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';

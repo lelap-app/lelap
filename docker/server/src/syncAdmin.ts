@@ -1,3 +1,4 @@
+// What the sync service's admin page shows: groups and totals.
 import type { DatabaseSync } from 'node:sqlite';
 
 import { formatBytes, type Status } from './admin';

@@ -1,3 +1,4 @@
+// A line above a screen's content the listener should see, such as being offline.
 import { Text, View } from 'react-native';
 
 import { useColors } from '../theme';

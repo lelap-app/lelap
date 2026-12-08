@@ -1,3 +1,4 @@
+// Hardcover sign-in grants: sealed tokens and their renewal.
 import { AddonError } from '@lelap/sdk';
 
 import { base64url, fromBase64url, GrantGone, randomToken, type Tokens } from './hardcover-oauth';

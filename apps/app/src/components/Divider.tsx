@@ -1,3 +1,4 @@
+// The draggable line on a pane's start edge (M113) that makes the pane wider or narrower.
 import { DIVIDER_WIDTH, type Pane, PANE_LIMITS } from '@lelap/core';
 import { useMemo, useRef, useState } from 'react';
 import { I18nManager, PanResponder, Platform, View } from 'react-native';

@@ -1,3 +1,4 @@
+// Bluetooth on the web: nothing, the same API as on Android.
 import type { AudioDevice } from '@lelap/bluetooth';
 
 // Browsers don't tell a page which headphones or car are connected, or their battery.

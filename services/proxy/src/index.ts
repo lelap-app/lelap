@@ -1,3 +1,4 @@
+// The proxy Worker's entry, with the Workers cache.
 import type { Hono } from 'hono';
 
 import { createApp, type Env, type ResponseCache } from './app';

@@ -1,3 +1,4 @@
+// `llms.txt`: an index of the docs for language models.
 import type { APIRoute } from 'astro';
 
 import { llmsIndex, renderDocs, textResponse } from '../lib/llms';

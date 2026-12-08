@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/fold`: the hinge across the window and its changes.
 import { type EventSubscription, NativeModule, requireNativeModule } from 'expo';
 
 /** The hinge in window points; the same shape as `Fold` in @lelap/core, which decides the layout. */

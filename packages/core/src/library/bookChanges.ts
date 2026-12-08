@@ -1,3 +1,4 @@
+// Triggers that note every book a list shows when it changes (M126).
 import { gt, max, sql } from 'drizzle-orm';
 
 import type { Db } from '../db';

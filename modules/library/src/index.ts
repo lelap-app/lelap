@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/library`: the folder, tags, chapters and silence scans.
 import type { FileTags, ListedFile } from '@lelap/core';
 import { requireNativeModule } from 'expo';
 

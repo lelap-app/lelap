@@ -1,3 +1,4 @@
+// The add-on client: manifests, catalogs, metas and streams over HTTP or in the sandbox.
 import { isLocalAddonUrl } from './local';
 import { readManifest } from './manifest';
 import {

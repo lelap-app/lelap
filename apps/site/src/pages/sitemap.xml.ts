@@ -1,3 +1,4 @@
+// `sitemap.xml`, rendered at build time.
 import type { APIRoute } from 'astro';
 
 import { sitemapPaths, sitemapXml } from '../lib/sitemap';

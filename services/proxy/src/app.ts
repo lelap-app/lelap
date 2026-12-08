@@ -1,3 +1,4 @@
+// The proxy's routes: feeds, covers, chapters files and transcripts, never audio.
 import { Hono } from 'hono';
 
 export type Env = { ALLOW_ORIGIN?: string };

@@ -1,3 +1,4 @@
+// A small rounded chip, such as a sort order or a tag, inside a 48-point touch area.
 import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, View } from 'react-native';
 

@@ -1,3 +1,4 @@
+// Reading LibriVox recordings from archive.org's `librivoxaudio` collection.
 import type { Chapter, Meta, MetaPreview, Stream, StreamPart } from '@lelap/sdk';
 import { z } from 'zod';
 

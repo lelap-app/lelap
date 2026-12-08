@@ -1,3 +1,4 @@
+// The covers Home's rows showed since the app started (M118), for suggestion tiles.
 import { SessionCovers } from '@lelap/core';
 import { useSyncExternalStore } from 'react';
 

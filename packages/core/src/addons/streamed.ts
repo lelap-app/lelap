@@ -1,3 +1,4 @@
+// Books streamed from add-ons: their library rows, parts and chapters.
 import { type Chapter, hasParts, type Meta, type MetaPreview, type Stream } from '@lelap/sdk';
 import { and, asc, eq, isNull, like, notInArray } from 'drizzle-orm';
 

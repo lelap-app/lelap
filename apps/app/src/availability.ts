@@ -1,3 +1,4 @@
+// Which add-ons stream which catalog items, for the items on screen.
 import {
   type Availability,
   browseCatalogs,

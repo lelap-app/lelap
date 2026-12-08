@@ -1,3 +1,4 @@
+// The protocol revision this app speaks, and add-ons that refuse it (M156).
 import {
   LATEST_PROTOCOL_VERSION,
   type Manifest,

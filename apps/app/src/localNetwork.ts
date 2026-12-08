@@ -1,3 +1,4 @@
+// Android 17's local network permission: whether a server needs it, and asking.
 import {
   addonSourceHosts,
   isLocalRemote,

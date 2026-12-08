@@ -1,3 +1,4 @@
+// Buttons inside rows: text buttons, row labels and toggles.
 import { type Theme } from '@lelap/core';
 import { createContext, useContext } from 'react';
 import {

@@ -1,3 +1,4 @@
+// The `lelap-sdk` command line.
 import {
   type CheckFetch,
   type CheckOptions,

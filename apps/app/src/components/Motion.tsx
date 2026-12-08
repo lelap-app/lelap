@@ -1,3 +1,4 @@
+// Motion that respects reduced motion: fading in and pressing.
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,

@@ -1,3 +1,4 @@
+// The seasonal catalogs sample: its manifest and handlers.
 import { CatalogResponse, createAddon, type Manifest } from '@lelap/sdk';
 
 import data from './catalogs.json' with { type: 'json' };

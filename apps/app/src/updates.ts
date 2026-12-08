@@ -1,3 +1,4 @@
+// APK updates of the direct build: checking, offering on start and installing.
 import { t } from './i18n';
 import { getSettings, pickUpdate, ReleaseInfo } from '@lelap/core';
 import { Linking } from 'react-native';

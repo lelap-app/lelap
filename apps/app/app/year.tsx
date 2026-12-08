@@ -1,3 +1,4 @@
+// A year in sound: the listener's year, to share as an image.
 import { dayDate, yearInSoundFor } from '@lelap/core';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';

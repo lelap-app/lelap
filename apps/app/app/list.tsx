@@ -1,3 +1,4 @@
+// A hand-made list, a smart list or all books with a tag.
 import {
   booksWithTag,
   deletePlaylist,

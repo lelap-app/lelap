@@ -1,3 +1,4 @@
+// The Lepak add-on (M131): podcasts in Malay and Indonesian, and from Singapore.
 import { type Addon, type CatalogResponse, createAddon, type Manifest } from '@lelap/sdk';
 
 import {

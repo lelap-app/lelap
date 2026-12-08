@@ -1,3 +1,4 @@
+// Places kept on the listener's servers: sending them as the player moves and finishes.
 import {
   addonPlaceReport,
   addonSettings,

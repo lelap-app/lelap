@@ -1,3 +1,4 @@
+// Podcasting 2.0 tags: people, funding, transcripts, soundbites and the rest.
 import type { StoredChapter } from '../schema';
 import { alternatesOf, type FeedAlternate } from './alternates';
 import { asArray, htmlToText, isNode, textOf, type XmlNode } from './xml';

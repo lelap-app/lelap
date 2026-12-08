@@ -1,3 +1,4 @@
+// “Continue where the laptop was?” after another device saved a newer place.
 import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

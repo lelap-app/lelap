@@ -1,3 +1,4 @@
+// Results per target and hour, kept 7 days.
 import type { CheckResult } from './check';
 
 /** SQLite as the Durable Object has it (`ctx.storage.sql`), or sql.js in tests. */

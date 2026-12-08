@@ -1,3 +1,4 @@
+// A book's history of plays, pauses, skips and jumps, as the app's buttons make them.
 import {
   getBook,
   getSettings,

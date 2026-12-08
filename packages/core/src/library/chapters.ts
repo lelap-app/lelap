@@ -1,3 +1,4 @@
+// Chapters on the whole-book timeline, from the files or one per part.
 import type { StoredChapter } from '../schema';
 import { type ScannedFile, stripExtension } from './files';
 

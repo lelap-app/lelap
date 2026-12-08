@@ -1,3 +1,4 @@
+// SMB and SFTP servers: listing their files, and what went wrong.
 import {
   type ListedFile,
   type NetfsSource,

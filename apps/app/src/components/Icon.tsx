@@ -1,3 +1,4 @@
+// The app's icon set, and the 48-point icon button.
 import type { ReactNode } from 'react';
 import { I18nManager, Platform, Pressable } from 'react-native';
 import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';

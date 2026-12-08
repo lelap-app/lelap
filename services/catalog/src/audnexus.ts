@@ -1,3 +1,4 @@
+// Audnexus: narrators, series and chapters of audiobooks by ASIN; metadata only.
 import type { Chapter, Edition, Meta, Series } from '@lelap/sdk';
 import { z } from 'zod';
 

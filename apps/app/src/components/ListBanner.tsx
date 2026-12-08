@@ -1,3 +1,4 @@
+// The player's banner while a list plays (M112): the list, what comes next, and stopping.
 import { Text, View } from 'react-native';
 
 import { t } from '../i18n';

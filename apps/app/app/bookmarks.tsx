@@ -1,3 +1,4 @@
+// Every bookmark across the listener's books (M85), newest first.
 import {
   type BookmarkInBook,
   deleteBookmark,

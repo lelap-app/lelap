@@ -1,3 +1,4 @@
+// A profile's settings, with their defaults.
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 

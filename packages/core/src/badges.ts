@@ -1,3 +1,4 @@
+// Badges on covers: listening state, downloads and new episodes.
 import type { Badges } from '@lelap/sdk';
 import { eq } from 'drizzle-orm';
 

@@ -1,3 +1,4 @@
+// A catalog item's page: its editions, streams, series and the listener's own copy.
 import {
   bookFraction,
   bookSourceChoice,

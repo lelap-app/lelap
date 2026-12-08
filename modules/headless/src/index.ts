@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/headless`: sandboxes without a screen.
 import { type EventSubscription, NativeModule, requireNativeModule } from 'expo';
 
 type Events = {

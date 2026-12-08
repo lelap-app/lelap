@@ -1,3 +1,4 @@
+// Every line Kotlin shows, translated through the app's catalogs and handed to native code.
 import { currentLanguage, subscribeLanguage, t } from './i18n';
 import { setNativeText } from './platform/text';
 

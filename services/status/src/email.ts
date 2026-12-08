@@ -1,3 +1,4 @@
+// The plain-text message sent when a target changes state.
 import type { Change } from './store';
 import { duration, utc } from './page';
 

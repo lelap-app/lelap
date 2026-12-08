@@ -1,3 +1,4 @@
+// The template add-on as a Cloudflare Worker, with Hono.
 import { type Context, Hono } from 'hono';
 
 import { addon } from './addon';

@@ -1,3 +1,4 @@
+// Listening time, streaks, finished books and the years, computed and kept on this device.
 import { dayDate, getSettings, listeningStats, setSetting } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';

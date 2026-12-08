@@ -1,3 +1,4 @@
+// A menu of actions in a bottom sheet; the sheet closes before an action runs.
 import { Pressable, ScrollView, Text } from 'react-native';
 
 import { Icon, type IconName } from './Icon';

@@ -1,3 +1,4 @@
+// Secret settings in Docker: from the environment, or made once and kept in `SECRETS_DIR`.
 import { randomBytes } from 'node:crypto';
 import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

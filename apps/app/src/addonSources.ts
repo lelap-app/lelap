@@ -1,3 +1,4 @@
+// Add-ons as library sources: which ones “Add a server” offers, and their manifests.
 import {
   addonSourceHosts,
   bundledAddon,

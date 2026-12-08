@@ -1,3 +1,4 @@
+// Imports Smart AudioBook Player's places from its position files in the library folder.
 import { and, eq } from 'drizzle-orm';
 
 import type { Db } from '../db';

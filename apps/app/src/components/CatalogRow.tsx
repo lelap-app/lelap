@@ -1,3 +1,4 @@
+// One Home row: a catalog's first page as a horizontal list of covers.
 import { APP_PROTOCOL_VERSION, type CatalogRef, fetchCatalog } from '@lelap/core';
 import type { MetaPreview } from '@lelap/sdk';
 import { useQuery } from '@tanstack/react-query';

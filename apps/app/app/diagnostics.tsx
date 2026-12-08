@@ -1,3 +1,4 @@
+// Diagnostics (M47): an opt-in log on this device, shown in full before it is shared.
 import { diagnosticsReport, DIAGNOSTICS_LIMIT, getSettings } from '@lelap/core';
 import Constants from 'expo-constants';
 import { useState } from 'react';

@@ -1,3 +1,4 @@
+// Wide screens and foldables: when the tabs become a rail, and the column widths.
 import {
   clampPane,
   type Columns,

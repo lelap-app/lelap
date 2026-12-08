@@ -1,3 +1,4 @@
+// Swiping a row to the left for its action, and what shows behind it.
 import { useMemo, useRef } from 'react';
 import { Animated, PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
 

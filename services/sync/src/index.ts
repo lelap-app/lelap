@@ -1,3 +1,4 @@
+// The sync Worker's entry, on D1.
 import { createApp } from './app';
 import { d1Store } from './d1';
 import { runUpkeep } from './expiry';

@@ -1,3 +1,4 @@
+// `checkAddon`: checks a running add-on against the protocol, for `lelap-sdk check`.
 import type { ZodType } from 'zod';
 
 import { PAGE_STYLE } from './config';

@@ -1,3 +1,4 @@
+// Sync, re-exported.
 export * from './client';
 export {
   authHash,

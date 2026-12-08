@@ -1,3 +1,4 @@
+// Seals the few values that unlock something elsewhere before they reach the database.
 import { open, type Random, seal } from './sync/crypto';
 
 /**

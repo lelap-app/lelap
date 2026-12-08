@@ -1,3 +1,4 @@
+// OPML import and export of podcast subscriptions.
 import { asArray, FeedError, isNode, parseXml, textOf, type XmlNode } from './xml';
 
 export type OpmlFeed = { title: string; feedUrl: string };

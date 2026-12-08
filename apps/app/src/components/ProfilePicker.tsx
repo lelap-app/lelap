@@ -1,3 +1,4 @@
+// “Who's listening?”: picks a profile, asking for its PIN when it has one.
 import { checkPin, listProfiles, type Profile } from '@lelap/core';
 import { useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';

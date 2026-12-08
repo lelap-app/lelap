@@ -1,3 +1,4 @@
+// Names for untitled chapters, in the profile's language.
 import type { StoredChapter } from '../schema';
 
 // Untitled chapters are saved empty and named where they show (M99): the library is shared by

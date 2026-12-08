@@ -1,3 +1,4 @@
+// Logins an in-app add-on's streams ask for, kept per streamed book.
 import type { RequestHeaders } from '@lelap/sdk';
 import { eq, notInArray } from 'drizzle-orm';
 

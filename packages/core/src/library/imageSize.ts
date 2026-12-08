@@ -1,3 +1,4 @@
+// An image's size and type from its first bytes.
 import type { ImageSize } from './files';
 
 /** Bytes from the start of a file that `imageSize` needs: enough for JPEGs with EXIF data. */

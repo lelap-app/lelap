@@ -1,3 +1,4 @@
+// The Catalog add-on: Open Library, and Podcast Index when configured.
 import {
   type Addon,
   type CatalogDefinition,

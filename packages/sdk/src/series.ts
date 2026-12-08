@@ -1,3 +1,4 @@
+// Series positions, and ordering a series' volumes.
 import type { SeriesListVolume } from './protocol';
 
 // The order of a series' books (M127), shared by the Catalog add-on and the app. Pure.

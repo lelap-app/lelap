@@ -1,3 +1,4 @@
+// The Discover tab: catalog rows from the listener's add-ons.
 import {
   APP_PROTOCOL_VERSION,
   browseCatalogs,

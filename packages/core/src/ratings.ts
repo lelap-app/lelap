@@ -1,3 +1,4 @@
+// Ratings in half stars, per profile.
 import { and, eq } from 'drizzle-orm';
 
 import type { Db } from './db';

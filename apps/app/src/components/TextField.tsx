@@ -1,3 +1,4 @@
+// The app's one text field: bordered, 48 tall, the accent border while it has focus.
 import { type ComponentRef, type Ref, useState } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
 

@@ -1,3 +1,4 @@
+// A folder of episodes shown as a podcast, with seasons from `S01E01` codes in the file names.
 import {
   addToUpNext,
   episodesBefore,

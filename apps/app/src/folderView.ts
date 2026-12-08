@@ -1,3 +1,4 @@
+// Shows a book of episode files as a podcast (M157), or as a book again.
 import { bookSwitch, listFolderEpisodes, showAsBook, showAsPodcast } from '@lelap/core';
 
 import { t } from './i18n';

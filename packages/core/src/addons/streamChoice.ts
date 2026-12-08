@@ -1,3 +1,4 @@
+// Ordering streams by the listener's preferences (M153).
 import type { Settings } from '../settings';
 import type { FoundStream } from './client';
 

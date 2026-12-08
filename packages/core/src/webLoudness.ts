@@ -1,3 +1,4 @@
+// Even loudness for the web player (M101), from the file's ReplayGain tags.
 import { byte, id3v2Size, syncsafe } from './webSilence';
 
 /**
