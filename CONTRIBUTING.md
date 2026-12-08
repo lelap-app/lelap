@@ -44,8 +44,9 @@ CI runs the same five on every pull request, plus the Kotlin unit tests when nat
 
 - Keep each pull request to one change, with a title that says what it does.
 - Write in English: code, comments, docs and commit messages.
-- If your change makes [`docs/brief.md`](docs/brief.md), [`docs/architecture.md`](docs/architecture.md)
-  or an `AGENTS.md` untrue, update it in the same pull request.
+- If your change makes [`docs/spec.md`](docs/spec.md), [`docs/brief.md`](docs/brief.md),
+  [`docs/architecture.md`](docs/architecture.md), [`docs/design.md`](docs/design.md) or an
+  `AGENTS.md` untrue, update it in the same pull request.
 - Comment the why, only where a reader would otherwise be surprised.
 - Add a test when you fix a bug or add logic.
 - **Database changes:** generate the migration with `pnpm exec drizzle-kit generate` in

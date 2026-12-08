@@ -5,7 +5,7 @@
 
 **Goal:** Find a LibriVox book in the app and play it, through a documented add-on protocol.
 
-**Spec:** [`docs/superpowers/specs/2026-11-16-m3-addon-protocol-design.md`](../specs/2026-11-16-m3-addon-protocol-design.md)
+**Spec:** [`docs/plans/2026-11-16-m3-addon-protocol-design.md`](2026-11-16-m3-addon-protocol-design.md)
 
 **Tech stack:** zod 4 (`z.toJSONSchema`), Hono on Workers with Wrangler, Vitest, Drizzle, TanStack
 Query, Expo Router `Tabs`, Astro.

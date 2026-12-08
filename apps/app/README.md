@@ -5,7 +5,8 @@ Screens live in `app/`: Home, Discover, Search and Library as tabs, plus Player,
 Settings and Add-ons; the library logic and the database schema live
 in [`@lelap/core`](../../packages/core), playback in [`@lelap/audio`](../../modules/audio) and
 folder access in [`@lelap/library`](../../modules/library). See
-[`docs/brief.md`](../../docs/brief.md) and [`docs/roadmap.md`](../../docs/roadmap.md).
+[`docs/architecture.md`](../../docs/architecture.md), [`docs/brief.md`](../../docs/brief.md) and
+[`docs/roadmap.md`](../../docs/roadmap.md).
 
 The M1 audio spike screen is still reachable from Settings → Help → Developer until its call checks pass.
 
@@ -82,6 +83,6 @@ such an edit, and reset a dev database that already ran the old version.
 ## Device checks
 
 Open checks live in each milestone file under `## Open checks` in
-[`docs/milestones/`](../../docs/milestones/). `pnpm checks` lists them all, `pnpm checks --adb`
+[`docs/milestones/`](../../docs/milestones/). `pnpm checks` lists them all, `pnpm checks --agent`
 the ones an agent can run over `adb`; [`docs/testing.md`](../../docs/testing.md) says how to run
 a round.

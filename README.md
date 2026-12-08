@@ -8,8 +8,9 @@ and on the web from one codebase, and every server piece can be self-hosted with
 
 > **Status:** stable since 0.1.0. The Android app is on
 > [GitHub Releases](https://github.com/lelap-app/lelap/releases) and the downloads host, and
-> updates itself; F-Droid comes later. The web app needs no install. Decisions and architecture
-> are in [`docs/brief.md`](docs/brief.md), progress in [`docs/roadmap.md`](docs/roadmap.md).
+> updates itself; F-Droid comes later. The web app needs no install. What it must do is in
+> [`docs/spec.md`](docs/spec.md), decisions in [`docs/brief.md`](docs/brief.md), architecture in
+> [`docs/architecture.md`](docs/architecture.md), progress in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## What it does
 
@@ -80,7 +81,7 @@ and on the web from one codebase, and every server piece can be self-hosted with
 | `services/*`    | Catalog, proxy, sync, update and status services (Hono)      |
 | `modules/*`     | Native Android modules: audio, library, downloads, casting … |
 | `docker/`       | Images and compose file for self-hosting                     |
-| `docs/`         | Brief, roadmap, one file per milestone, test lists           |
+| `docs/`         | Spec, brief, architecture, roadmap, one file per milestone   |
 
 ## Getting started
 
