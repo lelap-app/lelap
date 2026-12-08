@@ -82,7 +82,8 @@ modules/fold    Kotlin Expo module: a foldable's hinge from Jetpack WindowManage
 examples/       add-on samples: plain Node, Python (stdlib), seasonal catalogs, a source add-on
                 that maps its files to works; tested in CI
 docker/         Node entries, Dockerfiles and compose for self-hosting      → docker/README.md
-scripts/        release helpers for the tag workflow, the roadmap table (Node, type stripping)
+scripts/        release helpers for the tag workflow, the roadmap table, the smoke test after a deploy
+                (Node, type stripping)
 docs/spec.md    what Lelap must do: the product, what it does, what it never does
 docs/brief.md   principles, policy and every decision, one line each with its date
 docs/architecture.md how the pieces fit: stack, layers, web, sync, add-on protocol, hosts, CI/CD
@@ -114,6 +115,7 @@ Node 24 (`.nvmrc`) and pnpm via Corepack (`corepack enable`). Run from the root:
 | Roadmap table                   | `pnpm roadmap` (`--check` in CI)   |
 | Open checks                     | `pnpm checks` (`--agent`, `--you`) |
 | Open Later items                | `pnpm later` (`--agent`, `--you`)  |
+| Is the live site up?            | `pnpm smoke [part] [base-url]`     |
 | Format                          | `pnpm format`                      |
 
 Before opening a pull request run `pnpm format:check`, `pnpm roadmap --check`, `pnpm lint`,

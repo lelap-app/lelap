@@ -623,3 +623,7 @@ jobs:
           command: >-
             deploy ${{ vars.SYNC_DOMAIN && format('--domain {0}', vars.SYNC_DOMAIN) || '' }}
             ${{ vars.SYNC_IDLE_EXPIRY_DAYS && format('--var SYNC_IDLE_EXPIRY_DAYS:{0}', vars.SYNC_IDLE_EXPIRY_DAYS) || '' }}
+      - name: Smoke test
+        run: node scripts/smoke.mts sync
+        env:
+          SYNC_DOMAIN: ${{ vars.SYNC_DOMAIN }}
