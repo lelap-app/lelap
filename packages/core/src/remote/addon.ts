@@ -1,3 +1,4 @@
+// Library servers through in-app add-ons, such as Plex and Subsonic, with sealed logins.
 import {
   applySignin,
   type LibraryResponse,

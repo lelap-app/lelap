@@ -1,3 +1,4 @@
+// `lelap.fetch` for add-ons in the sandbox: manual redirects, no credentials.
 import { hostAllowed } from './local';
 
 // The app's half of `lelap.fetch` for add-ons inside the app (M38): only to declared hosts,

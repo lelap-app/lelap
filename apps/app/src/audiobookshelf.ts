@@ -1,3 +1,4 @@
+// Preparing an Audiobookshelf book to play: its files with the server's key.
 import {
   applyRemotePlaces,
   audiobookshelfItemId,

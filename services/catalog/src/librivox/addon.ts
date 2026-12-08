@@ -1,3 +1,4 @@
+// The LibriVox add-on: catalogs, search, metas and streams.
 import {
   type Addon,
   type CatalogResponse,

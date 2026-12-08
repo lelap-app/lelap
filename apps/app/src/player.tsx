@@ -1,3 +1,4 @@
+// The player's state for every screen, the library version, and following a list.
 import {
   automaticEpisodeFiles,
   bookSound,

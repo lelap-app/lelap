@@ -1,3 +1,4 @@
+// Hidden books and items the listener said are not music.
 import { and, count, eq, inArray, ne, type SQL, sql } from 'drizzle-orm';
 
 import type { Db } from '../db';

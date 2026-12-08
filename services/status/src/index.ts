@@ -1,3 +1,4 @@
+// The status Worker: the Cron Trigger, the Durable Object store and the routes.
 import { EmailMessage } from 'cloudflare:email';
 import { DurableObject } from 'cloudflare:workers';
 

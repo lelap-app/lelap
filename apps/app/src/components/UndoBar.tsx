@@ -1,3 +1,4 @@
+// The bar at the bottom of the screen after a quick change, such as hiding a book, with Undo.
 import { useEffect } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 

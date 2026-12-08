@@ -1,3 +1,4 @@
+// The diagnostics events and reasons a report may show.
 import { z } from 'zod';
 
 // Every field of an event is a word from a fixed list, a number, or a row ID. There is no field

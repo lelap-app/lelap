@@ -1,3 +1,4 @@
+// A big file kept as chunk files and a manifest, so a save writes only what changed.
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 
 /**

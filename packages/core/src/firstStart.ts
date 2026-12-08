@@ -1,3 +1,4 @@
+// Whether a profile sees the first-start welcome (M82).
 import { and, eq } from 'drizzle-orm';
 
 import type { Db } from './db';

@@ -1,3 +1,4 @@
+// The diagnostics log on this device: on, off and its limit.
 import { asc, desc, eq, notInArray } from 'drizzle-orm';
 
 import type { Db } from '../db';

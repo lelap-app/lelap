@@ -1,3 +1,4 @@
+// The player's scrubber: seeking with marks, snapping and fine scrubbing.
 import { SCRUB_RATE_LABELS, scrubRate, sliderKey, snapTo, zoomWindow } from '@lelap/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, Pressable, Text, Vibration, View } from 'react-native';

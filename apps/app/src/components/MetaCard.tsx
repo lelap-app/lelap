@@ -1,3 +1,4 @@
+// A catalog item as a cover tile or a list row, with its source badge.
 import type { Availability } from '@lelap/core';
 import type { MetaPreview } from '@lelap/sdk';
 import { memo, type ReactElement } from 'react';

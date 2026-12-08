@@ -1,3 +1,4 @@
+// The sheet that shows what an add-on can do before it is added.
 import { addonPermissions, type Permission } from '@lelap/core';
 import type { Manifest } from '@lelap/sdk';
 import { useSyncExternalStore } from 'react';

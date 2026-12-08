@@ -1,3 +1,4 @@
+// Opens another app's SQLite export on Android.
 import type { SqlAll } from '@lelap/core';
 import { deserializeDatabaseAsync } from 'expo-sqlite';
 

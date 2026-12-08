@@ -1,3 +1,4 @@
+// Want to read from a Goodreads import (M102): the to-read books a catalog knows.
 import { listWanted, removeWanted } from '@lelap/core';
 import type { MetaPreview } from '@lelap/sdk';
 import { useMemo } from 'react';

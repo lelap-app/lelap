@@ -1,3 +1,4 @@
+// Reads Java serialization, for Smart AudioBook Player's position files.
 import { ImportError } from './summary';
 
 // Just enough of Java's object serialization (the format of ObjectOutputStream) to read

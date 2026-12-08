@@ -1,3 +1,4 @@
+// The catalog service's entry in Docker, with its secrets from the environment or generated once.
 import { join } from 'node:path';
 
 import { createApp } from '../../../services/catalog/src/app';

@@ -1,3 +1,4 @@
+// Hardcover sign-ins on Docker (M92): one file per grant, its tokens sealed.
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

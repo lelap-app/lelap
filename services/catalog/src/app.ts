@@ -1,3 +1,4 @@
+// The catalog Worker's routes: every first-party add-on under its path.
 import { CORS_HEADERS, type ExecutionContextLike } from '@lelap/sdk';
 import { type Context, Hono } from 'hono';
 

@@ -1,3 +1,4 @@
+// The installed add-ons in the database, in the listener's order.
 import type { Manifest } from '@lelap/sdk';
 import { and, asc, eq, like, sql } from 'drizzle-orm';
 

@@ -1,3 +1,4 @@
+// The library as one JSON file: export through the share sheet, and import.
 import { t } from './i18n';
 import {
   exportLibrary,

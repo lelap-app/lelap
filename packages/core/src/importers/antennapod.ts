@@ -1,3 +1,4 @@
+// Imports an AntennaPod database export: feeds, played episodes and places.
 import { and, eq } from 'drizzle-orm';
 
 import type { Db } from '../db';

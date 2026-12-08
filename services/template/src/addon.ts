@@ -1,3 +1,4 @@
+// The template add-on's manifest and handlers.
 import { createAddon, type Manifest, type MetaPreview } from '@lelap/sdk';
 
 import { BOOKS } from './books';

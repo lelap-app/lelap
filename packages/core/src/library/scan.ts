@@ -1,3 +1,4 @@
+// Applying a scan of a folder or server to the database.
 import { normalizeIds } from '@lelap/sdk';
 import { and, eq, isNull } from 'drizzle-orm';
 

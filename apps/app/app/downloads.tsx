@@ -1,3 +1,4 @@
+// The storage overview: what Lelap keeps on the phone and the space left.
 import { type DownloadEntry, getSettings, listDownloads } from '@lelap/core';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';

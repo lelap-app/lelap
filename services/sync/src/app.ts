@@ -1,3 +1,4 @@
+// The sync service's routes: groups, sealed messages and pairings.
 import { type Context, Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 

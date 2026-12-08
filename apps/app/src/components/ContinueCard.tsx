@@ -1,3 +1,4 @@
+// Home's card for the book the listener is in the middle of.
 import { chapterTitleAt, type LibraryBook } from '@lelap/core';
 import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';

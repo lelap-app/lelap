@@ -1,3 +1,4 @@
+// Dragging rows and tiles onto lists with the mouse, through the browser's drag and drop.
 import { DRAG_TYPE, type DragItem, readDrag, writeDrag } from '@lelap/core';
 import {
   type ComponentRef,

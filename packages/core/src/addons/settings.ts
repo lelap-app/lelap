@@ -1,3 +1,4 @@
+// A scrobbler's settings, every field sealed on this device.
 import { type Manifest, settingHosts, type Settings } from '@lelap/sdk';
 import { eq } from 'drizzle-orm';
 

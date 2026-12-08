@@ -1,3 +1,4 @@
+// The five tabs and their bar: Home, Discover, Search, Podcasts and Library.
 import { needsFirstStart } from '@lelap/core';
 import { Redirect } from 'expo-router';
 import { BottomTabBar, Tabs } from 'expo-router/js-tabs';

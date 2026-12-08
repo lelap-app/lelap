@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/cast`: discovery, the local network permission and sessions.
 import { type EventSubscription, NativeModule, requireNativeModule } from 'expo';
 
 /** `upnp`: Sonos and DLNA renderers. `cast`: Google Cast speakers and TVs. `fcast`: FCast. */

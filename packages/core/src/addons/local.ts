@@ -1,3 +1,4 @@
+// `lelap-local://` URLs for add-ons that run inside the app.
 import { eq } from 'drizzle-orm';
 
 import type { Db } from '../db';

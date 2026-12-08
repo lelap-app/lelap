@@ -1,3 +1,4 @@
+// Settings → Add-ons: the add-ons this profile has, adding, ordering and removing them.
 import {
   type AddonHealth,
   healthState,

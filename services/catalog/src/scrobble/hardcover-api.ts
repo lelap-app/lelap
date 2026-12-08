@@ -1,3 +1,4 @@
+// Hardcover's GraphQL API: the listener, shelves, reads and books.
 import { AddonError, type MetaPreview } from '@lelap/sdk';
 
 import type { FetchLike, ResponseCache } from '../upstream';

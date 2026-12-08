@@ -1,3 +1,4 @@
+// The app's one button: primary, secondary and text kinds, 48 tall in every size.
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { hint as hintProps } from '../a11y';

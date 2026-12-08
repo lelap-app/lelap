@@ -1,3 +1,4 @@
+// The route for a folder shown as a podcast.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { FolderPodcastPage } from '../src/components/FolderPodcastPage';

@@ -1,3 +1,4 @@
+// The desktop and tablet rail (M149): the tabs, the lists and Settings.
 import { RAIL_WIDTH } from '@lelap/core';
 import { type Href, usePathname, useRouter } from 'expo-router';
 import { useRef } from 'react';

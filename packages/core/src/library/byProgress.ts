@@ -1,3 +1,4 @@
+// The Library's default groups (M79): in progress, not started, finished, did not finish.
 import { compareNatural } from './files';
 import type { LibraryBook } from './queries';
 

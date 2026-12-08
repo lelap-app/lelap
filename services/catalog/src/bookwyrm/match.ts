@@ -1,3 +1,4 @@
+// Matching BookWyrm books with Open Library works.
 import type { MetaPreview } from '@lelap/sdk';
 
 import { OPEN_LIBRARY, parseSearch } from '../openlibrary';

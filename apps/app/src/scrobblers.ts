@@ -1,3 +1,4 @@
+// The bundled scrobblers and calling them with their settings.
 import {
   bundledAddons,
   CannotSealError,

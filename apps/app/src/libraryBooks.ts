@@ -1,3 +1,4 @@
+// The app's one reader of every book the Library shows (M126).
 import { libraryBooks } from '@lelap/core';
 
 import { db } from './db';

@@ -1,3 +1,4 @@
+// The BookWyrm add-on: a listener's public shelves from their own instance.
 import { AddonError, type CatalogDefinition, type Manifest, type Meta } from '@lelap/sdk';
 
 import type { ScrobbleAddon } from '../scrobble/mount';

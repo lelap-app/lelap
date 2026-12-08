@@ -1,3 +1,4 @@
+// Settings → Library and sources: the audiobooks folder, servers, add-ons and Home's suggestions.
 import {
   listRoots,
   localRoot,

@@ -1,3 +1,4 @@
+// One side of a foldable's hinge (M120), keeping only the window's insets on its own edges.
 import { type FoldLayout, insetsBeside } from '@lelap/core';
 import { type ReactNode, useMemo } from 'react';
 import { I18nManager } from 'react-native';

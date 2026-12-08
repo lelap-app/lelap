@@ -1,3 +1,4 @@
+// A feed's `podcast:alternateEnclosure` files, and picking one.
 import { and, eq } from 'drizzle-orm';
 
 import type { Db } from '../db';

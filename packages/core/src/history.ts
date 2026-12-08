@@ -1,3 +1,4 @@
+// A book's playback history (M138): plays, pauses, skips and jumps, and the jump back.
 import { and, desc, eq, lt, lte, notInArray, sql } from 'drizzle-orm';
 
 import type { Db } from './db';

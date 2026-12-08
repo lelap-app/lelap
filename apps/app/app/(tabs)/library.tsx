@@ -1,3 +1,4 @@
+// The Library tab: every book on this device and from the listener's servers, in groups.
 import {
   createPlaylist,
   getSettings,

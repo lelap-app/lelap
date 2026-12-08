@@ -1,3 +1,4 @@
+// A book of episode files shown as a podcast (M157), with each episode marked on its own.
 import { and, eq } from 'drizzle-orm';
 
 import type { Db } from '../db';

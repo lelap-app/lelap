@@ -1,3 +1,4 @@
+// Tags, lists and smart lists.
 import { and, asc, eq } from 'drizzle-orm';
 
 import type { Db } from './db';

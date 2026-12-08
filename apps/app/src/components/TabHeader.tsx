@@ -1,3 +1,4 @@
+// The top of each of the five tabs (M149): the title, the tab's buttons, then Settings.
 import { useRouter } from 'expo-router';
 import { type ReactNode } from 'react';
 import { Text, View } from 'react-native';

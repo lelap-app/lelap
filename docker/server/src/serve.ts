@@ -1,3 +1,4 @@
+// Serves a service's Hono app over Node's HTTP server, stopping cleanly with the container.
 import { createServer, type IncomingMessage } from 'node:http';
 
 type Handler = { fetch: (request: Request) => Response | Promise<Response> };

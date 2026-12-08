@@ -1,3 +1,4 @@
+// A made-up library of thousands of books, for timings and the test library.
 import { eq, like } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 

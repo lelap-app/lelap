@@ -1,3 +1,4 @@
+// Whether an add-on has been answering, for the add-on list.
 import { deviceValue, HealthTracker, parseHealth, setDeviceValue } from '@lelap/core';
 
 import { db } from './db';

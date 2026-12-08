@@ -1,3 +1,4 @@
+// The route for a catalog item's page.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ItemPage } from '../src/components/ItemPage';

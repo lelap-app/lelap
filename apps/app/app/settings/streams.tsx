@@ -1,3 +1,4 @@
+// Settings → Streams (M153): how a book's page orders the streams of every add-on.
 import { parseCodeList } from '@lelap/core';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';

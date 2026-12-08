@@ -1,3 +1,4 @@
+// The background refresh on Android, and the server tasks the playback service asks for (M123).
 import { appErrorEvent } from '@lelap/core';
 import { sql } from 'drizzle-orm';
 import * as BackgroundTask from 'expo-background-task';

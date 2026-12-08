@@ -1,3 +1,4 @@
+// Telling scrobbler add-ons what was played, finished and rated.
 import {
   enqueueScrobble,
   getBook,

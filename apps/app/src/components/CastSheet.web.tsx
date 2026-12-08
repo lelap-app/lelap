@@ -1,3 +1,4 @@
+// Casting in the web app (M125): one button that opens the browser's own list of speakers.
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { chooseWebSpeaker, useCasting, useWebCast } from '../casting.web';

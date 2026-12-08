@@ -1,3 +1,4 @@
+// Sync snapshots: the newest change per row, sealed in parts.
 import { utf8ToBytes } from '@noble/ciphers/utils.js';
 
 import type { Db } from '../db';

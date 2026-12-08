@@ -1,3 +1,4 @@
+// The status page's HTML: states, uptime and a bar per hour.
 import type { Hour, Snapshot, TargetStatus } from './store';
 
 /** The checker runs every 5 minutes; older than this and the page says so. */

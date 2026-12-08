@@ -1,3 +1,4 @@
+// Matching an imported book with the library by title and author.
 import type { Db } from '../db';
 import { type HiddenFilter, type LibraryBook, listAllBooks } from '../library/queries';
 

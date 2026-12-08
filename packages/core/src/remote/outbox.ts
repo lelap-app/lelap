@@ -1,3 +1,4 @@
+// Places waiting to be sent to the listener's servers.
 import { and, asc, eq, lt, lte } from 'drizzle-orm';
 
 import type { Db } from '../db';

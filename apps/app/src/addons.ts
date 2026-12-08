@@ -1,3 +1,4 @@
+// The app's add-on client: requests, kept answers and errors, through TanStack Query.
 import {
   type AddonBlock,
   addonBase,

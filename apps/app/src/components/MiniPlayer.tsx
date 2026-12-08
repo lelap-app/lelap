@@ -1,3 +1,4 @@
+// The loaded book with Play and Pause above the tabs; opens the Player.
 import { useRouter } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

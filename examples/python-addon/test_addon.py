@@ -1,3 +1,4 @@
+# Tests for the Python sample add-on, against a real server.
 import json
 import threading
 import unittest

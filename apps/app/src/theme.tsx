@@ -1,3 +1,4 @@
+// The listener's theme and accent as CSS variables, and the colours for code.
 import {
   type AccentId,
   ACCENTS,

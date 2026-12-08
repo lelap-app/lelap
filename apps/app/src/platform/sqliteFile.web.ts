@@ -1,3 +1,4 @@
+// Opens another app's SQLite export in the browser.
 import type { SqlAll } from '@lelap/core';
 import initSqlJs from 'sql.js';
 

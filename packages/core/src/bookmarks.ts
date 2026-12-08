@@ -1,3 +1,4 @@
+// Bookmarks: adding, listing, notes and deleting.
 import { and, asc, desc, eq } from 'drizzle-orm';
 
 import type { Db } from './db';

@@ -1,3 +1,4 @@
+// The pane beside the tabs on a wide screen that shows a full-screen route's page.
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { BackHandler, Platform, View } from 'react-native';

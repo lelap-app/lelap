@@ -1,3 +1,4 @@
+// Reading items, files and feeds from archive.org for the Internet Archive add-on.
 import type { Chapter, ContentType, Meta, MetaPreview, Stream, StreamPart } from '@lelap/sdk';
 import { z } from 'zod';
 

@@ -1,3 +1,4 @@
+// Kids profiles and their shelves.
 import { eq } from 'drizzle-orm';
 
 import type { Db } from './db';

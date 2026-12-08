@@ -1,3 +1,4 @@
+// Themes (M108): colours by role, accents, theme files and contrast checks.
 import { z } from 'zod';
 
 // Themes (M108): the app's colours, by role. The names are the night theme's, kept so every

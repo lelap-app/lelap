@@ -1,3 +1,4 @@
+// The installed web app: the browser's Install dialog and the window title.
 import { useRouter } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 

@@ -1,3 +1,4 @@
+// `robots.txt`, as an endpoint so the sitemap's host follows `PUBLIC_LELAP_DOMAIN`.
 import type { APIRoute } from 'astro';
 
 // An endpoint rather than a file in public/, so the sitemap's host follows PUBLIC_LELAP_DOMAIN.

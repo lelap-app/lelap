@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/download`: the queue, rules, where books live and notifications.
 import { NativeModule, requireNativeModule } from 'expo';
 
 /** What to download for one book. Same shape as `DownloadPlan` in `@lelap/core`. */

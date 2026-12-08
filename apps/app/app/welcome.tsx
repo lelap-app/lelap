@@ -1,3 +1,4 @@
+// The first-start welcome, step by step: to the listener's own books or the free catalogs.
 import { isKidsProfile, listRoots, setFirstStartDone } from '@lelap/core';
 import { type Href, useFocusEffect, useRouter } from 'expo-router';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';

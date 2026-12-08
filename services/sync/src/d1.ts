@@ -1,3 +1,4 @@
+// The sync store on Cloudflare D1.
 import { EXPIRE_BATCH, type GroupRow, SQL, toGroup } from './sql';
 import type { Message, SyncStore } from './store';
 

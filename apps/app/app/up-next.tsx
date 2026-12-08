@@ -1,3 +1,4 @@
+// The queue: a podcast episode that ends plays the first item here; a book stops.
 import { listUpNext, moveInUpNext, removeFromUpNext } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';

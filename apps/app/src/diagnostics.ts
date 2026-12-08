@@ -1,3 +1,4 @@
+// The app's side of diagnostics (M47): logging events while the log is on.
 import {
   addonFailureEvent,
   appErrorEvent,

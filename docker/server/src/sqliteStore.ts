@@ -1,3 +1,4 @@
+// The sync store on Node's built-in SQLite, for self-hosting without D1.
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 
 import { EXPIRE_BATCH, type GroupRow, SQL, toGroup } from '../../../services/sync/src/sql';

@@ -1,3 +1,4 @@
+// What the app saw of each add-on (M159): failures and slow answers, kept on this device.
 import { HEALTH_STATUSES, HealthResponse, type HealthStatus } from '@lelap/sdk';
 
 import { addonBase, type Fetcher, type InstalledAddon, normalizeManifestUrl } from './client';

@@ -1,3 +1,4 @@
+// The M1 audio spike screen, kept for its remaining call checks; debug builds only.
 import { Redirect } from 'expo-router';
 
 import { SpikeScreen } from '../../src/dev/SpikeScreen';

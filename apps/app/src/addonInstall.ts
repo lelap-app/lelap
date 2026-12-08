@@ -1,3 +1,4 @@
+// Installing an add-on from a link or its configure page.
 import { t } from './i18n';
 import {
   asksForMore,

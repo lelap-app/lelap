@@ -1,3 +1,4 @@
+// The docs as plain text for language models (`llms.txt`).
 import { experimental_AstroContainer } from 'astro/container';
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js';
 

@@ -1,3 +1,4 @@
+// Series: numbers in words, a series' books, and opening a book's series.
 import {
   fetchSeriesList,
   findSeriesVolume,

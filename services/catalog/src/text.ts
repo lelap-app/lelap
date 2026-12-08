@@ -1,3 +1,4 @@
+// Text helpers for the add-ons: HTML to text, durations, natural order, search words.
 const ENTITIES: Record<string, string> = {
   amp: '&',
   lt: '<',

@@ -1,3 +1,4 @@
+// Everyone who listens on this device (and, with sync, the household).
 import { createProfile, getSettings, listProfiles, setSetting } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
