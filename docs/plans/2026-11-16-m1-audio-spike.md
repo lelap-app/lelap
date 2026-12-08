@@ -12,7 +12,7 @@ session commands. A single throwaway React Native screen drives it.
 **Tech Stack:** Expo SDK 58 (React Native 0.88, React 19.3), expo-dev-client, Kotlin, Media3
 1.11.1, JUnit 4 for JVM unit tests, pnpm workspaces.
 
-**Spec:** [`docs/superpowers/specs/2026-11-16-m1-audio-spike-design.md`](../specs/2026-11-16-m1-audio-spike-design.md)
+**Spec:** [`docs/plans/2026-11-16-m1-audio-spike-design.md`](2026-11-16-m1-audio-spike-design.md)
 
 ## Global Constraints
 

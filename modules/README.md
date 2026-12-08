@@ -20,4 +20,4 @@ Native Kotlin modules for the Expo app:
   `audio`'s playback service plays through its `CastLink` while casting, so the media session
   (notification, lock screen, car) controls the receiver.
 
-See [`docs/brief.md`](../docs/brief.md).
+See [`docs/architecture.md`](../docs/architecture.md) and [`docs/brief.md`](../docs/brief.md).
