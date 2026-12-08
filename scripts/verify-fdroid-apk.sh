@@ -8,7 +8,8 @@
 # Without APKs it downloads both F-Droid APKs of the tag from GitHub Releases. An APK whose name
 # ends in -armv7.apk is rebuilt for armeabi-v7a, any other for arm64-v8a. SOURCE (a git URL or
 # path; default this repository's origin) and REF (a tag or branch; default the tag) rebuild from
-# elsewhere, for example a branch signed locally before it is tagged.
+# elsewhere, for example a branch signed locally before it is tagged. WORK keeps the downloads and
+# builds instead of a temporary folder. `.github/workflows/verify-fdroid.yml` runs it on Ubuntu.
 set -euo pipefail
 
 tag="${1:?usage: verify-fdroid-apk.sh TAG [SIGNED_APK ...]}"
@@ -16,8 +17,13 @@ shift
 version="${tag#v}"
 source="${SOURCE:-$(git config --get remote.origin.url)}"
 ref="${REF:-$tag}"
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+if [ -n "${WORK:-}" ]; then
+  mkdir -p "$WORK"
+  work="$(cd "$WORK" && pwd)"
+else
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' EXIT
+fi
 
 signed=()
 for apk in "$@"; do signed+=("$(cd "$(dirname "$apk")" && pwd)/$(basename "$apk")"); done

@@ -172,6 +172,9 @@ or “Android only” that no longer holds, or “lower the volume” where ther
      Play bundle `lelap-X.Y.Z-play.aab`,
      `SHA256SUMS` and `release.json`.
    - The images exist: `docker manifest inspect ghcr.io/lelap-app/web:X.Y.Z`.
+   - The F-Droid APKs rebuild from source on Ubuntu: `gh workflow run verify-fdroid.yml -f
+tag=vX.Y.Z`, then `gh run watch` (about an hour). A failure keeps both APKs as the run's
+     `mismatch-<abi>` artifact for `diffoscope`.
 5. Site state: the first beta needs `LELAP_BETA=true`; the first stable needs
    `LELAP_RELEASED=true`. Then rerun the site deploy (`gh workflow run site.yml`). Changing a
    repository variable is the user's call: ask, and run `gh variable set` only on their yes.
