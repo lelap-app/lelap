@@ -173,85 +173,11 @@ Decisions and architecture live in [`brief.md`](brief.md).
 The first stable release is `v0.1.0`, shipped by [M40](milestones/m40.md) with everything built so
 far. `v1.0.0` follows once no open check is left in a milestone file without a reason next to it.
 
-## Future goals
+## Ideas
 
-Ideas without a number or a place in the order yet. One becomes a milestone, with its own file,
-when it is planned.
-
-- **A slow speaker joining a rendered group:** its catch-up may take two loads, and a seek during
-  them waits behind both; a speaker needing over 12 s a load is then dropped (M150's review).
-- **“Still preparing” for a part waited on ahead:** when the next part's 10-minute wait runs out
-  while the part before it still plays, the player shows its generic error instead of saying the
-  source is still preparing (M155's review).
-- **A 426 heard by Android's voice search:** the playback service asks add-on search catalogs
-  itself, so a `426` it meets there is only a failed search and is asked again; the app learns of
-  it on its next request and leaves the add-on out from the next car library it hands over
-  (M156's review).
-- **Metadata from Google Books:** fill missing descriptions, covers, genres and years from the Google
-  Books API in the Catalog add-on, as the metadata rule in the brief allows. Planned as M137 on
-  2026-11-19, then set aside the same day: Google's terms require its mark and a link beside every
-  field and forbid lasting copies (so no Google fields in downloads or sync), it has no narrators or
-  lengths, and its coverage of Danish editions is unknown until a key exists. Apple's iTunes Search
-  API is out unless a store link is shown beside its data. M137 is left unused.
-- **Kotlin tests for the fold and headless modules in CI:** `:lelap-fold:testDebugUnitTest` (M113)
-  and `:lelap-headless:testDebugUnitTest` (M123) pass locally but aren't in the `android-unit-tests`
-  job's Gradle line in `ci.yml`. Adding them doesn't change when the job runs; waiting on the
-  maintainer's yes, since it edits CI.
-- **Wear OS:** control playback from the watch (tile and app: play, pause, skip, the sleep timer),
-  and maybe play downloads on it. Was M89; set aside on 2026-11-18 until there is a watch to test
-  on.
-- **Smart AudioBook Player bookmarks (left from M34, then M118):** bookmarks are a paid feature in
-  that app, so no sample with known places has turned up. The one public sample is a `<root>` of
-  `<bookmark>` elements, each with `<title/>`, `<description/>`, `<fileName>` and
-  `<filePosition>` (141 for a preface), and whether `filePosition` is seconds or milliseconds is
-  unknown. The import waits for someone to send a real `bookmarks.sabp.xml` with places they
-  know.
-- **Podcasting 2.0, soundbites as clips (left from M75):** play a soundbite as a clip that stops at
-  its end. Weighed on 2026-11-20: alternate enclosures and `podcast:integrity` were dropped, since
-  few feeds carry them and a picker for them is an option almost nobody would use. Value-for-value
-  payments would move money and need a decision first.
-- **Web text size (from M83):** the web app ignores the browser's default text size, since
-  react-native-web sets sizes in pixels. Zooming works, so this waits until someone asks.
-- **Series from Hardcover (from M127):** Hardcover's series for listeners who connected Hardcover
-  with their own token, to fill what Wikidata lacks (Department Q's book 10, years it doesn't
-  have).
-- **BookBrainz (skipped, M129 left unused):** BookBrainz's API gives a series' books without their
-  positions, and the app takes meta from the first add-on that answers, so a second metadata source
-  for Open Library works would never be used. Worth another look if both change.
-- **BookWyrm reading status (from M130):** start, finish and stopped reading as the listener plays,
-  once BookWyrm ships a client API with its own sign-in
-  ([issue #785](https://github.com/bookwyrm-social/bookwyrm/issues/785)). Until then the add-on
-  only shows shelves: no password, no posting of the site's forms.
-- **BookWyrm covers from RSS (from M130):** on an instance that requires signed GET the shelves come
-  from RSS, which has no covers; matched books get Open Library's. BookWyrm's `search.json`, allowed
-  there, could give the rest theirs, at one more request a book.
-- **“More like this” and “I have N hours”:** what is left of Taste 2 after it was weighed on
-  2026-11-20. Separate story and narration ratings and “why this pick” were dropped: a second
-  rating doubles every rating control for a distinction few listeners make.
-- **Saving on the web off the main thread (after M126):** a save fingerprints the 49 MB test
-  database in about 27 ms on a Mac, more on a phone's browser. A worker could do it, or SQLite's
-  own page list could say which chunks changed.
-- **Home and away addresses for SMB and SFTP (after M146):** WebDAV, Jellyfin and Audiobookshelf
-  servers take a second address; SMB and SFTP don't, as their listing and streams run in native
-  code (`modules/netfs`) and would need their own probe and their own way to move a stream.
-- **Home and away addresses, the rest (after M146):** the web player's `updateBook` keeps its
-  files, so a book in the browser doesn't follow the address, and the web only notices coming
-  online, not a new network; a switch from one Wi-Fi to another without a drop between is noticed
-  only when a stream fails; and a download's cover is fetched only from the address in use when it
-  was queued (M159 moved the files themselves).
-- **Add-on answers kept for less than five minutes (after M159):** the app keeps an answer as long
-  as its `cacheMaxAge` says, but the screens' own cache still keeps any answer five minutes, so a
-  shorter age only counts from there.
-- **Over-the-air updates from before M159:** the release workflow removes only updates it listed
-  in `ota/history.json`, which began with M159; older ones stay in the downloads bucket until
-  someone removes them by hand from Cloudflare's dashboard.
-
-Weighed on 2026-11-20 and left out, so they don't come back without a new reason: community skins
-and players (theme files of colours already cover looks, and skins would be a plugin surface to
-keep stable); following authors and narrators (the open catalogs have no reliable new-release
-data for audiobooks, so the row would be mostly empty); on-device transcripts for local files (a
-large model and the battery for a feature few would turn on). The UI review became M148 and M149, so M143 is left unused. A second server address, voice search and the small leftovers became [M146](milestones/m146.md), [M147](milestones/m147.md) and
-[M145](milestones/m145.md).
+Ideas without a milestone are in [proposals](proposals.md); work a milestone left is in that
+milestone's `## Later`. M89, M129, M137 and M143 were planned and set aside, so their numbers are
+left unused.
 
 ## Environments
 

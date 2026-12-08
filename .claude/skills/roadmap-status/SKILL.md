@@ -18,7 +18,7 @@ is fine. Otherwise use `git worktree add --detach <scratch dir> origin/main` and
 
 | What               | Command                                                                                                                                                                               |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Milestones         | `node scripts/roadmap.mts status`: JSON with each milestone's status, summary, PRs, item count, open checks by tag (`adb`, `you`), open questions and left-out count                  |
+| Milestones         | `node scripts/roadmap.mts status`: JSON with each milestone's status, summary, PRs, item count, open checks by tag (`adb`, `you`), open `## Later` items (`agent` count, `you` lines) |
 | Open pull requests | `gh pr list --json number,title,headRefName,isDraft,mergeable,updatedAt,statusCheckRollup`                                                                                            |
 | CI on main         | `gh run list --branch main --limit 6 --json name,status,conclusion`                                                                                                                   |
 | Last release       | `git tag --sort=-v:refname \| head -3`; the downloads host's `beta.json` (and `latest.json` once stable) for what phones get                                                          |
@@ -38,7 +38,8 @@ build, and decisions the maintainer was asked for in chat and hasn't answered.
   - release approvals waiting in a run
   - questions asked in chat and not answered
   - `(you)` open checks: count, and name the ones that block a release
-  - `## Open questions` in milestone files
+  - `(you)` items in milestones' `## Later` (decisions and dashboard steps)
+  - ideas under Open in `docs/proposals.md` waiting for a yes or no
   - pending SDK changesets not on npm
   - native changes merged since the last tag that phones only get with a new APK
 
