@@ -1,3 +1,4 @@
+// The middle column of a very wide window (M113): which page stands in it.
 import type { MetaPreview } from '@lelap/sdk';
 import type { useRouter } from 'expo-router';
 import { useSyncExternalStore } from 'react';

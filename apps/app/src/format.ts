@@ -1,3 +1,4 @@
+// Times, durations and dates in the profile's language and the phone's region.
 import {
   dateText,
   dayMonthText,

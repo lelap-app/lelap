@@ -1,3 +1,4 @@
+// A book's chapters: the list, chapters found from silences, and the listener's own.
 import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { t } from '../i18n';

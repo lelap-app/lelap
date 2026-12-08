@@ -1,3 +1,4 @@
+// The proxy service's entry in Docker.
 import { createApp } from '../../../services/proxy/src/app';
 import { adminFromEnv } from './admin';
 import { guardedFetch } from './guardedFetch';

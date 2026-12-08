@@ -1,3 +1,4 @@
+// A page's loading, slow and failed states, with Try again.
 import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 

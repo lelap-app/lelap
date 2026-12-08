@@ -1,3 +1,4 @@
+// Badges on covers (M49): downloaded, finished, new episodes, fitted to the cover's size.
 import {
   type CoverBadge,
   coverBadges,

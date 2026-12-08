@@ -1,3 +1,4 @@
+// Merges the listening time and scrobble sessions the playback service counted, once each.
 import { z } from 'zod';
 
 import type { InstalledAddon } from './addons/client';

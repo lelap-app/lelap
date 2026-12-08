@@ -1,3 +1,4 @@
+// Transcripts kept with a downloaded book, for offline reading.
 import { savedTranscriptName } from '@lelap/core';
 import { Directory, File, Paths } from 'expo-file-system';
 

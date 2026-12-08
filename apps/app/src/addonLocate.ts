@@ -1,3 +1,4 @@
+// Asks a book's add-on where its files are, and remembers the answer.
 import {
   addonLocateRequest,
   addonSettings,

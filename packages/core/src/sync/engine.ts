@@ -1,3 +1,4 @@
+// The sync engine: pushing and pulling sealed operations, and snapshots.
 import { utf8ToBytes } from '@noble/ciphers/utils.js';
 import { and, eq } from 'drizzle-orm';
 

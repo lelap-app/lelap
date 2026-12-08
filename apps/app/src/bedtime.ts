@@ -1,3 +1,5 @@
+// Hands the profile's bedtime routine to the playback service, at start and on every profile
+// switch.
 import type { Settings } from '@lelap/core';
 
 import * as audio from './platform/audio';

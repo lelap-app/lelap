@@ -1,3 +1,4 @@
+// Settings → Downloads and storage: Wi-Fi and charging rules, the folder, what is kept.
 import { listDownloads } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';

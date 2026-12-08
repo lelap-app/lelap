@@ -1,3 +1,4 @@
+// The library's queries: books with their places, sorted and filtered.
 import {
   and,
   asc,

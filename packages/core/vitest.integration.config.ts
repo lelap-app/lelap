@@ -1,3 +1,4 @@
+// Vitest for the remote code against real WebDAV and S3 servers (M94).
 import { defineConfig } from 'vitest/config';
 
 // The remote code against real WebDAV and S3 servers (M94): `pnpm test:integration` after

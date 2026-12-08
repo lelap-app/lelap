@@ -1,3 +1,4 @@
+// HTTP helpers for library servers: injected `fetch`, base64 and errors.
 import { utf8ToBytes } from '@noble/hashes/utils.js';
 
 /** fetch, injected: the app passes the platform's, tests pass a fake. */

@@ -1,3 +1,4 @@
+// HLS live streams in browsers without their own HLS, through hls.js's light build.
 import { nowPlayingLine } from '@lelap/core';
 
 // HLS on the web (M154): the browser's own player where it has one (Safari, Chrome on Android

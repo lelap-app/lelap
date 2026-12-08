@@ -1,3 +1,4 @@
+// Editing a book's chapters by hand.
 import { chaptersOf, getBook, parseTime, setOwnChapters, toBookPosition } from '@lelap/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';

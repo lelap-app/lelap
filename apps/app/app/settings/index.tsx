@@ -1,3 +1,4 @@
+// Settings: the list of sections.
 import { listProfiles, listRoots, localRoot } from '@lelap/core';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';

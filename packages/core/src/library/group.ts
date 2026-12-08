@@ -1,3 +1,4 @@
+// Groups scanned files into books.
 import { compareNatural, isAudioFile, type ScannedFile, stripExtension } from './files';
 
 export type BookDraft = {

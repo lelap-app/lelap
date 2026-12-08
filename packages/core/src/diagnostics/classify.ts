@@ -1,3 +1,4 @@
+// Reduces an error to what a diagnostics report may show; its text is dropped.
 import {
   ADDON_RESOURCES,
   type AddonResource,

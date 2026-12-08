@@ -1,3 +1,4 @@
+// Alerts and dialogs that work on Android and on the web.
 import { useSyncExternalStore } from 'react';
 import {
   Alert,

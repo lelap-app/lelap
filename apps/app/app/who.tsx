@@ -1,3 +1,4 @@
+// The picker opened from Home's avatar, to switch listener.
 import { useRouter } from 'expo-router';
 
 import { ProfilePicker } from '../src/components/ProfilePicker';

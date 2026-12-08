@@ -1,3 +1,4 @@
+// Scrobble events to add-ons: batching, backoff and dropping old ones.
 import {
   type ContentType,
   type ScrobbleEvent,

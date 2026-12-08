@@ -1,3 +1,4 @@
+// A series' full list of books from an add-on (M127), kept and asked again.
 import {
   orderSeriesVolumes,
   positionNumber,

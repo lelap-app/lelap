@@ -1,3 +1,4 @@
+// The updates service's entry in Docker, serving manifests and bundles from a folder.
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 

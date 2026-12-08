@@ -1,3 +1,5 @@
+// Match with catalog (M56): the listener searches the add-ons' catalogs and picks the work a
+// library book is.
 import {
   APP_PROTOCOL_VERSION,
   fetchMeta,

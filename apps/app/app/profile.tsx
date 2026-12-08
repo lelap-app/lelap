@@ -1,3 +1,4 @@
+// One profile: name, avatar, PIN, kids limits, delete.
 import {
   deleteProfile,
   getProfile,

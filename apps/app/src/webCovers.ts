@@ -1,3 +1,4 @@
+// Covers from servers kept in OPFS on the web, shown as blob URLs.
 import { withoutDigestLogin } from '@lelap/core';
 
 import * as opfs from './platform/opfs';

@@ -1,3 +1,4 @@
+// A Jellyfin server as a library, keeping only its access token.
 import { idsFromTags } from '@lelap/sdk';
 import { z } from 'zod';
 

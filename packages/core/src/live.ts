@@ -1,3 +1,4 @@
+// Live streams (M154): which books are live, HLS, and what is on air.
 import { eq } from 'drizzle-orm';
 
 import type { Db } from './db';

@@ -1,3 +1,4 @@
+// Playback in the browser: one `<audio>` element, Media Session, the sleep timer fade and casting.
 import type {
   Bedtime,
   BookLoad,

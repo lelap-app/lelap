@@ -1,3 +1,4 @@
+// Fetches a LibriVox book's parts for the spike screen; audio streams straight from archive.org.
 type Part = { url: string; title: string };
 type Section = { section_number: string; title: string; listen_url: string };
 type Book = { title: string; sections: Section[] };

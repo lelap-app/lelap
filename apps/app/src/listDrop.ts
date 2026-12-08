@@ -1,3 +1,4 @@
+// What a list does with an item dropped on it (M113, M120).
 import { addToPlaylist, type DragItem, episodeBook, type Playlist } from '@lelap/core';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';

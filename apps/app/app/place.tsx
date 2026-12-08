@@ -1,3 +1,4 @@
+// A shared place link (M85): plays the listener's own copy of that book from that place.
 import { findPlaceBook, findPlaceEpisode, getBook, parsePlace, placeQuery } from '@lelap/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';

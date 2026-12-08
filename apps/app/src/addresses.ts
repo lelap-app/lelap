@@ -1,3 +1,4 @@
+// A server's home and away address (M146): which one is in use, and URIs at it.
 import {
   AddressBook,
   type AddressedRemote,

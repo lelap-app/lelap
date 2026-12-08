@@ -1,3 +1,4 @@
+// A book as a list row, with its swipe action.
 import { bookFraction, type LibraryBook } from '@lelap/core';
 import { memo } from 'react';
 import {

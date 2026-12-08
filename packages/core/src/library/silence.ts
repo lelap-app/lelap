@@ -1,3 +1,4 @@
+// Chapters from the silences a scan found (M45).
 import type { StoredChapter } from '../schema';
 
 /** A stretch of a file quieter than the threshold, in milliseconds from the file's start. */

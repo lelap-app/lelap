@@ -1,3 +1,4 @@
+// The landing page's languages and `t()` for its lines.
 import { ms } from './ms';
 
 // The home page in English and Bahasa Melayu, keyed by the English text as in the app:

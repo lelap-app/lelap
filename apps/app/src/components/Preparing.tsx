@@ -1,3 +1,4 @@
+// Streams an add-on is still preparing (M152): whether the audio is there yet, and the panel.
 import {
   type FoundStream,
   PREPARING_WAIT_MS,

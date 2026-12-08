@@ -1,3 +1,4 @@
+// The sitemap, with the home page in every language.
 import { languages, type Lang } from '../i18n';
 
 // The sitemap lists every .astro page in src/pages, so a new page is found without a list to

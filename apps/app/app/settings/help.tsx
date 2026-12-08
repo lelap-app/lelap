@@ -1,3 +1,4 @@
+// Settings → Help: diagnostics, and the developer's rows in a development build.
 import { hasBigLibrary, removeBigLibrary, seedBigLibrary } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';

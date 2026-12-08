@@ -1,3 +1,4 @@
+// Times how long a tap takes to open a screen.
 import { Platform } from 'react-native';
 
 // Timing of a move between screens (M151), like the start marks (M106): from the tap to the

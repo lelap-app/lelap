@@ -1,3 +1,4 @@
+// Notices a server that stopped answering after a playback error, for Settings.
 import {
   audiobookshelfMe,
   listRoots,

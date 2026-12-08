@@ -1,3 +1,4 @@
+// Casting in the web app: the browser's own picker, Google Cast in Chrome and AirPlay in Safari.
 import { useSyncExternalStore } from 'react';
 
 import { t } from './i18n';

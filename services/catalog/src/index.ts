@@ -1,3 +1,4 @@
+// The catalog Worker's entry, with Hardcover sign-ins in Durable Objects.
 import type { Hono } from 'hono';
 
 import { createApp, type Env } from './app';

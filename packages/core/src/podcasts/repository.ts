@@ -1,3 +1,4 @@
+// Podcasts and episodes in the database: saving feeds, subscribing and reading.
 import { and, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
 
 import type { Db } from '../db';

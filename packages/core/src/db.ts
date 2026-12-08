@@ -1,3 +1,4 @@
+// The synchronous Drizzle database type, and migrating without losing the triggers.
 import { sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 

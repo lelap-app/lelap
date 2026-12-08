@@ -1,3 +1,4 @@
+// `fetch` that refuses private addresses, so a self-hosted proxy can't reach its neighbours.
 import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from 'node:dns';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';

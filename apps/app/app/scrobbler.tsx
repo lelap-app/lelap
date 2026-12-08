@@ -1,3 +1,5 @@
+// `/scrobbler?url=…`: sets up a scrobbler inside the app (M61) with the form its manifest
+// describes.
 import { addonBase } from '@lelap/core';
 import { readSettings, type Settings } from '@lelap/sdk';
 import { useQueryClient } from '@tanstack/react-query';

@@ -1,3 +1,4 @@
+// Parses an RSS or Atom podcast feed into a show and its episodes.
 import { alternatesOf } from './alternates';
 import {
   episodeExtrasOf,

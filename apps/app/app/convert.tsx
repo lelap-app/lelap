@@ -1,3 +1,5 @@
+// Turns a podcast folder from the local library into a subscription; its place carries over to the
+// feed's episodes.
 import { APP_PROTOCOL_VERSION, fetchMeta, getBook, searchAll, showsAsPodcast } from '@lelap/core';
 import type { MetaPreview } from '@lelap/sdk';
 import { useQuery } from '@tanstack/react-query';

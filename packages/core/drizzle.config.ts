@@ -1,3 +1,4 @@
+// drizzle-kit's settings for generating the app's SQLite migrations.
 import { defineConfig } from 'drizzle-kit';
 
 export default defineConfig({

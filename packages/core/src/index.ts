@@ -1,3 +1,4 @@
+// `@lelap/core`: everything the app uses, re-exported.
 export * from './db';
 export * from './ids';
 export * from './profiles';

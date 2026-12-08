@@ -1,3 +1,4 @@
+// Podcasting 2.0 chapters files and transcripts, through the proxy on the web.
 import { t } from './i18n';
 import {
   chapterImageAt,

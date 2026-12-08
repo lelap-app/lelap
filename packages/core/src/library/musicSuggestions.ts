@@ -1,3 +1,4 @@
+// Library books that look like music to this profile (M77).
 import { and, count, eq, inArray, isNull, not, sql } from 'drizzle-orm';
 
 import type { Db } from '../db';

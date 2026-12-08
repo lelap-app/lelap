@@ -1,3 +1,4 @@
+// What an add-on may do and send, in words for the review before it is added.
 import type { Manifest } from '@lelap/sdk';
 
 // What an add-on can do, in the words the install sheet shows before anything is installed.

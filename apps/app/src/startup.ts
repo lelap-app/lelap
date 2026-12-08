@@ -1,3 +1,4 @@
+// Marks the steps of the app's start for timing.
 import { Platform } from 'react-native';
 
 // Marks on the way to the first draw (M106), read on the web with

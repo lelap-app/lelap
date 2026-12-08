@@ -1,3 +1,4 @@
+// The profile avatars: the pictures, their names for screen readers, and picking one.
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Polygon, Rect } from 'react-native-svg';

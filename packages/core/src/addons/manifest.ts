@@ -1,3 +1,4 @@
+// Reads an add-on's manifest and its resources.
 import { Manifest, RESOURCES } from '@lelap/sdk';
 
 const known = new Set<string>(RESOURCES);

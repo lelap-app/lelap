@@ -1,3 +1,4 @@
+// Installing an in-app add-on from a link to its file.
 import { t } from './i18n';
 import {
   bundledAddon,

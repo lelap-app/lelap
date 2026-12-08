@@ -1,3 +1,4 @@
+// Settings → Sleep: the sleep timer at bedtime and shaking for more time (Android).
 import { Platform, Text, View } from 'react-native';
 
 import { Toggle } from '../../src/components/TextButton';

@@ -1,3 +1,4 @@
+// Picks which of an episode's files to play, the smallest on mobile data.
 import { chooseEpisodeFile } from '@lelap/core';
 import { addNetworkStateListener, getNetworkStateAsync, NetworkStateType } from 'expo-network';
 import { Platform } from 'react-native';

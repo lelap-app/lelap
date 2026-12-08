@@ -1,3 +1,4 @@
+// The player beside the screens on a wide screen, or below a foldable's hinge (M113).
 import { usePathname } from 'expo-router';
 import { View } from 'react-native';
 

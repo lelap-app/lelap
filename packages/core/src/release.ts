@@ -1,3 +1,4 @@
+// Release versions and Android versionCodes, betas below their release.
 import { z } from 'zod';
 
 // Release versions: tags `v1.2.3` (stable) and `v1.2.3-beta.4` (beta). Imports nothing relative,

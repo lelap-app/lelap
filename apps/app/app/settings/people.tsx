@@ -1,3 +1,4 @@
+// Settings → People and devices: profiles, sync, headphones and the car.
 import { listProfiles } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';

@@ -1,3 +1,4 @@
+// The scheduled upkeep: old pairings, and idle groups when an expiry is set.
 import type { SyncStore } from './store';
 
 const DAY_MS = 24 * 60 * 60_000;

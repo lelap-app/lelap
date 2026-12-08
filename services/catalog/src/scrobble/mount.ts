@@ -1,3 +1,4 @@
+// Serves a scrobbler add-on under its path, with its configure page.
 import {
   type AddonHandlers,
   AddonError,

@@ -1,3 +1,4 @@
+// Backing up, verifying and restoring the self-hosted sync database.
 import { copyFileSync, existsSync, linkSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { backup, DatabaseSync } from 'node:sqlite';

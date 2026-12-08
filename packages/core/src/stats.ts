@@ -1,3 +1,4 @@
+// Listening stats: time per day and book, streaks and years.
 import { and, eq, isNotNull, ne, sql } from 'drizzle-orm';
 
 import type { Db } from './db';

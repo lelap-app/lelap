@@ -1,3 +1,4 @@
+// Casting on Android through `@lelap/cast`: discovery, sessions and the diagnostics they leave.
 import * as local from '@lelap/audio';
 import type { BookLoad } from '@lelap/audio';
 import * as cast from '@lelap/cast';

@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/text`: handing native code its lines in the profile's language.
 import { NativeModule, requireNativeModule } from 'expo';
 
 declare class LelapTextModule extends NativeModule {

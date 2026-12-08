@@ -1,3 +1,4 @@
+// Settings → Backup and updates: the library as a file, other apps' exports, new versions.
 import { useState } from 'react';
 
 import { exportBackup, importBackup } from '../../src/backup';

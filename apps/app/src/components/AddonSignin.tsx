@@ -1,3 +1,4 @@
+// Signing in to an add-on with the form its manifest describes.
 import { hostAllowed } from '@lelap/core';
 import {
   type Manifest,

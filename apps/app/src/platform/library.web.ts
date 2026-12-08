@@ -1,3 +1,4 @@
+// The local library in the browser: no folders, only a file's duration.
 import type { FileTags, ListedFile } from '@lelap/core';
 
 // The web build has no local library folder: books come from add-ons and podcasts. These keep

@@ -1,3 +1,4 @@
+// Saving places and where to resume, from the app or the playback service's journal.
 import { and, eq } from 'drizzle-orm';
 
 import type { Db } from './db';

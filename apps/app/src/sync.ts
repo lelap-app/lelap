@@ -1,3 +1,4 @@
+// Sync on this device: starting, joining with a pairing code, and stopping.
 import {
   continueListening,
   createSyncClient,

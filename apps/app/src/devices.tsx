@@ -1,3 +1,4 @@
+// Bluetooth devices: following them, the nearby devices permission, and marking the car.
 import {
   type BatterySample,
   chapterAt,

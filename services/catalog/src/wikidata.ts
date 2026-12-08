@@ -1,3 +1,4 @@
+// Wikidata: finding a series and reading its books.
 import {
   fold,
   orderSeriesVolumes,

@@ -1,3 +1,4 @@
+// The diagnostics report: the device's context and the log, with pseudonyms for items.
 import { count } from 'drizzle-orm';
 
 import type { AddonHealth, HealthState } from '../addons/health';

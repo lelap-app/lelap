@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/updater`: versions, permissions and installing a release.
 import { NativeModule, requireNativeModule } from 'expo';
 
 declare class LelapUpdaterModule extends NativeModule {

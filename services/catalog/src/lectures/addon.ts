@@ -1,3 +1,4 @@
+// Open lectures (M132): complete university courses, one course a book.
 import {
   type Addon,
   type CatalogResponse,

@@ -1,3 +1,4 @@
+// Which add-ons to ask for a work's streams, and their answers.
 import { type ContentType, ItemId, type Meta, supports } from '@lelap/sdk';
 import { and, eq } from 'drizzle-orm';
 

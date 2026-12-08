@@ -1,3 +1,4 @@
+// Podcast Index: trending, search, podcasts and episodes, with its signed headers.
 import type { Episode, Meta, MetaPreview } from '@lelap/sdk';
 import { z } from 'zod';
 

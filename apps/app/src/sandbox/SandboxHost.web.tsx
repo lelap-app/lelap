@@ -1,3 +1,4 @@
+// The hidden frame that runs in-app add-ons on the web; mounted once at the root.
 import { createElement, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { attachSandbox, type Box, currentBoxes, sandboxMessage, subscribeBoxes } from './index';

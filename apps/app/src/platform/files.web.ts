@@ -1,3 +1,4 @@
+// Files in the browser: reading what the picker returned, and saving through a download.
 import { mimeTypeOf } from '../fileTypes';
 
 /** The text of a file the document picker returned. */

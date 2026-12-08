@@ -1,3 +1,4 @@
+// Asking every target once, with a timeout.
 export type Target = { name: string; url: string };
 
 export type CheckResult = Target & {

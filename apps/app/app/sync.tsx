@@ -1,3 +1,4 @@
+// Sync between devices: no account, a group key shared with a pairing code.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -1,3 +1,4 @@
+// This profile's settings for a Settings page, and telling the app what changed.
 import { getSettings, type Settings, setSetting } from '@lelap/core';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';

@@ -1,3 +1,4 @@
+// Settings → Listening: skips, smart rewind, the sound for everything and calls.
 import { DUCK_PERCENT } from '@lelap/core';
 import { Platform, Text, View } from 'react-native';
 

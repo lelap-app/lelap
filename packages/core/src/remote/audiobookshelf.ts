@@ -1,3 +1,4 @@
+// An Audiobookshelf server as a library, signed in with an API key.
 import { idsFromTags } from '@lelap/sdk';
 import { z } from 'zod';
 

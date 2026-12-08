@@ -1,3 +1,4 @@
+// “Because you finished …” rows, worked out on the device from catalog pages Home loads anyway.
 import {
   candidatesFrom,
   recommendationCatalogs,

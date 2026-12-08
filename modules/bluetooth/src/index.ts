@@ -1,3 +1,4 @@
+// The JavaScript API of `@lelap/bluetooth`: connected audio devices and the permission.
 import { type EventSubscription, NativeModule, requireNativeModule } from 'expo';
 
 /** A connected Bluetooth audio device: headphones, a speaker or a car. */

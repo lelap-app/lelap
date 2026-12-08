@@ -1,3 +1,4 @@
+// Hardcover's trending books and the listener's lists as catalog rows.
 import {
   AddonError,
   type CatalogDefinition,

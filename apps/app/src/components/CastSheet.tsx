@@ -1,3 +1,4 @@
+// Picks a speaker or TV on the Wi-Fi to play the loaded book on, or hands it back.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 

@@ -1,3 +1,4 @@
+// Files on Android: reading what the document picker returned, and sharing text and images.
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Share } from 'react-native';

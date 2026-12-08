@@ -1,3 +1,4 @@
+// An episode's soundbites (M88); a tap plays one and stops at its end.
 import type { FeedSoundbite } from '@lelap/core';
 import { FlatList, Pressable, Text } from 'react-native';
 

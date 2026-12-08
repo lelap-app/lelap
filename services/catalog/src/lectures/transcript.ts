@@ -1,3 +1,4 @@
+// Lecture transcripts from Yale's pages, served with Yale's credit line.
 import { CORS_HEADERS } from '@lelap/sdk';
 
 import type { Platform } from '../upstream';

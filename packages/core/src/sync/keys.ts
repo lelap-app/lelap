@@ -1,3 +1,4 @@
+// The synced names of books and episodes, the same on every device.
 import { and, eq } from 'drizzle-orm';
 
 import type { Db } from '../db';

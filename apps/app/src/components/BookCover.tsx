@@ -1,3 +1,4 @@
+// A book's cover from the phone or its URL, through the proxy for plain-http covers on the web.
 import { type CoverBadge, localFileUri } from '@lelap/core';
 import { useEffect, useState } from 'react';
 import { Image, Platform, Text, View } from 'react-native';
