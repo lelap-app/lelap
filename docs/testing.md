@@ -13,12 +13,12 @@ holds no list of its own.
 
 ### Which checks
 
-Each open check is tagged: `(adb)` when an agent can run it with a USB phone and `adb` alone,
+Each open check is tagged: `(agent)` when an agent can run it with a USB phone and `adb` alone,
 `(you)` when it needs the maintainer (calls, headphones, the car, speakers, listening by ear,
 accounts and servers, a second device, browsers, a release tag).
 
 ```sh
-pnpm checks --adb   # what an agent can run now
+pnpm checks --agent # what an agent can run now
 pnpm checks --you   # what needs the maintainer
 pnpm checks         # everything, by milestone
 ```

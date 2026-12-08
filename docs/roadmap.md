@@ -2,9 +2,11 @@
 
 Milestones in the order we plan them. Each has its own file in [`milestones/`](milestones/): its
 title, status, summary and pull requests in front matter, what shipped or what is planned, and its
-open checks at the end. The table below is generated from those files: change a milestone's file
-and run `pnpm roadmap`; never edit the table by hand. `pnpm checks` lists every open check.
-Decisions and architecture live in [`brief.md`](brief.md).
+open checks, then its Later items last. The table below is generated from those files: change a
+milestone's file and run `pnpm roadmap`; never edit the table by hand. `pnpm checks` lists every
+open check and `pnpm later` every open Later item. What Lelap must do is in [`spec.md`](spec.md),
+decisions in [`brief.md`](brief.md), and how it fits together in
+[`architecture.md`](architecture.md).
 
 <!-- milestones:start -->
 

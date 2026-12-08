@@ -17,7 +17,7 @@ moves to Expo Router and NativeWind and wires the three together.
 expo-sqlite, Drizzle ORM 0.45 and drizzle-kit 0.31, sql.js (tests only), Vitest, Kotlin, Media3
 1.11.1.
 
-**Spec:** [`docs/superpowers/specs/2026-11-16-m2-local-library-design.md`](../specs/2026-11-16-m2-local-library-design.md)
+**Spec:** [`docs/plans/2026-11-16-m2-local-library-design.md`](2026-11-16-m2-local-library-design.md)
 
 **Pull requests (stacked):**
 

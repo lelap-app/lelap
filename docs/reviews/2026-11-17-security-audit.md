@@ -8,7 +8,7 @@ numbered on from round 1.
 A review of the services, sync crypto, CI, the Android app and the web build, made on 17 November
 2026 against `main` at `8ee0bc0`. Each finding has a severity, where it is, what it is, and either
 the fix in this change or a decision for the maintainer. Open device and dashboard checks are in
-[M19](milestones/m19.md#open-checks).
+[M19](../milestones/m19.md#open-checks).
 
 **Severity:** High (exploitable now, real harm), Medium (exploitable with conditions, or a missing
 layer that matters), Low (hardening), Info (checked and fine, or by design).
@@ -108,7 +108,7 @@ their own headers.
 **What:** The 50 MB check reads `bytes` before appending, so two parallel pushes can pass it
 together and overshoot by one push (12.8 MB at most). Groups no device uses stay forever.
 **Decision:** Accept the overshoot. Expire groups with no push for a set time, as a scheduled
-job: built in [M52 Sync upkeep](milestones/m52.md) with a `last_push_at` column and the
+job: built in [M52 Sync upkeep](../milestones/m52.md) with a `last_push_at` column and the
 `SYNC_IDLE_EXPIRY_DAYS` setting, 2 years on lelap.app and never by default when self-hosted.
 
 ### Checked and fine
@@ -238,7 +238,7 @@ gave every controller Lelap's custom commands. Any installed app could load a bo
 replace Up Next or change settings.
 **Fix:** Only controllers from Lelap's own package get the custom commands; others get the standard
 session, library and player commands. Media buttons, the notification (Lelap's own package) and
-Android Auto use standard commands. Device check listed in [M19](milestones/m19.md#open-checks).
+Android Auto use standard commands. Device check listed in [M19](../milestones/m19.md#open-checks).
 
 ### 6. Secrets in plain SQLite and in backups (Medium, fixed on Android)
 
@@ -356,8 +356,8 @@ add-ons and their sandbox (with settings on every route since M66), sealed setti
 pages, the Hardcover token and its cache, casting and the device authentication probe, Android 17's
 local network permission, SMB and SFTP, the web app's OPFS storage, share links (M85), the
 self-hosting admin page (M95) and the exported `CoverProvider` (M74). Same method and severities
-as round 1. Open checks are in [M96](milestones/m96.md#open-checks); what is planned is in
-[M104](milestones/m104.md).
+as round 1. Open checks are in [M96](../milestones/m96.md#open-checks); what is planned is in
+[M104](../milestones/m104.md).
 
 ### Summary
 
@@ -415,7 +415,7 @@ messages still arrive after `ready`.
 to `192.168.1.1`; the app's fetch has no CORS, so the add-on could read a router or NAS page. It
 could also set `Host` and reach another site on an allowed address.
 **Fix:** `Host` and the other connection headers are dropped (tested). Since
-[M104](milestones/m104.md) the Android app fetches for add-ons through its own OkHttp client, with no proxy, in
+[M104](../milestones/m104.md) the Android app fetches for add-ons through its own OkHttp client, with no proxy, in
 the netfs module (`AddonFetch.kt`): a declared host whose name resolves to a loopback, private,
 link-local, CGNAT, multicast or reserved address is refused in OkHttp's DNS step, so the name
 can't answer differently between a check and the connection; an IP address written out is checked
@@ -471,7 +471,7 @@ new URL, without the review sheet. Any manifest can claim any ID, a bundled scro
 website could send listening history and stream lookups to its own server after one tap.
 **Fix:** The update path is taken only when both URLs are web addresses on the same origin, as a
 configure page's are. Otherwise Lelap says the add-on is added already and where it comes from,
-and changes nothing. Since [M104](milestones/m104.md), an update that asks for more than the
+and changes nothing. Since [M104](../milestones/m104.md), an update that asks for more than the
 installed add-on (a permission it lacked, such as `scrobble` or plain http, or a new host) shows
 the review sheet (`asksForMore`, tested), and an address the listener enters under Settings →
 Add-ons may move a web add-on to another host, port or scheme, keeping its books, after the same
@@ -483,7 +483,7 @@ sheet. A link still can't.
 **What:** `encodeConfig` seals with AES-GCM under a key from `configure.secret` but no associated
 data, so two add-ons sharing one secret accept each other's tokens. The catalog's own sealing
 (`services/catalog/src/scrobble/sealed.ts`) binds the add-on name already.
-**Fix ([M104](milestones/m104.md)):** `createAddon` seals new settings as `e2.` tokens with the
+**Fix ([M104](../milestones/m104.md)):** `createAddon` seals new settings as `e2.` tokens with the
 manifest ID as AES-GCM associated data, so another add-on with the same secret refuses them, and
 still opens `e1.` tokens, so configured URLs keep
 working. `encodeConfig` and `decodeConfig` take the ID as a third argument. A changeset for the
@@ -569,7 +569,7 @@ means the same on a phone.
   middle on the LAN could change listings and files. **Fix:** logged-in sessions require
   signing; guests and anonymous sessions, which have no key, don't. JVM test of the rule.
 
-All three changed in [M104](milestones/m104.md); its open checks try them with real speakers, TVs
+All three changed in [M104](../milestones/m104.md); its open checks try them with real speakers, TVs
 and NAS boxes.
 
 ### 42. Synced part addresses (Low, fixed)
@@ -577,7 +577,7 @@ and NAS boxes.
 **Where:** `packages/core/src/sync/ops.ts` (`applyBook`).
 **What:** Finding 25 checks covers; a streamed book's part addresses from another device are
 stored as they come. They are only played, and a `file:` part would reach a cast receiver only
-behind its token, so the harm is small. **Fix ([M104](milestones/m104.md)):** a streamed book's
+behind its token, so the harm is small. **Fix ([M104](../milestones/m104.md)):** a streamed book's
 parts are add-on stream addresses, which the protocol keeps to http(s); a book from another
 device with any other part address is not added. Tested.
 
@@ -587,7 +587,7 @@ The Cast client accepts any certificate and runs device authentication report-on
 (`GoogleCast.kt`, `CastAuthProbe.kt`), as the brief records. Someone in the middle on the LAN
 sees the media addresses the phone sends, including phone-served WebDAV and Subsonic links. The
 probe runs on its own connection with a 5 s timeout and logs only a verdict. Enforcing it is
-[M78 Casting 4](milestones/m78.md), still planned.
+[M78 Casting 4](../milestones/m78.md), still planned.
 
 ### 48. Checked and fine (Info)
 
@@ -669,7 +669,7 @@ backup guide say where each token is.
 **Fix:** After 10 wrong tokens in 15 minutes an address gets 429 until the window ends, even with
 the right token; asking without a token doesn't count. Memory is bounded at 10,000 addresses,
 the oldest dropped first. With `ADMIN_ALLOW_REMOTE`, IPv6 callers are counted per /64 since
-[M104](milestones/m104.md), so a machine that picks a new address for every guess still gets 10;
+[M104](../milestones/m104.md), so a machine that picks a new address for every guess still gets 10;
 the 500 ms wait and the token's length remain. Tested.
 Where every caller looks like one address (Docker Desktop, rootless Docker), a stranger can lock
 the page for 15 minutes; that is the price of the limit. Tested.
@@ -701,7 +701,7 @@ that has applied one the image doesn't know, and say to use that version. Tested
 npm packages from the lockfile, about 700 of them. It refuses an empty file; `publish` attaches it
 to the GitHub release and lists it in `SHA256SUMS`. The Docker images get BuildKit's SBOM
 attestation (`sbom: true`), covering their Alpine and Node packages. CI writes the same SBOM on
-every pull request, so a tag doesn't find it broken. Since [M104](milestones/m104.md) the
+every pull request, so a tag doesn't find it broken. Since [M104](../milestones/m104.md) the
 release also lists the Gradle libraries inside the APK: one build leg writes Gradle's
 `releaseRuntimeClasspath` tree, and `scripts/gradle-sbom.mts` adds each resolved library as a
 `pkg:maven` component (tested), refusing an empty list. Only a real tag proves the job; it is an
