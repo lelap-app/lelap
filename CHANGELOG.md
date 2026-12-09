@@ -2,6 +2,23 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.1.2 (2026-12-09)
+
+Ready for Google Play. It changes the app’s Android code, so 0.1.1 can’t get it over the air:
+install the new APK. No database changes; one permission fewer.
+
+### Improved
+
+- Lelap no longer asks Android for permission to draw over other apps. It never used it. (#310)
+- Builds for Google Play: they leave updates to Play, so Settings shows no APK update offer and no
+  beta switch there, and the first download opens Android’s battery settings instead of asking
+  for an exemption. Updates over the air stay. (#310)
+
+### Self-hosting and add-on developers
+
+- The F-Droid APKs can now be rebuilt byte for byte on another machine, starting with this
+  release: release builds no longer carry the build machine’s address. (#320)
+
 ## 0.1.1 (2026-12-05)
 
 The app’s Android code is the same as 0.1.0, so 0.1.0 updates itself over the air; the APK is
