@@ -3,7 +3,7 @@
     "name": "Lelap",
     "slug": "lelap",
     "scheme": "lelap",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "backgroundColor": "#0d0e11",
@@ -14,7 +14,7 @@
         "backgroundColor": "#0d0e11",
         "foregroundImage": "./assets/adaptive-icon.png"
       },
-      "versionCode": 10199
+      "versionCode": 10299
     },
     "plugins": [
       ["expo-router", { "asyncRoutes": { "web": false } }],
