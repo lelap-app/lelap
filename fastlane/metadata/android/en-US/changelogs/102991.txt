@@ -1,0 +1,1 @@
+Ready for Google Play. Lelap no longer asks for permission to draw over other apps, which it never used. A Google Play build leaves updates to Play and opens Android's battery settings on the first download.
