@@ -13,12 +13,15 @@ In this order. The answers for each form are further down. The first bundle is
 
 1. **Create the app** in Play Console: name Lelap, app (not game), free. The package name is set
    by the first upload: `app.lelap`.
-2. **Play App Signing with our key.** Under Test and release, App integrity, choose “Use a
-   different key” and “Export and upload a key from Java keystore”. Run Google's PEPK tool on the
-   offline keystore backup, on your own computer, and upload the encrypted file it makes. Leave
-   the separate upload key out: then our key is also the upload key, which is what `release.yml`
-   signs the bundle with. Never choose a key Google makes: F-Droid and the APKs would no longer
-   match Play.
+2. **Play App Signing with our key.** Creating the app makes Play generate a key of its own.
+   Replace it before the first upload: Protected with Play, App signing, Change key, “Provide a
+   copy of your app signing key”. Download Google's encryption key and `pepk.jar` from that
+   dialog, run PEPK on the offline keystore backup on your own computer (alias `lelap`,
+   `--include-cert --rsa-aes-encryption`), check that the export's `certificate.pem` is
+   `CN=Lelap` with the SHA-256 in `AllowedAPKSigningKeys`, upload the zip and save. Leave the
+   separate upload key out: then our key is also the upload key, which is what `release.yml`
+   signs the bundle with. Never keep a key Google makes: F-Droid and the APKs would no longer
+   match Play. Done 2026-12-09.
 3. **Developer verification (M98):** register `app.lelap` with the key's certificate, the SHA-256
    in `AllowedAPKSigningKeys` (`docs/fdroid/app.lelap.yml`).
 4. **Store listing:** copy the text and upload the pictures from
@@ -52,18 +55,19 @@ In this order. The answers for each form are further down. The first bundle is
 
 ## Store listing
 
-| Field             | Answer                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| App name          | `title.txt`                                                                         |
-| Short description | `short_description.txt` (80 characters at most)                                     |
-| Full description  | `full_description.txt`                                                              |
-| App icon          | `images/icon.png`, 512 × 512                                                        |
-| Feature graphic   | `images/featureGraphic.png`, 1024 × 500                                             |
-| Phone screenshots | `images/phoneScreenshots/`, 1080 × 1920; tablet shots are optional and not made yet |
-| Category          | Music & Audio (Books & Reference would fit audiobooks only, not podcasts)           |
-| Contact email     | the privacy address in `apps/site/src/site.ts`, or a support address                |
-| Website           | the landing page                                                                    |
-| Privacy policy    | the landing page's `/privacy`                                                       |
+| Field               | Answer                                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| App name            | `title.txt`                                                                                                                      |
+| Short description   | `short_description.txt` (80 characters at most)                                                                                  |
+| Full description    | `full_description.txt` with `<ul>`/`<li>` as “• ” lines: Play shows no lists, and the file is over 4000 characters with the tags |
+| App icon            | `images/icon.png`, 512 × 512                                                                                                     |
+| Feature graphic     | `images/featureGraphic.png`, 1024 × 500                                                                                          |
+| Phone screenshots   | `images/phoneScreenshots/`, 1080 × 1920; tablet shots are optional and not made yet                                              |
+| Category            | Music & Audio (Books & Reference would fit audiobooks only, not podcasts)                                                        |
+| Contact email       | the privacy address in `apps/site/src/site.ts`                                                                                   |
+| Website             | the landing page                                                                                                                 |
+| Privacy policy      | the landing page's `/privacy`                                                                                                    |
+| AI-generated assets | Yes, all of them: the icon, Lori, the feature graphic and the screenshots' art were made with Claude                             |
 
 ## App content
 
@@ -73,7 +77,7 @@ In this order. The answers for each form are further down. The first bundle is
 | Ads                               | No ads.                                                                                                                                                                    |
 | App access                        | All functionality is available without special access: there is no account. A reviewer lands on the welcome, which adds Lelap's own add-ons with public-domain audiobooks. |
 | Content rating                    | See below.                                                                                                                                                                 |
-| Target audience                   | 13 and over. Not designed for children: a kids profile is a restriction an adult sets up on their own phone, so say No to “appeals to children”.                           |
+| Target audience                   | 13–15, 16–17 and 18 and over. Not designed for children: a kids profile is a restriction an adult sets up on their own phone, so say No to “appeals to children”.          |
 | News app                          | No.                                                                                                                                                                        |
 | Government, financial, health app | No.                                                                                                                                                                        |
 | Data safety                       | See below.                                                                                                                                                                 |
@@ -88,6 +92,10 @@ interaction between users, sharing the user's location and digital purchases. If
 questionnaire asks whether users can reach content from the internet the developer doesn't
 control, answer Yes: podcasts and add-ons are chosen by the listener. Expect Everyone or Teen
 depending on that last answer.
+
+The IARC contact is the privacy address. The questionnaire also asks about cash rewards, being a
+browser or search engine, and being a news or education product: No to each. Result on
+2026-12-09: PEGI 3, ESRB Everyone, USK 0, IARC 3+.
 
 ## Data safety
 
@@ -121,6 +129,10 @@ Play asks for each type in the manifest, with a description and a short video of
 | --------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `mediaPlayback` | `modules/audio`, the Media3 playback service                               | Playing a book or episode with the screen off or from Android Auto, with the media notification. Video: start a book, lock the phone, the notification's controls.                               |
 | `dataSync`      | `modules/download` and `modules/library`, WorkManager's foreground service | Downloading a book for offline listening, with a progress notification; finding chapters from silences in a book without chapter marks. Video: download a book, leave the app, the notification. |
+
+In the form: Data sync, Network processing, Other (downloads) and Local processing, Other
+(chapters from silences); Media playback, Media playback. Each needs a video link; the three
+videos are in the maintainer's Google Drive, shared with anyone who has the link.
 
 Both start from something the listener did and show a notification while they run; neither can
 be deferred without the listener noticing (audio would stop, a download would wait until the app
