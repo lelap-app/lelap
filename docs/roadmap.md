@@ -168,7 +168,7 @@ decisions in [`brief.md`](brief.md), and how it fits together in
 | [M158 Folders as podcasts 2](milestones/m158.md)     | Done        |          10 | Skip played episodes with the app closed, single episodes in Up Next, swipe to mark, honest Library progress                                                         |
 | [M159 Upkeep 3](milestones/m159.md)                  | Done        |          11 | M40's open small fixes: add-on answers kept for their cacheMaxAge, health kept across starts, old updates removed, offline transcripts, car mode's Previous chapter  |
 | [M160 Folders as podcasts 3](milestones/m160.md)     | Planned     |             | Several episodes of one folder in Up Next, skipping while casting, the player's timeline for one episode                                                             |
-| [M161 Google Play](milestones/m161.md)               | In progress |           7 | A Play build of the app (AAB, no self-updater) on the existing key, the store listing and the landing page's Play card                                               |
+| [M161 Google Play](milestones/m161.md)               | In progress |           6 | A Play build of the app (AAB, no self-updater) on the existing key, the store listing and the landing page's Play card                                               |
 
 <!-- milestones:end -->
 
