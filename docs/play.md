@@ -1,13 +1,15 @@
 # Google Play: answers for the console
 
-What to fill in when the Play account exists (M161), and why. Check each answer against the app
+What to fill in on Google Play (M161), and why. The account is Sayang Studio's organisation
+account, verified on 2026-12-10. Check each answer against the app
 before submitting it: a later milestone can change what leaves the phone. The store text and
 pictures are in `fastlane/metadata/android/en-US/`; the pictures come from
 `node .claude/skills/site-screenshots/shoot.mjs --store`.
 
-## When the account is ready
+## Now that the account is ready
 
-In this order. The answers for each form are further down.
+In this order. The answers for each form are further down. The first bundle is
+`lelap-0.1.2-play.aab`, attached to the v0.1.2 GitHub release when its tag workflow has finished.
 
 1. **Create the app** in Play Console: name Lelap, app (not game), free. The package name is set
    by the first upload: `app.lelap`.
@@ -27,9 +29,9 @@ In this order. The answers for each form are further down.
    upload it to the internal testing track, add yourself as a tester and install it from Play.
    Check the open checks in `docs/milestones/m161.md`: Play installs over the direct APK and the
    F-Droid build without uninstalling, and Settings shows no APK updates.
-7. **Production:** an organisation account (the D-U-N-S one) can go straight to production. A
-   personal account must first run a closed test with at least 12 testers for 14 days. Start with
-   a staged rollout (for example 20 %), then 100 %.
+7. **Production:** an organisation account like Sayang Studio's can go straight to production; the
+   closed test with 12 testers for 14 days is for personal accounts. Start with a staged rollout
+   (for example 20 %), then 100 %.
 8. **Landing page:** set the repository variable `LELAP_PLAY` to `true` (Settings, Secrets and
    variables, Actions, Variables) and run the site workflow, or wait for the next deploy. The Play
    card replaces the direct download.
