@@ -272,6 +272,9 @@ importers:
       expo-background-task:
         specifier: ~58.0.13
         version: 58.0.13(eeef354e45386c037048b6a1a9c73b7a)
+      expo-build-properties:
+        specifier: ~58.0.12
+        version: 58.0.12(eeef354e45386c037048b6a1a9c73b7a)
       expo-constants:
         specifier: ~58.0.16
         version: 58.0.16(be323e5444aa333ce2a865fc2c51d8db)
@@ -4337,6 +4340,11 @@ packages:
 
   expo-background-task@58.0.13:
     resolution: {integrity: sha512-1AbMsRPgD9eHgvWWhNCdPwR7u4J2c1pCZDWjZ0NiNVkbaVof5Jqaqk8I6vWN+Z9taFD+C9ACE61PsK3NIJqSzg==}
+    peerDependencies:
+      expo: '*'
+
+  expo-build-properties@58.0.12:
+    resolution: {integrity: sha512-Wrs1X1iz0kigrBBDs3qILxvXmANccvbsjpR937KqX0Qq7ON6ISk2uJyfz7Tb7/GFhDuJ6MAfW0jR+oryYdOhcg==}
     peerDependencies:
       expo: '*'
 
@@ -11602,6 +11610,23 @@ snapshots:
     dependencies:
       expo: 58.1.0(cb3f71f87dc6694033de9268f2766923)
       expo-task-manager: 58.0.14(eeef354e45386c037048b6a1a9c73b7a)
+    transitivePeerDependencies:
+      - '@babel/core'
+      - '@expo/dom-webview'
+      - '@expo/log-box'
+      - '@expo/metro-runtime'
+      - expo-router
+      - react-native
+      - react-native-webview
+      - react-native-worklets
+      - supports-color
+
+  expo-build-properties@58.0.12(eeef354e45386c037048b6a1a9c73b7a):
+    dependencies:
+      '@expo/schema-utils': 58.0.3
+      expo: 58.1.0(cb3f71f87dc6694033de9268f2766923)
+      resolve-from: 5.0.0
+      semver: 7.8.6
     transitivePeerDependencies:
       - '@babel/core'
       - '@expo/dom-webview'
