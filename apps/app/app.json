@@ -26,7 +26,16 @@
           "configureAndroidBackup": false
         }
       ],
-      "./plugins/withBackupRules"
+      "./plugins/withBackupRules",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
     ],
     "web": {
       "bundler": "metro",
