@@ -67,3 +67,15 @@ offline, the background engine, sync on one device, and UI features.
   slowest add-on; sheets hidden behind the keyboard; the speed button's spoken name.
 - **Not bugs:** no battery prompt (Lelap was already exempt); “LibriVox did not answer” came from
   two leftover `localhost:8787` add-ons on the test phone.
+
+### Round 2 (2026-12-10)
+
+- **Build:** v0.1.1 from GitHub over v0.1.0-beta.8, and a local `play` build of 0.1.2 signed with
+  a debug key, each on its own Android 17 emulator (Google APIs image, so `adb root` works on a
+  release build). No phone.
+- **Passed:** every open agent check of M105 (four), M115 (three) and M161 (one): podcast “new”
+  badges with NPR News Now's hourly episodes, catalog covers falling back to their address, series
+  tags, hidden volumes and order, the Play build's updates and battery list.
+- **Notes:** a release build refuses plain `http` and, on Android 17, LAN addresses, so a test feed
+  served from the Mac doesn't reach it; a public feed that publishes hourly does. Real titles take
+  series numbers from the catalog, so series checks use made-up titles.
