@@ -26,6 +26,9 @@ overrides:
   # GHSA-37g9-w4hg-h9qr: ws before 7.5.14 and before 8.23.0.
   'ws@>=7.0.0 <7.5.14': 7.5.14
   'ws@>=8.0.0 <8.23.0': 8.23.1
+  # GHSA-9j36-46c5-8qff: css-what before 8.1.0. css-select 5 (react-native-svg) and 6 (svgo, for
+  # Astro) still ask for ^6 and ^7, with no release that moves up.
+  'css-what@<8.1.0': ^8.1.0
 
 # Supply-chain policy (see AGENTS.md). Versions must be published for 7 days before they install;
 # an explicit value makes the check strict. Let an urgent fix through with
