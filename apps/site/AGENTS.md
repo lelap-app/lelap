@@ -10,13 +10,15 @@ The landing page for lelap.app. Astro, static output, no client-side framework.
   they don't exist yet.
 - **No third-party requests:** fonts come from `@fontsource-variable/*`, icons are inline SVG in
   `src/components/Icon.astro`. The privacy page promises this.
-- **JavaScript:** one small inline script in `src/layouts/Base.astro`: it sets the saved theme
+- **JavaScript:** one small script, `public/theme.js`, loaded in `<head>` by `src/layouts/Base.astro`: it sets the saved theme
   before first paint, runs the theme switch and the scroll reveals. Keep it
   progressive: the page must be complete without it, and nothing moves under
   `prefers-reduced-motion: reduce`. The one other script is the manifest builder's
   (`src/pages/docs/manifest-builder.astro`), bundled by Astro and making no requests; its rules
   live in `src/lib/manifest-builder.ts`, tested against the SDK's schema in `test/`. Don't add
   frameworks or other client scripts.
+- **Content-Security-Policy** in `public/_headers`: `script-src 'self'`, nothing from other sites.
+  No inline scripts or `on*=` attributes; a script goes in a file. Inline styles are allowed.
 - **Styling:** tokens and shared classes in `src/styles/global.css`, component styles in each
   `.astro` file. Two themes, night and day, from one set of styles: every colour is a token in
   `global.css` written as `light-dark(day, night)`, so components never pick colours per theme.
