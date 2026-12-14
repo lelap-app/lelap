@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@lelap/core": "workspace:*",
-    "expo": "~58.1.0",
+    "expo": "~58.1.1",
     "typescript": "~6.0.3"
   }
 }
