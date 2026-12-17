@@ -3,13 +3,11 @@
 // Some lines hold inline HTML (links, <code>); keep the tags and {holes} as they are.
 export const ms: Record<string, string> = {
   'Android 8.0 or newer': 'Android 8.0 atau lebih baharu',
-  'An early release: everything on this page works, and you may still meet a rough edge. No account. Google Play, F-Droid and the APKs share one signing key.':
-    'Keluaran awal: semua yang ada di halaman ini berfungsi, dan anda mungkin masih menemui kekurangan kecil. Tanpa akaun. Google Play, F-Droid dan APK berkongsi satu kunci tandatangan.',
+  'Free, and no account needed.': 'Percuma, dan tidak perlu akaun.',
   'Connect the libraries you already have through add-ons, download for the flight, and drift off to a timer that fades. Open source, no account, no lock-in.':
     'Sambungkan pustaka yang sudah anda miliki melalui alat tambah, muat turun untuk penerbangan, dan terlelap diiringi pemasa yang beransur senyap. Sumber terbuka, tanpa akaun, tanpa ikatan.',
   'Get it on Google Play': 'Dapatkan di Google Play',
-  'Installs and updates like any other app. Signed with the same key as every other channel, so you can switch to F-Droid or an APK without reinstalling.':
-    'Dipasang dan dikemas kini seperti aplikasi lain. Ditandatangani dengan kunci yang sama seperti saluran lain, jadi anda boleh beralih ke F-Droid atau APK tanpa memasang semula.',
+  'Installs and updates like any other app.': 'Dipasang dan dikemas kini seperti aplikasi lain.',
   'Open in Google Play': 'Buka di Google Play',
   '.apk · Android 8.0 or newer': '.apk · Android 8.0 atau lebih baharu',
   '1 · Add-ons answer': '1 · Alat tambah menjawab',
@@ -36,8 +34,8 @@ export const ms: Record<string, string> = {
   'Add-ons made by others run on their own servers. We can’t remove them, but we’ll tell you what we know about where one is hosted.':
     'Alat tambah yang dibuat oleh pihak lain berjalan pada pelayan mereka sendiri. Kami tidak dapat membuangnya, tetapi kami akan memberitahu anda apa yang kami tahu tentang tempat ia dihoskan.',
   'Audio never passes through our servers': 'Audio tidak pernah melalui pelayan kami',
-  'An early release: everything on this page works, and you may still meet a rough edge. No Play Store and no account. Every channel ships the same signed APK.':
-    'Keluaran awal: semua yang ada di halaman ini berfungsi, dan anda mungkin masih menemui kekurangan kecil. Tanpa Play Store dan tanpa akaun. Setiap saluran menyediakan APK bertandatangan yang sama.',
+  'No Play Store and no account. Every channel ships the same signed APK.':
+    'Tanpa Play Store dan tanpa akaun. Setiap saluran menyediakan APK bertandatangan yang sama.',
   Beta: 'Beta',
   'Bring your own files': 'Bawa fail anda sendiri',
   'Bring your places and finished books from Smart AudioBook Player, your podcasts and played episodes from AntennaPod, and your shelves and read books from Goodreads.':
@@ -148,8 +146,7 @@ export const ms: Record<string, string> = {
     'Pada skrin lebar, pemain berada di sebelah pustaka anda. Aplikasi web mempunyai pintasan papan kekunci untuk main, langkau dan kelajuan.',
   'On Android, finds chapters at the long silences of a book without any. Skips a podcast’s intro and outro, set once per podcast.':
     'Di Android, mencari bab pada senyap panjang dalam buku yang tiada bab. Melangkau pengenalan dan penutup podcast, ditetapkan sekali bagi setiap podcast.',
-  'Open source · Early release · Android, web, self-hosted':
-    'Sumber terbuka · Keluaran awal · Android, web, hos sendiri',
+  'Open source · Android, web, self-hosted': 'Sumber terbuka · Android, web, hos sendiri',
   'Open source · Beta · Android and web': 'Sumber terbuka · Beta · Android dan web',
   'Open source, so you can check every line of that claim.':
     'Sumber terbuka, jadi anda boleh menyemak setiap baris dakwaan itu.',
