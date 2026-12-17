@@ -37,9 +37,18 @@ const sections: { id: string; title: string }[] = [
 
       <h3>How do I get {site.name}?</h3>
       <p>
-        On Android, install the .apk from <a href="/#get">Get it</a> on the home page; the app
-        checks for updates itself. Everywhere else there is the web app in your browser. The home
-        page says what is out today.
+        {site.play ? (
+          <>
+            On Android, install it from <a href={site.playUrl}>Google Play</a>, which also keeps it
+            up to date.
+          </>
+        ) : (
+          <>
+            On Android, install the .apk from <a href="/#get">Get it</a> on the home page; the app
+            checks for updates itself.
+          </>
+        )}{' '}
+        Everywhere else there is the web app in your browser. The home page says what is out today.
       </p>
 
       <h3>What can I listen to straight away?</h3>
