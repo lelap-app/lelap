@@ -154,7 +154,7 @@ export const ms: Record<string, string> = {
   'Open source, so you can check every line of that claim.':
     'Sumber terbuka, jadi anda boleh menyemak setiap baris dakwaan itu.',
   'Open source, works offline, no account.': 'Sumber terbuka, berfungsi luar talian, tanpa akaun.',
-  'Open {host}': 'Buka {host}',
+  'Open in web player': 'Buka dalam pemain web',
   'Optional:': 'Pilihan:',
   'Paste an add-on’s address and you’re done. Settings live on the add-on’s own page; the app only remembers the URL. <a href="/docs/" hreflang="en">Build your own</a>.':
     'Tampal alamat alat tambah dan selesai. Tetapan berada di halaman alat tambah itu sendiri; aplikasi hanya mengingati URL. <a href="/docs/" hreflang="en">Bina alat tambah anda sendiri</a> (panduan dalam bahasa Inggeris).',
