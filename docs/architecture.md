@@ -312,14 +312,14 @@ addresses; the Workers have none.
 
 ## Pipelines
 
-| Workflow       | When                                      | What                                                                                       |
-| -------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `ci.yml`       | Every pull request and push to `main`     | Format, lint, type-check, test, build; Kotlin unit tests when native code changes          |
-| `site.yml`     | Push to `main` touching the site          | Builds and deploys `lelap.app`; variables `LELAP_BETA` and `LELAP_RELEASED` pick its state |
-| `web.yml`      | Push to `main` touching the app           | Builds and deploys `listen.lelap.app`                                                      |
-| `services.yml` | Push to `main` touching services          | Deploys the Workers; sync goes to staging                                                  |
-| `sdk.yml`      | Push to `main` changing the SDK's version | Publishes `@lelap/sdk` to npm with provenance (environment `npm`)                          |
-| `release.yml`  | Tag `v*`                                  | See below                                                                                  |
+| Workflow       | When                                      | What                                                                                                     |
+| -------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `ci.yml`       | Every pull request and push to `main`     | Format, lint, type-check, test, build; Kotlin unit tests when native code changes                        |
+| `site.yml`     | Push to `main` touching the site          | Builds and deploys `lelap.app`; variables `LELAP_BETA`, `LELAP_RELEASED` and `LELAP_PLAY` pick its state |
+| `web.yml`      | Push to `main` touching the app           | Builds and deploys `listen.lelap.app`                                                                    |
+| `services.yml` | Push to `main` touching services          | Deploys the Workers; sync goes to staging                                                                |
+| `sdk.yml`      | Push to `main` changing the SDK's version | Publishes `@lelap/sdk` to npm with provenance (environment `npm`)                                        |
+| `release.yml`  | Tag `v*`                                  | See below                                                                                                |
 
 Every deploy job ends with `scripts/smoke.mts` for what it deployed: read-only
 checks of the live address, such as health, the landing and privacy pages, robots.txt and the

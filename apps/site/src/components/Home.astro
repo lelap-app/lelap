@@ -276,20 +276,20 @@ const compose = `services:
       <div class="cta">
         {site.released ? (
           <>
-            <a class="btn btn-lg btn-primary" href={site.appUrl}>
-              {t(lang, 'Open {host}', { host: site.appHost })}
-            </a>
             {site.play ? (
-              <a class="btn btn-lg btn-outline" href={site.playUrl}>
+              <a class="btn btn-lg btn-primary" href={site.playUrl}>
                 <Icon name="play" size={18} strokeWidth={2} />
                 {t(lang, 'Get it on Google Play')}
               </a>
             ) : (
-              <a class="btn btn-lg btn-outline" href={site.apkUrl}>
+              <a class="btn btn-lg btn-primary" href={site.apkUrl}>
                 <Icon name="download" size={18} strokeWidth={2} />
                 {t(lang, 'Download for Android')}
               </a>
             )}
+            <a class="btn btn-lg btn-outline" href={site.appUrl}>
+              {t(lang, 'Open in web player')}
+            </a>
             <a class="btn-link" href="#selfhost">
               {t(lang, 'Self-host with Docker →')}
             </a>

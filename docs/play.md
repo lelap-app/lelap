@@ -37,7 +37,7 @@ In this order. The answers for each form are further down. The first bundle is
    (for example 20 %), then 100 %.
 8. **Landing page:** set the repository variable `LELAP_PLAY` to `true` (Settings, Secrets and
    variables, Actions, Variables) and run the site workflow, or wait for the next deploy. The Play
-   card replaces the direct download.
+   card replaces the direct download. Done 2026-12-17.
 9. **After that, each release:** the tag workflow builds and signs the bundle as now. Until
    uploads are automated, download the `.aab` from the GitHub release and upload it in Play
    Console as a new release (stable to production, betas to a testing track).
