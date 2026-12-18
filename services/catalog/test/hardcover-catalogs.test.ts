@@ -42,6 +42,21 @@ const LISTS: Record<number, { name: string; user: number; public: boolean; slug:
 };
 const USERS: Record<number, string> = { 1: 'hardcover', 5: 'someone', 7: 'reader', 8: 'other' };
 
+/** How many objects deep a query's selections go; arguments don't count. */
+function depthOf(query: string): number {
+  let parens = 0;
+  let depth = 0;
+  let deepest = 0;
+  for (const c of query) {
+    if (c === '(') parens++;
+    else if (c === ')') parens--;
+    else if (parens === 0 && c === '{') deepest = Math.max(deepest, ++depth);
+    else if (parens === 0 && c === '}') depth--;
+  }
+  // The outermost braces are the operation itself.
+  return deepest - 1;
+}
+
 function hardcover() {
   const calls: Call[] = [];
   let status: { code: number; body: unknown } | null = null;
@@ -50,6 +65,8 @@ function hardcover() {
     const { query, variables } = JSON.parse(init.body ?? '{}') as Omit<Call, 'authorization'>;
     const authorization = init.headers.authorization ?? '';
     calls.push({ query, variables, authorization });
+    // Hardcover plans to refuse anything deeper.
+    expect(depthOf(query)).toBeLessThanOrEqual(3);
     if (status) return json(status.body, status.code);
     if (authorization === EXPIRED)
       return json({ error: 'invalid_token', error_description: 'expired' }, 401);
@@ -97,14 +114,12 @@ function hardcover() {
         data: {
           lists: [
             {
-              id,
-              name: LISTS[id]?.name,
               // Out of order, with a book twice and a missing one: the add-on sorts and cleans.
               list_books: [
-                { position: 3, book: book(id * 100 + 3, `${id} third`) },
-                { position: 1, book: book(id * 100 + 1, `${id} first`) },
+                { position: 3, book: { id: id * 100 + 3 } },
+                { position: 1, book: { id: id * 100 + 1 } },
                 { position: 2, book: null },
-                { position: 4, book: book(id * 100 + 1, `${id} first`) },
+                { position: 4, book: { id: id * 100 + 1 } },
               ],
             },
           ],
@@ -118,7 +133,11 @@ function hardcover() {
     if (query.includes('query Books')) {
       const ids = variables.ids as number[];
       // Hardcover answers in its own order, not the ranked one.
-      return json({ data: { books: [...ids].sort().map((id) => book(id, `Trending ${id}`)) } });
+      const title = (id: number) =>
+        id < 1000
+          ? `Trending ${id}`
+          : `${Math.floor(id / 100)} ${id % 100 === 1 ? 'first' : 'third'}`;
+      return json({ data: { books: [...ids].sort().map((id) => book(id, title(id))) } });
     }
     if (query.includes('query Book(')) {
       return json({
