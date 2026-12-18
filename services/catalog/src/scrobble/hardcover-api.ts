@@ -220,8 +220,26 @@ export type Edition = {
   reading_format_id?: number | null;
 };
 
-/** The fields of a book a catalog tile needs. */
-export const BOOK_FIELDS = 'id title release_year image { url } contributions { author { name } }';
+/** The most rows one request asks for: Hardcover's cap for trending, and a fair page for a list. */
+export const PAGE = 100;
+
+// Hardcover plans to refuse queries nested deeper than three objects, and a book with its authors
+// is three already (`books → contributions → author`). So a list or a shelf is asked for its
+// books' IDs, and the books by those.
+const BOOKS = `query Books($ids: [Int!]!) {
+  books(where: { id: { _in: $ids } }, limit: ${PAGE}) {
+    id title description release_year image { url } contributions { author { name } }
+  }
+}`;
+
+/** Books by ID in the order given, each once; ones Hardcover doesn't have are left out. */
+export async function booksById(gql: GraphQL, ids: number[]): Promise<Book[]> {
+  const wanted = [...new Set(ids)].slice(0, PAGE);
+  if (wanted.length === 0) return [];
+  const data = await gql<{ books: Book[] }>(BOOKS, { ids: wanted });
+  const byId = new Map(data.books.map((b) => [b.id, b]));
+  return wanted.flatMap((id) => byId.get(id) ?? []);
+}
 
 const authorOf = (book: Book) =>
   (book.contributions ?? [])
