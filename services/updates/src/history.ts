@@ -23,8 +23,12 @@ export type History = { updates: UpdateEntry[] };
 
 const SAFE_NAME = /^[A-Za-z0-9._-]{1,128}$/;
 const UPDATE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// Files are named by content (`manifest.ts`, `fileName`): an MD5 and a short extension.
+// Files are named by content (`manifest.ts`, `fileName`; `patchKey` below): 32 hex digits and a
+// short extension.
 const FILE_NAME = /^[0-9a-f]{32}\.[a-z0-9]{1,10}$/;
+
+/** How many earlier updates a new one gets a patch from (M70). */
+export const PATCH_BASES = 5;
 
 /** The folder an update's files are in. */
 export const updateFolder = (runtimeVersion: string, id: string): string =>
@@ -38,6 +42,18 @@ export function isUpdateFile(
   if (!SAFE_NAME.test(entry.runtimeVersion) || !UPDATE_ID.test(entry.id)) return false;
   const folder = updateFolder(entry.runtimeVersion, entry.id);
   return key.startsWith(folder) && FILE_NAME.test(key.slice(folder.length));
+}
+
+/**
+ * Where the patch from update `baseId` to update `id` is kept, or null when a name isn't valid.
+ * IDs come from an update's content, so the name says both bundles; it is in the new update's
+ * folder and shaped like its other files, so it is pruned with them.
+ */
+export function patchKey(runtimeVersion: string, id: string, baseId: string): string | null {
+  const [to, from] = [id.toLowerCase(), baseId.toLowerCase()];
+  if (!SAFE_NAME.test(runtimeVersion) || !UPDATE_ID.test(to) || !UPDATE_ID.test(from)) return null;
+  if (to === from) return null;
+  return `${updateFolder(runtimeVersion, to)}${from.replaceAll('-', '')}.patch`;
 }
 
 const isStrings = (value: unknown): value is string[] =>
@@ -88,6 +104,32 @@ export function recordUpdate(history: History, entry: UpdateEntry): History {
       }
     : entry;
   return { updates: [...history.updates.filter((e) => !same(e)), merged] };
+}
+
+export type PatchBase = { id: string; bundle: string };
+
+/**
+ * The updates a phone about to take `next` may be running, newest first: the same native build,
+ * published to one of the same channels, with its bundle's key in the bucket.
+ */
+export function pickPatchBases(
+  history: History,
+  next: Pick<UpdateEntry, 'runtimeVersion' | 'id' | 'channels'>,
+  max: number = PATCH_BASES,
+): PatchBase[] {
+  return history.updates
+    .filter(
+      (e) =>
+        e.runtimeVersion === next.runtimeVersion &&
+        e.id !== next.id &&
+        e.channels.some((channel) => next.channels.includes(channel)),
+    )
+    .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+    .flatMap((e) => {
+      const bundle = e.files.find((key) => key.endsWith('.bundle') && isUpdateFile(e, key));
+      return bundle ? [{ id: e.id, bundle }] : [];
+    })
+    .slice(0, max);
 }
 
 /** `runtime/id`, as the live channel records name an update. */

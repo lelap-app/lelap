@@ -18,6 +18,11 @@ export type ManifestInput = {
   assets: BundleFile[];
   /** Where `fileName()` files are published, such as `https://dl.example.org/ota/<rt>/<id>`. */
   baseUrl: string;
+  /**
+   * The same folder on the updates service, for the bundle only: the service answers with a patch
+   * when it has one (M70). Without it the bundle comes from `baseUrl`, always whole.
+   */
+  bundleBaseUrl?: string;
   /** The public Expo config, so `Constants.expoConfig` keeps working after an update. */
   expoClient: Record<string, unknown>;
 };
@@ -54,15 +59,26 @@ const entry = (file: BundleFile, baseUrl: string) => ({
 /** The manifest text, exactly as it is signed and served. */
 export function buildManifest(input: ManifestInput): string {
   const base = input.baseUrl.replace(/\/$/, '');
+  const bundleBase = (input.bundleBaseUrl ?? base).replace(/\/$/, '');
   return JSON.stringify({
     id: input.id,
     createdAt: input.createdAt,
     runtimeVersion: input.runtimeVersion,
-    launchAsset: entry(input.launchAsset, base),
+    launchAsset: entry(input.launchAsset, bundleBase),
     assets: input.assets.map((file) => entry(file, base)),
     metadata: {},
     extra: { expoClient: input.expoClient },
   });
+}
+
+/**
+ * The updates service's address, from the manifest URL in the app's own config
+ * (`updates.url`, such as `https://updates.example.org/manifest`), or null when there is none.
+ */
+export function updatesServiceFrom(expoClient: Record<string, unknown>): string | null {
+  const url = (expoClient.updates as { url?: unknown } | null | undefined)?.url;
+  if (typeof url !== 'string') return null;
+  return /^(https?:\/\/.+)\/manifest$/.exec(url)?.[1] ?? null;
 }
 
 /**
