@@ -1080,7 +1080,7 @@ const episodeFields: Field[] = [
     name: 'id',
     type: 'ID',
     required: true,
-    meaning: 'The episode’s ID; its streams are requested with type `episode`.',
+    meaning: 'The episode’s own ID, as an item of type `episode`; see below.',
   },
   { name: 'title', type: 'string', required: true, meaning: 'The episode title.' },
   {
@@ -1460,6 +1460,28 @@ const toc: [string, string][] = [
   <FieldTable fields={seriesFields} />
   <h3 id="episode">Episode</h3>
   <FieldTable fields={episodeFields} />
+  <p>
+    An episode is an item like any other, with an ID of its own in the form{' '}
+    <a href="#ids">
+      <code>prefix:value</code>
+    </a>
+    . The app never makes one from the podcast’s ID or takes one apart, so write it as you like,
+    such as <code>example:night-sky-12</code>. Use your own prefix, make it different from every
+    other episode’s, also in your other podcasts, and keep it the same for good: listeners’ places
+    depend on it.
+  </p>
+  <p>
+    Its streams are asked at <code>stream/episode/{'{id}'}.json</code>, of every add-on whose{' '}
+    <code>stream</code> resource takes the type <code>episode</code> and the ID’s prefix. Give the
+    episode the same ID wherever you name it: as an item of type <code>episode</code> in a catalog
+    and in <code>episodes</code>. Episodes of a podcast with a <code>feed</code> need no ID, as the
+    app reads them from the feed and names them by their <code>guid</code> there.
+  </p>
+  <p>
+    Lelap doesn’t list a podcast’s <code>episodes</code> on its page yet. Until it does, give the
+    podcast a <code>feed</code>, or put its episodes in a catalog as items of type{' '}
+    <code>episode</code>.
+  </p>
   <h3 id="edition">Edition</h3>
   <p>
     Since revision 9. The item page lists a work’s editions when there are two or more; the listener
