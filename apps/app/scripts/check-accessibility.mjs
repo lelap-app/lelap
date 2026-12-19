@@ -328,6 +328,9 @@ const checkSource = (file, source, problems) => {
           problems.push(`${at}: ${tag} narrower than 48 points; add min-w-12`);
       }
       if (NEEDS_LABEL.has(tag) && !named) problems.push(`${at}: ${tag} without accessibilityLabel`);
+      // NativeWind drops a style given as a function on Android: no size, no colour, no border.
+      if (/^\{\s*(?:\([^)]*\)|\w+)\s*=>/.test(a.get('style')?.initializer?.getText() ?? ''))
+        problems.push(`${at}: ${tag} with a style function; use a plain style and active: classes`);
       // Toggle sizes and colours the switch on the web, and names it by its row.
       if (tag === 'Switch' && !/TextButton\.tsx$|[/\\]dev[/\\]/.test(file))
         problems.push(`${at}: Switch; use Toggle from TextButton.tsx`);
