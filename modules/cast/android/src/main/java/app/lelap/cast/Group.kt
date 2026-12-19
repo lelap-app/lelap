@@ -230,8 +230,7 @@ class GroupRenderer(
           }
         }
       } catch (e: Exception) {
-        member.joined.completeExceptionally(e)
-        leave(member, "failed")
+        leave(member, "failed", cause = e)
       } finally {
         member.behind.decrementAndGet()
         // Otherwise the load that replaced it says whether it joined.
@@ -288,11 +287,16 @@ class GroupRenderer(
     leave(member, "removed", notify = false)
   }
 
-  private fun leave(member: Member, why: String, notify: Boolean = true) {
+  private fun leave(member: Member, why: String, notify: Boolean = true, cause: Exception? = null) {
     if (!members.remove(member)) return
-    if (notify) member.joined.completeExceptionally(CastException("The speaker left: $why")) else member.joined.complete(Unit)
     synchronized(sync) { sync.forget(member.number) }
     if (notify) onLeft(member.renderer)
+    // Last, so whoever waited for it to join finds it already gone.
+    if (notify) {
+      member.joined.completeExceptionally(cause ?: CastException("The speaker left: $why"))
+    } else {
+      member.joined.complete(Unit)
+    }
     log("group: a speaker left ($why), ${members.size + 1} left")
     // Runs after whatever it was still doing; a call stuck on the network ends with the socket.
     runCatching { member.thread.execute { runCatching { member.renderer.close() } } }
@@ -318,10 +322,7 @@ class GroupRenderer(
         if (loads && load == member.loads.get()) member.joined.complete(Unit)
       } catch (e: Exception) {
         // A command for what a newer load replaces may be refused: that load decides.
-        if (load == member.loads.get()) {
-          member.joined.completeExceptionally(e)
-          leave(member, "failed")
-        }
+        if (load == member.loads.get()) leave(member, "failed", cause = e)
       } finally {
         // It is judged by its place only once it has had a moment after its last command.
         synchronized(sync) { if (member in members) sync.joined(member.number) }
