@@ -85,7 +85,7 @@ offline, the background engine, sync on one device, and UI features.
 - **Build:** release builds of `main` at 0.1.3 and later, signed with a test key, on an Android 17
   emulator (Google APIs image). No phone. A test add-on server on the Mac, reached through
   `adb reverse`, gave the add-on checks their waits, errors and copies.
-- **Passed:** COUNT checks, ticked in their milestone files with what was seen.
+- **Passed:** 82 checks, ticked in their milestone files with what was seen.
 - **Found and fixed:** a folder's square picture is its cover
   ([#355](https://github.com/lelap-app/lelap/pull/355)); touch targets under 48 dp
   ([#356](https://github.com/lelap-app/lelap/pull/356)); an empty screen when a page already open
@@ -95,10 +95,18 @@ offline, the background engine, sync on one device, and UI features.
   ([#359](https://github.com/lelap-app/lelap/pull/359)); the next copy of a release never played
   ([#360](https://github.com/lelap-app/lelap/pull/360)); a shared place near the start of a book
   without lengths began too early ([#361](https://github.com/lelap-app/lelap/pull/361)); the back
-  button on Stats ([#362](https://github.com/lelap-app/lelap/pull/362)).
+  button on Stats ([#362](https://github.com/lelap-app/lelap/pull/362)); car mode turned sideways
+  ([#363](https://github.com/lelap-app/lelap/pull/363)); a started scan that said “Waiting to
+  start.” ([#364](https://github.com/lelap-app/lelap/pull/364)); chapters seconds late after a
+  paused scan ([#365](https://github.com/lelap-app/lelap/pull/365)); a bookmark and a shared place
+  that began 5 to 15 s early ([#367](https://github.com/lelap-app/lelap/pull/367)); a book marked
+  as finished by switching to a profile with nothing played
+  ([#369](https://github.com/lelap-app/lelap/pull/369)).
 - **Removed as obsolete:** a phone turned sideways (M44) and Discover turned sideways (M71), since
   only car mode turns on a phone (M107); eight tools in the player's row (M88), since M140 moved
   most under More; the leftover `localhost:8787` add-ons (M3), a one-off for the first test phone;
   scans waiting under 15 % battery (M45), replaced by M85's battery checks. Ten others were
   reworded after the app's present labels and places.
-- **Notes:** no timings were taken; the Mac was busy with other work.
+- **Notes:** no timings were taken; the Mac was busy with other work. Moving the emulator's clock
+  forward for the bedtime checks left books “last played” in the future, so the player kept coming
+  back to them afterwards; put those times right before going on.
