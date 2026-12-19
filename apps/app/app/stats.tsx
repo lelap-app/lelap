@@ -63,8 +63,12 @@ export default function StatsScreen() {
   return (
     <View style={{ backgroundColor: palette.background }} className="flex-1">
       <ScrollView
-        contentContainerStyle={{ ...READABLE, paddingTop: insets.top + 8, paddingBottom: 24 }}
-        className="px-4"
+        contentContainerStyle={{
+          ...READABLE,
+          paddingTop: insets.top + 8,
+          paddingHorizontal: 16,
+          paddingBottom: 24,
+        }}
       >
         <ScreenHeader title={t('Stats')} />
 
