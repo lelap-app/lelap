@@ -105,6 +105,7 @@ function WideButton({
   active = false,
   height,
   beside = false,
+  tight = false,
 }: {
   icon: IconName;
   label: string;
@@ -117,6 +118,8 @@ function WideButton({
   active?: boolean;
   /** The icon beside the caption, for a short screen, instead of above it. */
   beside?: boolean;
+  /** Less air and a smaller icon, where the screen is short. */
+  tight?: boolean;
 }) {
   const color = disabled ? palette.disabled : palette.text;
   return (
@@ -134,15 +137,19 @@ function WideButton({
         flexDirection: beside ? 'row' : 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: beside ? 8 : 4,
-        paddingHorizontal: 12,
-        paddingVertical: beside ? 2 : 10,
+        gap: beside ? 6 : tight ? 2 : 4,
+        paddingHorizontal: beside ? 8 : 12,
+        paddingVertical: beside ? 2 : tight ? 4 : 10,
         backgroundColor: palette.surface,
         borderWidth: 1,
         borderColor: palette.border,
       }}
     >
-      <Icon name={icon} size={32} color={active && !disabled ? palette.accentText : color} />
+      <Icon
+        name={icon}
+        size={beside || tight ? 24 : 32}
+        color={active && !disabled ? palette.accentText : color}
+      />
       <Text
         numberOfLines={2}
         style={{
@@ -214,20 +221,26 @@ export default function CarMode() {
   const height = dims.height - insets.top - insets.bottom;
   // Sideways, the camera cut-out may be on either side.
   const side = Math.max(insets.left, insets.right) + 24;
-  // Sideways (M107): the buttons keep a column of their own, the cover and chapter the rest.
-  const controlsWidth = Math.round(Math.min(440, Math.max(300, (dims.width - 2 * side) * 0.46)));
+  // Upright, the buttons, the words and a 64-point cover need 716 points. A shorter screen (a small
+  // phone, or the largest display size) gets less air, so Play never covers the chapter.
+  const tight = !landscape && height < 740;
+  // Sideways (M107): the buttons keep a column of their own, the cover and chapter the rest. Under
+  // 340 points “Previous” and “sebelumnya” would break in the middle of the word.
+  const controlsWidth = Math.round(Math.min(440, Math.max(340, (dims.width - 2 * side) * 0.46)));
   const pane = dims.width - 2 * side - controlsWidth - 40;
   // The cover takes what the title and chapter leave of its area, once measured, so a headphone
   // warning or large system text never pushes the buttons off the screen.
   const [middle, setMiddle] = useState<{ area: number; words: number } | null>(null);
   const room = middle
-    ? middle.area - middle.words - (landscape ? 20 : 24)
-    : height - (landscape ? 160 : 556);
+    ? middle.area - middle.words - (landscape ? 20 : tight ? 12 : 24)
+    : height - (landscape ? 160 : tight ? 500 : 556);
   const coverSize = Math.round(
     landscape
       ? Math.max(96, Math.min(pane, room, 320))
-      : Math.max(64, Math.min(dims.width - 64, room, 360)),
+      : Math.max(0, Math.min(dims.width - 64, room, 360)),
   );
+  // A cover too small to recognise makes room for the words instead.
+  const showCover = landscape || coverSize >= 48;
 
   const exit = (
     <Pressable
@@ -345,9 +358,9 @@ export default function CarMode() {
   // A narrow screen (320 points, or large display size) shrinks the three round buttons to fit
   // side by side; at 320 the skips stay at 70, well above 48.
   const row = landscape ? controlsWidth : dims.width - 2 * side;
-  const wideHeight = landscape ? 64 : 80;
+  const wideHeight = landscape || tight ? 64 : 80;
   // Sideways the height is what's short: Play gets what the two wide rows and the gaps leave.
-  const tall = landscape ? height - 32 - 2 * wideHeight - 24 : PLAY_SIZE.portrait;
+  const tall = landscape ? height - 32 - 2 * wideHeight - 24 : tight ? 96 : PLAY_SIZE.portrait;
   const fit = Math.min(
     1,
     row / (PLAY_SIZE[shape] + 2 * SKIP_SIZE[shape] + 48),
@@ -359,7 +372,7 @@ export default function CarMode() {
 
   // Two rows of wide buttons under the round ones; sideways Exit shares the last one.
   const controls = (
-    <View style={{ gap: landscape ? 12 : 20 }}>
+    <View style={{ gap: landscape || tight ? 12 : 20 }}>
       <View className="flex-row items-center justify-center gap-6">
         <RoundButton
           icon="skipBack"
@@ -397,6 +410,7 @@ export default function CarMode() {
           palette={palette}
           height={wideHeight}
           beside={landscape}
+          tight={tight}
           disabled={!bookId || chapters.length === 0}
           onPress={() => {
             // As the player's button: the chapter's start, or the one before near its start.
@@ -413,6 +427,7 @@ export default function CarMode() {
           palette={palette}
           height={wideHeight}
           beside={landscape}
+          tight={tight}
           disabled={!bookId || (!next && !toListNext)}
           onPress={() => {
             if (bookId && next) void seekToBookPosition(bookId, next.startMs, 'chapter');
@@ -431,7 +446,7 @@ export default function CarMode() {
           caption={timer === null ? t('Sleep timer') : formatClock(timer)}
           palette={palette}
           height={wideHeight}
-          beside={landscape}
+          beside={landscape || tight}
           active={timer !== null}
           disabled={!bookId}
           onPress={cycleSleep}
@@ -445,13 +460,13 @@ export default function CarMode() {
   const nowPlaying = (
     <View
       className="flex-1 items-center justify-center"
-      style={{ gap: landscape ? 20 : 24 }}
+      style={{ gap: landscape ? 20 : tight ? 12 : 24 }}
       onLayout={(e) => {
         const area = e.nativeEvent.layout.height;
         setMiddle((m) => (m?.area === area ? m : { area, words: m?.words ?? 0 }));
       }}
     >
-      {artwork}
+      {showCover && artwork}
       <View
         style={
           landscape
@@ -493,7 +508,7 @@ export default function CarMode() {
           </View>
         </View>
       ) : (
-        <View className="flex-1 justify-between gap-6">
+        <View className={`flex-1 justify-between ${tight ? 'gap-4' : 'gap-6'}`}>
           <View className="flex-row justify-end">{exit}</View>
           <HeadphoneBanner large />
           {nowPlaying}
