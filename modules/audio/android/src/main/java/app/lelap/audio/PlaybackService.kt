@@ -844,7 +844,11 @@ class PlaybackService : MediaLibraryService() {
     // While casting the book (or the next in Up Next) goes to the same receiver; ExoPlayer only
     // keeps it for the hand-back, so it fetches nothing meanwhile.
     val r = remote
-    if (r == null) player.prepare()
+    if (r == null) {
+      // Paused, no ticker runs, and the lock screen would name the file's first chapter.
+      updateChapterTitle()
+      player.prepare()
+    }
     r?.setBook(items, timelineDurations(), index, position, playlist.speed.coerceIn(0.5f, 3f), autoplay, remoteOutroAt())
     // A chapter timer carries over to the new book's chapter.
     placeBoundary()
@@ -872,6 +876,7 @@ class PlaybackService : MediaLibraryService() {
     player.setMediaItems(items, index, position)
     val r = remote
     if (r == null) {
+      updateChapterTitle()
       player.prepare()
       if (play) player.play()
     } else {
