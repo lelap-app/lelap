@@ -69,6 +69,11 @@ object Models {
     else -> TileModel(TileState.INACTIVE, now.title.ifBlank { "Lelap" }, text.t("Paused"))
   }
 
+  /** The tile right after a tap, before the player confirms: a tap with nothing loaded plays too. */
+  fun tappedTile(now: NowPlayingSnapshot?, text: NativeCatalog = NativeCatalog.ENGLISH): TileModel =
+    if (now == null) TileModel(TileState.ACTIVE, "Lelap", text.t("Playing"))
+    else tile(now.copy(playing = !now.playing), text)
+
   /** Power-of-two downsampling so the cover's longer side is at most [maxPx]. */
   fun sampleSize(width: Int, height: Int, maxPx: Int): Int {
     var sample = 1

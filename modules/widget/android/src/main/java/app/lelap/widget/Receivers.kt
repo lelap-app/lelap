@@ -4,11 +4,9 @@ package app.lelap.widget
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.service.quicksettings.TileService
 
 /** The home screen widget, in a 4x1 and a 4x2 layout. */
 class PlayerWidgetProvider : AppWidgetProvider() {
@@ -26,7 +24,7 @@ class PlayerWidgetProvider : AppWidgetProvider() {
 /** PlaybackService saved a new [NowPlayingSnapshot], or the language changed: redraw the widgets and the tile. */
 class NowPlayingReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    TileService.requestListeningState(context, ComponentName(context, PlayTileService::class.java))
+    PlayTileService.refreshShown()
     val pending = goAsync()
     WidgetRenderer.updateAsync(context) { pending.finish() }
   }
