@@ -126,11 +126,11 @@ export function remoteAddresses(remote: RemoteSource, addonHosts: string[] = [])
     case 'addon':
       return addonHosts;
     case 'webdav':
+    case 'smb':
+    case 'sftp':
     case 'jellyfin':
     case 'audiobookshelf':
       return serverAddresses(remote);
-    default:
-      return [remote.url];
   }
 }
 
