@@ -21,6 +21,7 @@ import { useEffect } from 'react';
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 
 import { locateAddonBook } from './addonLocate';
+import { coverAtAddressInUse, coverElsewhere } from './addresses';
 import { showAlert } from './dialog';
 import { queryClient } from './addons';
 import { db } from './db';
@@ -113,6 +114,7 @@ export async function startDownload(
   // A server's other address (M146): a download held for Wi-Fi or a charger may start where
   // the address in use now is silent, and the worker then takes this one.
   const elsewhere = plan.files.map((f) => fileAccessElsewhere({ uri: f.url, rootId: f.rootId }));
+  const coverAway = plan.cover && coverElsewhere(plan.cover.url);
   // Android 17: a server at home needs local network access, asked for now; without it the
   // download would only fail. The worker checks again, in case access is taken away later.
   const localNetwork = access.some((a) => isLocalAddress(a.uri));
@@ -134,6 +136,11 @@ export async function startDownload(
         ...(f.integrity ? { integrity: f.integrity } : {}),
         ...(elsewhere[i] ? { also: elsewhere[i].uri } : {}),
       })),
+      cover: plan.cover && {
+        ...plan.cover,
+        url: coverAtAddressInUse(plan.cover.url),
+        ...(coverAway ? { also: coverAway } : {}),
+      },
       headers: sharedHeaders(access),
       ...(localNetwork ? { localNetwork: true } : {}),
     },

@@ -119,7 +119,7 @@ async function listRoot(root: Root): Promise<ListedFile[]> {
   if (root.remote.type === 'smb' || root.remote.type === 'sftp') {
     if (root.needsLogin)
       throw new Error(t('The password for {name} is needed again.', { name: root.name }));
-    return listNetServer(root.remote);
+    return listNetServer(root.id, root.remote);
   }
   if (root.remote.type === 'jellyfin') throw new Error('Jellyfin is scanned by scanJellyfin.');
   if (root.remote.type === 'audiobookshelf') {

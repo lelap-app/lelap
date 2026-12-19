@@ -95,6 +95,24 @@ function chunkStore(dir: FileSystemDirectoryHandle): ChunkStore {
   };
 }
 
+/**
+ * Lets the browser draw and take input before a save goes on (M126). Not through a timer, which a
+ * browser slows down, and not in a hidden tab, which may be closed any moment.
+ */
+function giveWay(): Promise<void> | undefined {
+  if (document.visibilityState === 'hidden') return undefined;
+  const { scheduler } = globalThis as { scheduler?: { yield?: () => Promise<void> } };
+  if (scheduler?.yield) return scheduler.yield();
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}
+
 let saving: Promise<unknown> = Promise.resolve();
 
 /** Saves the changed chunks, one save at a time: the timer and a hidden tab can both ask. */
@@ -145,7 +163,11 @@ function open(): Promise<void> {
     startupMark('sqljs-ready');
     const root = await opfsRoot();
     saved = root
-      ? new ChunkedFile(chunkStore(await root.getDirectoryHandle(FOLDER, { create: true })))
+      ? new ChunkedFile(
+          chunkStore(await root.getDirectoryHandle(FOLDER, { create: true })),
+          undefined,
+          giveWay,
+        )
       : null;
     // A missing chunk throws here: starting empty would save over the rest of the library.
     const chunks = saved ? await saved.load() : null;
