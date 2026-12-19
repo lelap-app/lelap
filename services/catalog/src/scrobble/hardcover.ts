@@ -11,6 +11,7 @@ import {
 import { type FetchLike, type ResponseCache, TTL } from '../upstream';
 import {
   type Book,
+  booksById,
   editionIds,
   type GraphQL,
   HARDCOVER_SITE,
@@ -94,7 +95,7 @@ const ME = `query Me { me { id username } }`;
 
 const WANT_TO_READ = `query WantToRead($user: Int!, $status: Int!) {
   user_books(where: { user_id: { _eq: $user }, status_id: { _eq: $status } }, order_by: { updated_at: desc }, limit: 100) {
-    book { id title description release_year image { url } contributions { author { name } } }
+    book { id }
   }
 }`;
 
@@ -523,12 +524,13 @@ export function hardcoverAddon(
         const shown = catalogFor(id, gql, cachedFor(config));
         if (shown) return shown;
         const user = await userOf(gql, config);
-        const data = await gql<{ user_books: { book: Book | null }[] }>(WANT_TO_READ, {
+        const data = await gql<{ user_books: { book: { id: number } | null }[] }>(WANT_TO_READ, {
           user,
           status: STATUS.wantToRead,
         });
+        const ids = data.user_books.flatMap((row) => (row.book ? [row.book.id] : []));
         return {
-          metas: data.user_books.flatMap((row) => (row.book ? [preview(row.book)] : [])),
+          metas: (await booksById(gql, ids)).map(preview),
           // Private to this listener: never in a shared cache for long.
           cacheMaxAge: 0,
         };
