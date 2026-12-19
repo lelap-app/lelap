@@ -9,6 +9,7 @@ import {
 } from '@lelap/core';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
 import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -103,6 +104,7 @@ function WideButton({
   disabled = false,
   active = false,
   height,
+  beside = false,
 }: {
   icon: IconName;
   label: string;
@@ -113,6 +115,8 @@ function WideButton({
   disabled?: boolean;
   /** A running sleep timer: the caption in the accent colour. */
   active?: boolean;
+  /** The icon beside the caption, for a short screen, instead of above it. */
+  beside?: boolean;
 }) {
   const color = disabled ? palette.disabled : palette.text;
   return (
@@ -127,12 +131,12 @@ function WideButton({
         flex: 1,
         minHeight: height,
         borderRadius: 24,
-        flexDirection: 'column',
+        flexDirection: beside ? 'row' : 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 4,
+        gap: beside ? 8 : 4,
         paddingHorizontal: 12,
-        paddingVertical: 10,
+        paddingVertical: beside ? 2 : 10,
         backgroundColor: palette.surface,
         borderWidth: 1,
         borderColor: palette.border,
@@ -144,6 +148,7 @@ function WideButton({
         style={{
           color: active && !disabled ? palette.accentText : color,
           textAlign: 'center',
+          flexShrink: 1,
         }}
         // The web's text stops growing where “Previous” still fits half of a 360-pixel window.
         className="max-text-[1.2] text-heading font-bold"
@@ -340,13 +345,19 @@ export default function CarMode() {
   // A narrow screen (320 points, or large display size) shrinks the three round buttons to fit
   // side by side; at 320 the skips stay at 70, well above 48.
   const row = landscape ? controlsWidth : dims.width - 2 * side;
-  const fit = Math.min(1, row / (PLAY_SIZE[shape] + 2 * SKIP_SIZE[shape] + 48));
+  const wideHeight = landscape ? 64 : 80;
+  // Sideways the height is what's short: Play gets what the two wide rows and the gaps leave.
+  const tall = landscape ? height - 32 - 2 * wideHeight - 24 : PLAY_SIZE.portrait;
+  const fit = Math.min(
+    1,
+    row / (PLAY_SIZE[shape] + 2 * SKIP_SIZE[shape] + 48),
+    tall / PLAY_SIZE[shape],
+  );
   const playSize = Math.max(64, Math.round(PLAY_SIZE[shape] * fit));
   // Never under 48, even in a small split-screen window.
   const skipSize = Math.max(48, Math.round(SKIP_SIZE[shape] * fit));
 
-  // Two rows of wide buttons under the round ones; sideways they stay short enough to fit.
-  const wideHeight = landscape ? 64 : 80;
+  // Two rows of wide buttons under the round ones; sideways Exit shares the last one.
   const controls = (
     <View style={{ gap: landscape ? 12 : 20 }}>
       <View className="flex-row items-center justify-center gap-6">
@@ -385,6 +396,7 @@ export default function CarMode() {
           caption={t('Previous chapter')}
           palette={palette}
           height={wideHeight}
+          beside={landscape}
           disabled={!bookId || chapters.length === 0}
           onPress={() => {
             // As the player's button: the chapter's start, or the one before near its start.
@@ -400,6 +412,7 @@ export default function CarMode() {
           caption={toListNext ? t('Next in list') : t('Next chapter')}
           palette={palette}
           height={wideHeight}
+          beside={landscape}
           disabled={!bookId || (!next && !toListNext)}
           onPress={() => {
             if (bookId && next) void seekToBookPosition(bookId, next.startMs, 'chapter');
@@ -418,10 +431,12 @@ export default function CarMode() {
           caption={timer === null ? t('Sleep timer') : formatClock(timer)}
           palette={palette}
           height={wideHeight}
+          beside={landscape}
           active={timer !== null}
           disabled={!bookId}
           onPress={cycleSleep}
         />
+        {landscape && exit}
       </View>
     </View>
   );
@@ -464,6 +479,8 @@ export default function CarMode() {
         overflow: 'hidden',
       }}
     >
+      {/* Car mode may be light while the app is dark, or the other way round. */}
+      <StatusBar style={carLook.dark ? 'light' : 'dark'} />
       {backdrop}
       {landscape ? (
         <View className="flex-1 flex-row" style={{ gap: 40 }}>
@@ -471,9 +488,8 @@ export default function CarMode() {
             <HeadphoneBanner large />
             {nowPlaying}
           </View>
-          <View style={{ width: controlsWidth }} className="gap-4">
-            <View className="flex-row justify-end">{exit}</View>
-            <View className="flex-1 justify-center">{controls}</View>
+          <View style={{ width: controlsWidth }} className="justify-center">
+            {controls}
           </View>
         </View>
       ) : (
