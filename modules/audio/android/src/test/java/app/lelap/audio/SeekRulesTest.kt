@@ -102,4 +102,15 @@ class SeekRulesTest {
     assertEquals(1 to 40_000L, SeekRules.pastPart(listOf(60_000L, 0L), 1, 90_000L, 40_000L))
     assertEquals(1 to 30_000L, SeekRules.pastPart(listOf(0L, 30_000L), 0, 90_000L, 40_000L))
   }
+
+  @Test
+  fun aSeekPastAPartOpenedAheadGoesOnIntoTheNext() {
+    val lengths = listOf(60_000L, 60_000L, 0L, 0L)
+    assertEquals(2 to 30_000L, SeekRules.reach(lengths, 1, 90_000L))
+    // Inside the part, or in one nobody knows yet, the seek stays as it is.
+    assertEquals(1 to 20_000L, SeekRules.reach(lengths, 1, 20_000L))
+    assertEquals(2 to 90_000L, SeekRules.reach(lengths, 2, 90_000L))
+    // The end of the book stays the end.
+    assertEquals(1 to 60_000L, SeekRules.reach(listOf(60_000L, 60_000L), 1, 60_000L))
+  }
 }
