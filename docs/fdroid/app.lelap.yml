@@ -12,7 +12,8 @@
 # code and F-Droid adds the two entries itself (UpdateCheckData, VercodeOperation below). The
 # release workflow refuses a stable tag without it (`scripts/release.mts committed`).
 Categories:
-  - Multimedia
+  - Audiobook
+  - Podcast
 License: AGPL-3.0-only
 AuthorName: Lelap
 WebSite: https://lelap.app
