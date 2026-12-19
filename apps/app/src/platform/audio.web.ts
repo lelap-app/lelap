@@ -1021,8 +1021,33 @@ export async function updateBook(next: BookLoad): Promise<void> {
   ) {
     book = { ...book, chapters: next.chapters };
   }
+  if (await moveFiles(next)) return;
   await applyEffects();
   emit();
+}
+
+/**
+ * The same files at other addresses, such as a server's address outside the home (M146): parts
+ * not opened yet load from there, and the one playing moves at its live place, as on Android.
+ * True when it was loaded again, which applies the effects too.
+ */
+async function moveFiles(next: BookLoad): Promise<boolean> {
+  if (!book || live() || next.files.length !== book.files.length) return false;
+  if (!next.files.every((f, i) => f.location === book?.files[i]?.location)) return false;
+  const before = book.files[index]?.uri;
+  const files = next.files;
+  const moved = files.some((f, i) => f.uri !== book?.files[i]?.uri);
+  if (!moved) return false;
+  const there = { ...book, files };
+  delete there.headers;
+  book = next.headers ? { ...there, headers: next.headers } : there;
+  // A receiver has the file already; a new load would restart it there (M125). A part saved in
+  // this browser is read from its copy, so the element loses nothing by staying.
+  if (files[index]?.uri === before || loadedIndex !== index || remoting()) return false;
+  // After an error the element reports nothing; the last place heard is the one to go back to.
+  const failed = element?.error != null || error !== null;
+  await setPart(index, failed ? lastPositionMs : positionMs(), failed ? lastPlaying : playing());
+  return true;
 }
 
 async function applyEffects(): Promise<void> {

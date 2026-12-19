@@ -102,6 +102,8 @@ export type RemoteSource =
   | {
       type: 'smb';
       url: string;
+      /** The same server's other address, such as over a VPN (M146). */
+      alsoUrl?: string;
       username: string;
       password: string;
       /** The last scan was refused: the login, so Settings asks for it again. */
@@ -111,6 +113,8 @@ export type RemoteSource =
       /** A folder over SSH (M62): `sftp://host:port/folder`. Android only. */
       type: 'sftp';
       url: string;
+      /** The same server's other address, such as over a VPN (M146). */
+      alsoUrl?: string;
       username: string;
       /** The server's key as `SHA256:…`, trusted when the server was added; a different one is refused. */
       hostKey: string;

@@ -9,7 +9,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 
 /** The server refused for good; retrying will not help. */
-class PermanentFailure(message: String) : Exception(message)
+class PermanentFailure(
+  message: String,
+  /** Another machine answered at this address, so the server may still be at its other one (M146). */
+  val otherMachine: Boolean = false,
+) : Exception(message)
 
 private const val MAX_REDIRECTS = 8
 private const val CONNECT_TIMEOUT_MS = 30_000

@@ -1,22 +1,29 @@
 // Home and away addresses of a server (M146).
 import type { RemoteSource } from '../schema';
 import { basicAuth, type Fetch, fetchText, RemoteError } from './http';
+import { netRootUri, type NetfsSource } from './netfs';
 
 /**
- * Home and away addresses (M146): a WebDAV, Jellyfin or Audiobookshelf server may also be
+ * Home and away addresses (M146): a WebDAV, SMB, SFTP, Jellyfin or Audiobookshelf server may also be
  * reachable at a second address, such as a LAN address at home and a public one outside. Books
  * are always named and stored by the server's own address; a request or stream is moved to the
  * address in use only as it starts, so one that is under way keeps its address.
  */
 export type AddressedRemote = Extract<
   RemoteSource,
-  { type: 'webdav' | 'jellyfin' | 'audiobookshelf' }
+  { type: 'webdav' | 'smb' | 'sftp' | 'jellyfin' | 'audiobookshelf' }
 >;
+/** The ones JavaScript asks over HTTP; SMB and SFTP go through the app's `netfs` module. */
+export type HttpRemote = Exclude<AddressedRemote, NetfsSource>;
 
 export const takesSecondAddress = (
   remote: RemoteSource | null | undefined,
 ): remote is AddressedRemote =>
-  remote?.type === 'webdav' || remote?.type === 'jellyfin' || remote?.type === 'audiobookshelf';
+  remote?.type === 'webdav' ||
+  remote?.type === 'smb' ||
+  remote?.type === 'sftp' ||
+  remote?.type === 'jellyfin' ||
+  remote?.type === 'audiobookshelf';
 
 /** The server's addresses: its own first, then the one it is also reachable at, if any. */
 export function serverAddresses(remote: RemoteSource | null | undefined): string[] {
@@ -64,12 +71,27 @@ export function atAddress(
 ): string {
   const own = takesSecondAddress(remote) ? remote.url : null;
   if (!own || base(own) === base(to)) return uri;
+  // Their files are named by the folder as `netRootUri` writes it, not as typed.
+  if (remote?.type === 'smb' || remote?.type === 'sftp') {
+    const from = netRootUri(remote);
+    return uri.startsWith(from) ? netRootUri({ ...remote, url: to }) + uri.slice(from.length) : uri;
+  }
   return rebaseUri(uri, own, to) ?? uri;
 }
 
+const codeOf = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'code' in error ? error.code : null;
+
 /** A connection error: no answer at all, or none in time. Any HTTP status is an answer. */
 export const isConnectionError = (error: unknown) =>
-  error instanceof RemoteError && (error.status === 0 || error.status === 408);
+  error instanceof RemoteError
+    ? error.status === 0 || error.status === 408
+    : codeOf(error) === 'ERR_NETFS_UNREACHABLE' || codeOf(error) === 'ERR_NETFS_TIMEOUT';
+
+// An SFTP server with another key is another machine at that address, such as on someone else's
+// network, so the server may still be at its other one.
+const notThere = (error: unknown) =>
+  isConnectionError(error) || codeOf(error) === 'ERR_NETFS_HOST_KEY_CHANGED';
 
 /**
  * Which address answered last, per server, until the network changes. Kept in memory only, so
@@ -140,12 +162,12 @@ export async function tryAddresses<T>(
     return await attempt(first);
   } catch (error) {
     const other = addresses.find((a) => a !== first);
-    if (other === undefined || !isConnectionError(error)) throw error;
+    if (other === undefined || !notThere(error)) throw error;
     try {
       return await attempt(other);
     } catch (second) {
       // Both silent: the first address's error, the one the user typed first.
-      throw isConnectionError(second) ? error : second;
+      throw notThere(second) ? error : second;
     }
   }
 }
@@ -185,7 +207,7 @@ export function probeAddresses(
 }
 
 // Short: a probe that waits as long as a scan would leave the player on the silent address.
-const PROBE_TIMEOUT_MS = 4_000;
+export const PROBE_TIMEOUT_MS = 4_000;
 
 /**
  * Whether the server answers at `address` as itself: Jellyfin's public system info,
@@ -194,7 +216,7 @@ const PROBE_TIMEOUT_MS = 4_000;
  */
 export async function answersAt(
   fetcher: Fetch,
-  remote: AddressedRemote,
+  remote: HttpRemote,
   address: string,
   timeoutMs = PROBE_TIMEOUT_MS,
 ): Promise<boolean> {
