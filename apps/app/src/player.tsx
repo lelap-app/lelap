@@ -922,6 +922,7 @@ export async function seekToBookPosition(
 export async function playAt(bookId: string, bookPositionMs: number): Promise<void> {
   await playBook(bookId, false);
   await seekToBookPosition(bookId, bookPositionMs);
+  await audio.keepPlace();
   await logged('play', audio.play, undefined, bookId);
 }
 

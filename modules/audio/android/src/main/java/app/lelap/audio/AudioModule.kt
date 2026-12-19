@@ -99,6 +99,10 @@ class AudioModule : Module() {
       }
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("keepPlace") { promise: Promise ->
+      sendCommand(promise, Commands.KEEP_PLACE)
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("pause") { promise: Promise ->
       withController(promise) { it.pause() }
     }.runOnQueue(Queues.MAIN)

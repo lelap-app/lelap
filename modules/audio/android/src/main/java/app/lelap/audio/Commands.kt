@@ -22,6 +22,8 @@ object Commands {
   const val STOP_CAST = "app.lelap.audio.STOP_CAST"
   /** M51: count what was heard up to now, so the app can merge it for the right profile. */
   const val SETTLE_ACCOUNTING = "app.lelap.audio.SETTLE_ACCOUNTING"
+  /** The listener picked the place the player stands at: the next Play doesn't rewind from it. */
+  const val KEEP_PLACE = "app.lelap.audio.KEEP_PLACE"
   /**
    * M74: the widget's Back and Forward. With nothing loaded (the app was closed), the last book is
    * loaded paused at its place first. Named by its value in `modules/widget`'s PlayerRemote.
