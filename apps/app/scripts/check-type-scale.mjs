@@ -13,6 +13,8 @@ const DRAWINGS = new Set([
   'src/components/Stats.tsx',
   'src/components/Icon.tsx',
   'src/dev/SpikeScreen.tsx',
+  // React Navigation's own tab label sizes, which only the web has to scale (M83).
+  'app/(tabs)/_layout.tsx',
 ]);
 
 const files = (dir) =>

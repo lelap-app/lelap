@@ -214,7 +214,7 @@ export function TimeStepper({
         accessibilityLabel={t('{time}, 30 minutes earlier', { time: label })}
         className="h-12 w-12 items-center justify-center rounded-full border border-line active:bg-raised"
       >
-        <Text maxFontSizeMultiplier={1.5} className="text-section text-paper">
+        <Text maxFontSizeMultiplier={1.5} className="max-text-[1.5] text-section text-paper">
           −
         </Text>
       </Pressable>
@@ -230,7 +230,7 @@ export function TimeStepper({
         accessibilityLabel={t('{time}, 30 minutes later', { time: label })}
         className="h-12 w-12 items-center justify-center rounded-full border border-line active:bg-raised"
       >
-        <Text maxFontSizeMultiplier={1.5} className="text-section text-paper">
+        <Text maxFontSizeMultiplier={1.5} className="max-text-[1.5] text-section text-paper">
           +
         </Text>
       </Pressable>

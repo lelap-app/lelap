@@ -340,6 +340,15 @@ const checkSource = (file, source, problems) => {
       )
         problems.push(`${at}: TextInput smaller than 48 points; add min-h-12`);
 
+      // react-native-web ignores maxFontSizeMultiplier; the class is its twin there (M83).
+      const most = a.get('maxFontSizeMultiplier');
+      if (most) {
+        const caps = (text) => (text.match(/\d+(?:\.\d+)?/g) ?? []).join();
+        const twins = [...cls.matchAll(/max-text-\[[\d.]+\]/g)].map((m) => m[0]).join();
+        if (caps(most.initializer?.getText() ?? '') !== caps(twins))
+          problems.push(`${at}: maxFontSizeMultiplier without the same max-text-[…] for the web`);
+      }
+
       const role = a.get('accessibilityRole') ?? a.get('role');
       const roleText = role?.initializer?.getText() ?? '';
       if (STATEFUL_ROLE.test(roleText) && !STATE.some((s) => a.has(s)))

@@ -19,7 +19,9 @@ which fails when one of those is missing, when text sits in a fixed height it ou
 scale 2, when opacity dims text, and when a colour pair (the theme, car mode's day and night, any
 colour outside the theme) is below WCAG AA. Text-only buttons use `TextButton`, small chips
 `Pill`, switches `Toggle`, and settings rows `RowLabel`, so a switch or a short “Open” is named
-by its row. Motion goes through `useReducedMotion`. TalkBack checks per screen:
+by its row. Text on the web follows the browser's default size, as it follows the font scale on
+Android: `scripts/check-web-text.mjs` guards it, and text with `maxFontSizeMultiplier` also needs
+the class `max-text-[…]`. Motion goes through `useReducedMotion`. TalkBack checks per screen:
 [M42](../../docs/milestones/m42.md#open-checks) and [M83](../../docs/milestones/m83.md#open-checks).
 
 ## Wide screens
