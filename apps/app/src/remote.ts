@@ -67,10 +67,6 @@ export function fileAccess(
   const uri = file.rootId ? atAddressInUse(file.rootId, remote, file.uri) : file.uri;
   const addressed = serverAccess(remote, uri);
   if (addressed) return addressed;
-  // SMB and SFTP: the login travels as a header to native code; these addresses are never HTTP.
-  if (remote?.type === 'smb' || remote?.type === 'sftp') {
-    return { uri: file.uri, headers: netfsHeaders(remote) };
-  }
   if (remote?.type === 's3') {
     const object = parseS3Uri(file.uri);
     if (object) return { uri: presignGet(remote, object.key, now), headers: {} };
@@ -81,6 +77,9 @@ export function fileAccess(
 /** A file of a server that takes two addresses (M146), at `uri`: with its login. */
 function serverAccess(remote: RemoteSource | null, uri: string): FileAccess | null {
   if (remote?.type === 'webdav') return { uri, headers: webdavHeaders(remote) };
+  // SMB and SFTP: the login travels as a header to native code; these addresses are never HTTP.
+  if (remote?.type === 'smb' || remote?.type === 'sftp')
+    return { uri, headers: netfsHeaders(remote) };
   if (remote?.type === 'jellyfin') return jellyfinStream(remote, uri, Platform.OS !== 'web');
   if (remote?.type === 'audiobookshelf') {
     return audiobookshelfStream(remote.token, uri, Platform.OS !== 'web');

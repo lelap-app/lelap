@@ -123,7 +123,8 @@ examples have them, Caddy needs a plugin for them.
 `updates` is only for Android builds of your own, so it starts only with
 `--profile updates`. It serves the signed bundles that `scripts/ota.mts` writes into its `/data`
 volume (`ota/channels/…` and `ota/<runtime>/…`), at `updates.<LELAP_DOMAIN>`. Pass
-`https://updates.<LELAP_DOMAIN>` as the script's base URL so the bundles come from the same place.
+`https://updates.<LELAP_DOMAIN>` as the script's base URL so the images come from the same place; the bundle always does.
+The service sends whole bundles unless the folder also holds patches (`scripts/ota-patches.mts`).
 Builds need your own code-signing certificate; see [M18 setup](../docs/milestones/m18.md#setup).
 
 `sync` keeps every group until you say otherwise. Set `SYNC_IDLE_EXPIRY_DAYS` (for example `730`

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  agedFetcher,
   AnswerCache,
   answerMaxAge,
   cachingFetcher,
@@ -147,5 +148,55 @@ describe('AnswerCache', () => {
     expect(cache.size).toBe(1);
     cache.forget();
     expect(cache.size).toBe(0);
+  });
+});
+
+describe('agedFetcher', () => {
+  const ask = async (fetcher: Fetcher, url = CATALOG) => (await fetcher(url, init())).json();
+
+  it('says how long the answer is fresh, counting the time it was already kept', async () => {
+    let clock = 1_000;
+    const { fetcher } = counting({ metas: [], cacheMaxAge: 60 });
+    const cached = cachingFetcher(fetcher, new AnswerCache(), () => clock);
+    const first = agedFetcher(cached);
+    await ask(first.fetcher);
+    expect(first.freshMs()).toBe(60_000);
+    clock += 45_000;
+    const second = agedFetcher(cached);
+    await ask(second.fetcher);
+    expect(second.freshMs()).toBe(15_000);
+  });
+
+  it('takes the shortest of several answers, and nothing when none says', async () => {
+    const answers: Record<string, unknown> = {
+      [CATALOG]: { cacheMaxAge: 120 },
+      [`${BASE}meta/audiobook/1.json`]: { cacheMaxAge: 30 },
+      [`${BASE}meta/audiobook/2.json`]: {},
+    };
+    const cached = cachingFetcher(
+      async (url) => ({ ok: true, status: 200, json: async () => answers[url] }),
+      new AnswerCache(),
+      () => 0,
+    );
+    const aged = agedFetcher(cached);
+    await ask(aged.fetcher, `${BASE}meta/audiobook/2.json`);
+    expect(aged.freshMs()).toBeNull();
+    await ask(aged.fetcher, CATALOG);
+    await ask(aged.fetcher, `${BASE}meta/audiobook/1.json`);
+    expect(aged.freshMs()).toBe(30_000);
+  });
+
+  it('hears a cacheMaxAge of 0, but not a host’s own max-age=0 or no-store', async () => {
+    const of = async (body: unknown, header: string | null) => {
+      const aged = agedFetcher(
+        cachingFetcher(counting(body, { header }).fetcher, new AnswerCache()),
+      );
+      await ask(aged.fetcher);
+      return aged.freshMs();
+    };
+    expect(await of({ cacheMaxAge: 0 }, null)).toBe(0);
+    expect(await of({}, 'public, max-age=0, must-revalidate')).toBeNull();
+    expect(await of({}, 'no-store')).toBeNull();
+    expect(await of({}, 'max-age=90')).toBe(90_000);
   });
 });

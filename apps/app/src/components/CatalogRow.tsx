@@ -7,7 +7,7 @@ import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native
 
 import { t } from '../i18n';
 import { Icon } from './Icon';
-import { fetcher, useAddonBlock } from '../addons';
+import { addonQuery, useAddonBlock } from '../addons';
 import { UpgradeNotice } from './UpgradeNotice';
 import { useAskWhenVisible, useAvailability } from '../availability';
 import { MetaTile } from './MetaCard';
@@ -19,17 +19,11 @@ const TILE = 120;
 /** How many tiles a row draws from the start, scrolled or not; suggestions rely on it. */
 export const HOME_FIRST_DRAWN = 10;
 
-export const catalogQuery = (ref: CatalogRef, extra: Record<string, string> = {}) => ({
-  queryKey: [
-    'catalog',
-    APP_PROTOCOL_VERSION,
-    ref.addon.url,
-    ref.catalog.type,
-    ref.catalog.id,
-    extra,
-  ],
-  queryFn: () => fetchCatalog(fetcher, ref, extra),
-});
+export const catalogQuery = (ref: CatalogRef, extra: Record<string, string> = {}) =>
+  addonQuery(
+    ['catalog', APP_PROTOCOL_VERSION, ref.addon.url, ref.catalog.type, ref.catalog.id, extra],
+    (asking) => fetchCatalog(asking, ref, extra),
+  );
 
 /** One Home row: a catalog's first page as a horizontal list of covers. */
 export function CatalogRow({

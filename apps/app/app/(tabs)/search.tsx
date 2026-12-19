@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../../src/i18n';
 import { EmptyState } from '../../src/components/EmptyState';
 import { TextField } from '../../src/components/TextField';
-import { addonErrorText, fetcher, SHOWN_TYPES, useAddons } from '../../src/addons';
+import { addonErrorText, addonQuery, SHOWN_TYPES, useAddons } from '../../src/addons';
 import { useAskWhenVisible, useAvailability } from '../../src/availability';
 import { MetaListRow } from '../../src/components/MetaCard';
 import { openItem } from '../../src/navigation';
@@ -46,23 +46,18 @@ export default function SearchScreen() {
   }, [addons]);
   const results = useQueries({
     queries: refs.map((ref) => ({
-      queryKey: [
-        'search',
-        APP_PROTOCOL_VERSION,
-        query,
-        ref.addon.url,
-        ref.catalog.type,
-        ref.catalog.id,
-      ],
+      ...addonQuery(
+        ['search', APP_PROTOCOL_VERSION, query, ref.addon.url, ref.catalog.type, ref.catalog.id],
+        (asking) =>
+          fetchCatalog(asking, ref, { search: query }).then(
+            (metas) => ({ metas, error: null as string | null }),
+            (error: unknown) => ({
+              metas: [],
+              error: addonErrorText(error) ?? t('Search failed'),
+            }),
+          ),
+      ),
       enabled: query.length >= 2,
-      queryFn: () =>
-        fetchCatalog(fetcher, ref, { search: query }).then(
-          (metas) => ({ metas, error: null as string | null }),
-          (error: unknown) => ({
-            metas: [],
-            error: addonErrorText(error) ?? t('Search failed'),
-          }),
-        ),
     })),
   });
 

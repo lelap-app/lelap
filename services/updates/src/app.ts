@@ -1,6 +1,7 @@
 // The updates service's routes: Expo Updates manifests from the downloads bucket.
 import { Hono } from 'hono';
 
+import { patchKey } from './history';
 import { CONTENT_TYPES } from './manifest';
 import { CHANNELS, manifestId, parsePublished, publishedKey, SAFE_NAME } from './published';
 
@@ -24,6 +25,24 @@ function part(name: string, body: string, headers: Record<string, string> = {}):
     ...Object.entries(headers).map(([key, value]) => `${key}: ${value}`),
   ];
   return `${lines.join('\r\n')}\r\n\r\n${body}\r\n`;
+}
+
+/**
+ * The patch a phone may take instead of the bundle at `ota/<runtime>/<id>/…` (M70): only when it
+ * asks for bsdiff and names the update it runs. Null means the whole bundle.
+ */
+function wantedPatch(
+  segments: string[],
+  header: (name: string) => string | undefined,
+): { key: string; baseId: string } | null {
+  const [, runtimeVersion = '', id = ''] = segments;
+  const formats = (header('a-im') ?? '').split(',').map((f) => f.split(';')[0]?.trim());
+  if (!formats.some((f) => f?.toLowerCase() === 'bsdiff')) return null;
+  const requested = header('expo-requested-update-id');
+  if (requested && requested.toLowerCase() !== id.toLowerCase()) return null;
+  const baseId = (header('expo-current-update-id') ?? '').toLowerCase();
+  const key = patchKey(runtimeVersion, id, baseId);
+  return key ? { key, baseId } : null;
 }
 
 export function createApp(storage: Storage): Hono {
@@ -79,8 +98,23 @@ export function createApp(storage: Storage): Hono {
     if (segments.some((s) => s === '' || s === '.' || s === '..' || !SAFE_NAME.test(s))) {
       return c.json({ error: 'Not found.' }, 404);
     }
-    const type = CONTENT_TYPES[key.split('.').pop()?.toLowerCase() ?? ''];
+    const extension = key.split('.').pop()?.toLowerCase() ?? '';
+    const type = CONTENT_TYPES[extension];
     if (!type || segments[1] === 'channels') return c.json({ error: 'Not found.' }, 404);
+    const isBundle = extension === 'bundle';
+    const wanted = isBundle ? wantedPatch(segments, (name) => c.req.header(name)) : null;
+    const patch = wanted && (await storage.file(wanted.key));
+    if (patch) {
+      // RFC 3229, as expo-updates reads it. The app checks the patched bundle against the hash in
+      // the signed manifest and asks again for the whole bundle when it doesn't match.
+      return c.body(patch, 226, {
+        im: 'bsdiff',
+        'expo-base-update-id': wanted.baseId,
+        'content-type': 'application/octet-stream',
+        'cache-control': 'private, no-store',
+        'x-content-type-options': 'nosniff',
+      });
+    }
     const file = await storage.file(key);
     if (!file) return c.json({ error: 'Not found.' }, 404);
     return c.body(file, 200, {
@@ -88,6 +122,7 @@ export function createApp(storage: Storage): Hono {
       // A published update never changes: each one has its own folder.
       'cache-control': 'public, max-age=31536000, immutable',
       'x-content-type-options': 'nosniff',
+      ...(isBundle ? { vary: 'A-IM, Expo-Current-Update-ID' } : {}),
     });
   });
 

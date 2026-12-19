@@ -84,11 +84,11 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
               report(job, finished + bytes, total)
             }
           }
-          if (Netfs.handles(file.url)) {
-            NetDownload.fetch(file.url, folder, file.name, file.size, job.headers, { Messages.describe(applicationContext, it) }, progress)
-          } else {
-            // Home or away (M146): the address that answers now, as the run starts (M159).
-            val used = ServerAddresses.firstAnswering(ServerAddresses.order(file, onAlso)) { url ->
+          // Home or away (M146): the address that answers now, as the run starts (M159).
+          val used = ServerAddresses.firstAnswering(ServerAddresses.order(file, onAlso)) { url ->
+            if (Netfs.handles(url)) {
+              NetDownload.fetch(url, folder, file.name, file.size, job.headers, { Messages.describe(applicationContext, it) }, progress)
+            } else {
               Http.fetch(
                 url, folder, file.name, file.size, job.headers, NativeText.get(applicationContext), file.integrity,
                 onPreparing = {
@@ -98,19 +98,21 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 onBytes = progress,
               )
             }
-            onAlso = file.also != null && used == file.also
           }
+          onAlso = file.also != null && used == file.also
           finished += folder.length(file.name) ?: 0L
         }
         job.cover?.let { cover ->
           // The cover is a nicety; the book plays without it.
           if (folder.length(cover.name) == null) {
             runCatching {
-              if (Netfs.handles(cover.url)) {
-                NetDownload.fetch(cover.url, folder, cover.name, cover.size, job.headers, { it.message.orEmpty() }) {}
-              } else {
-                // An SMB or SFTP login never goes to a web host.
-                Http.fetch(cover.url, folder, cover.name, cover.size, job.headers.filterKeys { !it.equals(NetLogin.HEADER, ignoreCase = true) }) {}
+              ServerAddresses.firstAnswering(ServerAddresses.order(cover, onAlso)) { url ->
+                if (Netfs.handles(url)) {
+                  NetDownload.fetch(url, folder, cover.name, cover.size, job.headers, { it.message.orEmpty() }) {}
+                } else {
+                  // An SMB or SFTP login never goes to a web host.
+                  Http.fetch(url, folder, cover.name, cover.size, job.headers.filterKeys { !it.equals(NetLogin.HEADER, ignoreCase = true) }) {}
+                }
               }
             }
           }

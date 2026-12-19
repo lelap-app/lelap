@@ -1,7 +1,7 @@
 // Which of a server's two addresses a download uses.
 package app.lelap.download
 
-import java.io.IOException
+import app.lelap.netfs.NetFailure
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -22,25 +22,34 @@ object ServerAddresses {
     return if (preferAlso) all.reversed() else all
   }
 
-  /** No answer at all: the address is not there on this network. Any HTTP status is an answer. */
-  fun silent(e: IOException): Boolean =
-    e is UnknownHostException || e is ConnectException || e is NoRouteToHostException || e is SocketTimeoutException
+  /**
+   * No answer at all: the address is not there on this network. Any HTTP status is an answer. An
+   * SFTP server with another key is another machine, so the server is not there either.
+   */
+  fun silent(e: Exception): Boolean = when (e) {
+    is UnknownHostException, is ConnectException, is NoRouteToHostException, is SocketTimeoutException -> true
+    is NetFailure -> e.kind == NetFailure.Kind.UNREACHABLE || e.kind == NetFailure.Kind.TIMEOUT
+    is PermanentFailure -> e.otherMachine
+    else -> false
+  }
 
   /**
    * Runs [fetch] at each address in turn while the one before is silent, and returns the address
-   * that answered. When every one is silent, the first one's error; any other error at once.
+   * that answered. When every one is silent, the first one's error; any other error at once. One
+   * that only didn't answer comes before another machine's key, which would end the download for
+   * good: away from home the server may just be out of reach for now.
    */
   suspend fun firstAnswering(addresses: List<String>, fetch: suspend (String) -> Unit): String {
-    var first: IOException? = null
+    var first: Exception? = null
     for (address in addresses) {
       try {
         fetch(address)
         return address
-      } catch (e: IOException) {
+      } catch (e: Exception) {
         if (!silent(e)) throw e
-        if (first == null) first = e
+        if (first == null || (first is PermanentFailure && e !is PermanentFailure)) first = e
       }
     }
-    throw first ?: IOException("No address to download from")
+    throw first ?: java.io.IOException("No address to download from")
   }
 }

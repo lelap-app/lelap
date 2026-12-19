@@ -53,7 +53,9 @@ object NetDownload {
         }
       }
     } catch (e: NetFailure) {
-      if (e.kind.permanent) throw PermanentFailure(describe(e))
+      if (e.kind.permanent) {
+        throw PermanentFailure(describe(e), otherMachine = e.kind == NetFailure.Kind.HOST_KEY_CHANGED)
+      }
       throw e
     }
     folder.rename(part, name)
