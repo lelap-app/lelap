@@ -67,10 +67,13 @@ class ModelsTest {
     assertEquals("Nothing playing, Open Lelap to pick a book. Opens the player.", model.openLabel)
   }
 
-  @Test fun tallFromTwoRows() {
+  @Test fun tallWhereTheCoverAndControlsFit() {
     assertFalse(Models.isTall(40))
-    assertFalse(Models.isTall(99))
-    assertTrue(Models.isTall(110))
+    // One row on a Pixel, upright.
+    assertFalse(Models.isTall(96))
+    assertFalse(Models.isTall(151))
+    assertTrue(Models.isTall(152))
+    assertTrue(Models.isTall(200))
   }
 
   @Test fun tileFollowsPlayback() {
