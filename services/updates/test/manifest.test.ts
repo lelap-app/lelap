@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildManifest, fileName, updateIdFrom } from '../src/manifest';
+import { buildManifest, fileName, updateIdFrom, updatesServiceFrom } from '../src/manifest';
 
 const bundle = { sha256: 'aGFzaA', md5: '0123456789abcdef0123456789abcdef', ext: 'bundle' };
 const icon = { sha256: 'aWNvbg', md5: 'fedcba9876543210fedcba9876543210', ext: 'PNG' };
@@ -27,6 +27,34 @@ describe('manifest', () => {
     expect(manifest.assets[0].contentType).toBe('image/png');
     expect(fileName(icon)).toBe(`${icon.md5}.png`);
     expect(manifest.extra.expoClient.name).toBe('Lelap');
+  });
+
+  it('points the bundle, and only the bundle, at the updates service', () => {
+    const manifest = JSON.parse(
+      buildManifest({
+        id: updateIdFrom('ab'.repeat(32)),
+        createdAt: '2026-11-17T10:00:00.000Z',
+        runtimeVersion: 'rt1',
+        launchAsset: bundle,
+        assets: [icon],
+        baseUrl: 'https://dl.example.org/ota/rt1/u',
+        bundleBaseUrl: 'https://updates.example.org/ota/rt1/u/',
+        expoClient: {},
+      }),
+    );
+    expect(manifest.launchAsset.url).toBe(
+      `https://updates.example.org/ota/rt1/u/${bundle.md5}.bundle`,
+    );
+    expect(manifest.assets[0].url).toBe(`https://dl.example.org/ota/rt1/u/${icon.md5}.png`);
+  });
+
+  it('reads the updates service from the app’s config', () => {
+    const at = (url: unknown) => updatesServiceFrom({ updates: { url } });
+    expect(at('https://updates.example.org/manifest')).toBe('https://updates.example.org');
+    expect(at('https://example.org/updates/manifest')).toBe('https://example.org/updates');
+    expect(at('https://example.org/other')).toBeNull();
+    expect(at(undefined)).toBeNull();
+    expect(updatesServiceFrom({})).toBeNull();
   });
 
   it('derives a stable version 4 style UUID from the content', () => {

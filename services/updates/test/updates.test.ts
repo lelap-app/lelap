@@ -126,6 +126,68 @@ describe('bundle files', () => {
   });
 });
 
+describe('patches', () => {
+  const NEXT = '0d4c7a52-7d1c-4a3e-9a51-0b3c2f6a9e10';
+  const BASE = 'cadaaee1-0605-4424-8148-21d610b73a19';
+  const bundle = `ota/${RUNTIME}/${NEXT}/abc.bundle`;
+  const files = {
+    [bundle]: 'whole',
+    [`ota/${RUNTIME}/${NEXT}/abc.png`]: 'image',
+    [`ota/${RUNTIME}/${NEXT}/cadaaee106054424814821d610b73a19.patch`]: 'patch',
+  };
+  const asking = {
+    'a-im': 'bsdiff',
+    'expo-current-update-id': BASE,
+    'expo-requested-update-id': NEXT,
+  };
+
+  it('answers a phone on an update with a patch for it', async () => {
+    const response = await setup(files)(`/${bundle}`, asking);
+    expect(response.status).toBe(226);
+    expect(response.headers.get('im')).toBe('bsdiff');
+    expect(response.headers.get('expo-base-update-id')).toBe(BASE);
+    expect(response.headers.get('content-type')).toBe('application/octet-stream');
+    // Nothing in between may keep it for a phone on another update.
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(await response.text()).toBe('patch');
+  });
+
+  it('reads the headers whatever their case and company', async () => {
+    const response = await setup(files)(`/${bundle}`, {
+      ...asking,
+      'a-im': 'gzip, BSDIFF;q=1',
+      'expo-current-update-id': BASE.toUpperCase(),
+    });
+    expect(response.status).toBe(226);
+    expect(response.headers.get('expo-base-update-id')).toBe(BASE);
+  });
+
+  const whole: [string, Record<string, string>][] = [
+    ['does not ask for one', { 'a-im': '' }],
+    ['asks for another format', { 'a-im': 'vcdiff' }],
+    ['says no update', { 'expo-current-update-id': '' }],
+    ['runs an update without a patch', { 'expo-current-update-id': NEXT.replace('0d', 'ff') }],
+    ['runs this update', { 'expo-current-update-id': NEXT }],
+    ['sends a malformed ID', { 'expo-current-update-id': '../../channels/beta' }],
+    ['wants another update than the address', { 'expo-requested-update-id': BASE }],
+  ];
+  it.each(whole)('sends the whole bundle when the phone %s', async (_, headers) => {
+    const response = await setup(files)(`/${bundle}`, { ...asking, ...headers });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('im')).toBeNull();
+    expect(response.headers.get('content-type')).toBe('application/javascript');
+    expect(response.headers.get('vary')).toBe('A-IM, Expo-Current-Update-ID');
+    expect(await response.text()).toBe('whole');
+  });
+
+  it('never patches an image, and never serves a patch by its own address', async () => {
+    const get = setup(files);
+    expect((await get(`/ota/${RUNTIME}/${NEXT}/abc.png`, asking)).status).toBe(200);
+    const direct = `/ota/${RUNTIME}/${NEXT}/cadaaee106054424814821d610b73a19.patch`;
+    expect((await get(direct)).status).toBe(404);
+  });
+});
+
 describe('published records', () => {
   it('parses what CI writes and rejects the rest', () => {
     expect(parsePublished(PUBLISHED)?.keyId).toBe('main');
