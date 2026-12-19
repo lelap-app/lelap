@@ -44,8 +44,8 @@ export const ms: Record<string, string> = {
   'Can I bring my progress from another player?':
     'Bolehkah saya membawa kemajuan saya daripada pemain audio lain?',
   'Can I write my own add-on?': 'Bolehkah saya menulis alat tambah sendiri?',
-  'Car mode shows a large cover and five big buttons. Android Auto shows the covers saved on your phone, plays your lists and finds a book you ask for by voice.':
-    'Mod kereta memaparkan kulit buku yang besar dan lima butang besar. Android Auto memaparkan kulit buku yang disimpan pada telefon anda, memainkan senarai anda dan mencari buku yang anda minta dengan suara.',
+  'Car mode shows a large cover and six big buttons. Android Auto shows the covers saved on your phone, plays your lists and finds a book you ask for by voice.':
+    'Mod kereta memaparkan kulit buku yang besar dan enam butang besar. Android Auto memaparkan kulit buku yang disimpan pada telefon anda, memainkan senarai anda dan mencari buku yang anda minta dengan suara.',
   'Cast to the living room': 'Hantar ke ruang tamu',
   Catalogs: 'Katalog',
 
