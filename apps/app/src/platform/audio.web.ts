@@ -947,6 +947,12 @@ function mediaErrorText(code: number | null): string {
   return t('The file could not be played. Press play to try again.');
 }
 
+/** The listener picked the place the player stands at: the next `play` doesn't rewind from it. */
+export async function keepPlace(): Promise<void> {
+  // A live stream still needs the pause, to go back to what is on air.
+  if (!live()) pausedAt = null;
+}
+
 export async function play(): Promise<void> {
   if (!element || !book) return;
   // After a pause a live stream goes back to what is on air now, not where it stopped (M154).
