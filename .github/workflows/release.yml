@@ -482,6 +482,16 @@ jobs:
             node scripts/ota.mts apps/app/dist-ota apps/app/dist-ota/expo-config.json \
               "$RUNTIME" "$DOWNLOADS" "$created" "$channel" out-ota
           done
+      # Patches from the last few updates (M70), so a phone on one of them downloads only what
+      # changed. A missing patch means the whole bundle, so nothing here may fail the update.
+      - name: Build patches
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          DOWNLOADS: ${{ vars.DOWNLOADS_BASE }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends bsdiff
+          node scripts/ota-patches.mts out-ota "$DOWNLOADS"
       - name: Upload to R2
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
@@ -505,10 +515,13 @@ jobs:
               *) echo application/octet-stream ;;
             esac
           }
-          # Bundle and assets first; the manifests last, so they never name a missing file.
+          # Bundle, assets and patches first; the manifests last, so they never name a missing file.
           find "$root/ota" -type f -not -path "*/ota/channels/*" | while read -r file; do
-            pnpm exec wrangler r2 object put "lelap-downloads/${file#"$root/"}" --remote --file "$file" \
-              --content-type "$(type_of "$file")" --cache-control "public, max-age=31536000, immutable"
+            if ! pnpm exec wrangler r2 object put "lelap-downloads/${file#"$root/"}" --remote --file "$file" \
+              --content-type "$(type_of "$file")" --cache-control "public, max-age=31536000, immutable" < /dev/null; then
+              # Only a patch may be missing; the list of published files then leaves it out too.
+              case "$file" in *.patch) rm -f "$file" ;; *) exit 1 ;; esac
+            fi
           done
           find "$root/ota/channels" -type f | while read -r file; do
             pnpm exec wrangler r2 object put "lelap-downloads/${file#"$root/"}" --remote --file "$file" \
