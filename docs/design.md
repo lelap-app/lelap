@@ -75,6 +75,9 @@ Every text size is one of six (M149), in `apps/app/tailwind.config.js`;
 | `detail`  | 14px |        20px |
 | `caption` | 12px |        16px |
 
+Spacing and sizes use Tailwind's scale at 16 to the rem on the phone and the web alike
+(`inlineRem` in `apps/app/metro.config.js`), so `h-12` is 48 dp, the smallest touch target.
+
 On the web the sizes are in rem (`apps/app/metro/webTextSize.js`, M83), so text follows the
 browser's default size, from 0.85 to 2 times the table; line heights follow too, spacing and icons
 don't. Layouts that make room for large text read `useFontScale()`
