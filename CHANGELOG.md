@@ -33,6 +33,7 @@ and no new permissions.
 - When the next part of a book was still being prepared by its source, the player says so instead of
   showing a general error. (#348)
 - Voice search leaves an add-on alone once it has said it needs a newer Lelap. (#348)
+- The Quick Settings tile says whether the book plays or is paused while the panel is open. (#353)
 
 ### Self-hosting and add-on developers
 
