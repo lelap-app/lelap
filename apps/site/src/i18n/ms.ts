@@ -51,8 +51,8 @@ export const ms: Record<string, string> = {
 
   'Chapters where there were none': 'Bab untuk buku tanpa bab',
   'Clearer voices': 'Suara yang lebih jelas',
-  'Coming soon. F-Droid builds Lelap from source and, when the result matches ours, ships the same signed APK, so you can switch between F-Droid and the direct download without reinstalling.':
-    'Akan datang. F-Droid membina Lelap daripada kod sumber dan, apabila hasilnya sepadan dengan binaan kami, mengedarkan APK bertandatangan yang sama, jadi anda boleh bertukar antara F-Droid dan muat turun terus tanpa memasang semula.',
+  'Coming later. F-Droid builds Lelap from source and, when the result matches ours, ships the same signed APK, so you can switch between F-Droid and the direct download without reinstalling.':
+    'Akan datang kemudian. F-Droid membina Lelap daripada kod sumber dan, apabila hasilnya sepadan dengan binaan kami, mengedarkan APK bertandatangan yang sama, jadi anda boleh bertukar antara F-Droid dan muat turun terus tanpa memasang semula.',
   'Coming soon': 'Akan datang',
   'Connect the libraries you already have through add-ons, download for the flight, and drift off to a timer that fades. Open source, no account, no app store, no lock-in.':
     'Sambungkan pustaka yang sudah anda miliki melalui alat tambah, muat turun untuk penerbangan, dan terlelap diiringi pemasa yang beransur senyap. Sumber terbuka, tanpa akaun, tanpa gedung aplikasi, tanpa ikatan.',
