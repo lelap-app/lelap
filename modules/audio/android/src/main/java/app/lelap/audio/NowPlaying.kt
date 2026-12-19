@@ -1,3 +1,4 @@
+// What plays now, saved for the home screen widget and the Quick Settings tile.
 package app.lelap.audio
 
 import org.json.JSONObject

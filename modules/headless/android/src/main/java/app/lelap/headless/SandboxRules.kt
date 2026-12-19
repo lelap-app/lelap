@@ -1,3 +1,4 @@
+// What an add-on may do in a sandbox without a screen, the same as in the app's own.
 package app.lelap.headless
 
 /**

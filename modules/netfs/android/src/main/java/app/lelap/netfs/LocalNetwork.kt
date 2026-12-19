@@ -1,3 +1,4 @@
+// Android 17's permission for the local network.
 package app.lelap.netfs
 
 import android.content.Context

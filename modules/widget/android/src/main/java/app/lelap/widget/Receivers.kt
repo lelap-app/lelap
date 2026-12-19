@@ -1,3 +1,4 @@
+// The home screen widget's two sizes and their buttons.
 package app.lelap.widget
 
 import android.appwidget.AppWidgetManager

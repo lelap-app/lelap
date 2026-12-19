@@ -1,3 +1,4 @@
+// Saves a small file from a server, such as a cover.
 package app.lelap.library
 
 import java.io.File

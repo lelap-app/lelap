@@ -1,3 +1,4 @@
+// The bridge between JavaScript and add-on sandboxes without a screen.
 package app.lelap.headless
 
 import expo.modules.interfaces.taskManager.TaskManagerInterface

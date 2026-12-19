@@ -1,3 +1,4 @@
+// When to pause, resume or duck: calls, headphones and other interruptions.
 package app.lelap.audio
 
 /** What a call or another transient loss does to playback; the listener chooses. */

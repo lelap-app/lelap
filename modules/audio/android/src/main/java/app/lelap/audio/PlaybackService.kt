@@ -1,3 +1,4 @@
+// The playback service: the player, its media session, and everything that runs with the app closed.
 package app.lelap.audio
 
 import android.app.NotificationManager
@@ -168,16 +169,20 @@ class PlaybackService : MediaLibraryService() {
   private var preparingRetryAt: Long? = null
   /** The last error ended a wait for preparing audio, so the line under the player says so. */
   private var preparingGaveUp = false
+  /**
+   * What the last such wait ended with. It may have been for the next part, while this one still
+   * plays: the player reports it only once it gets there.
+   */
+  private var preparingEndedBy: Throwable? = null
 
   // Its callbacks come on the loading thread.
   private val loadPolicy = ExpiringLinkPolicy(
     onRefresh = { status -> handler.post { note(Diagnostics.LINK_REFRESHED, status = status) } },
     onPreparing = { delayMs -> handler.post { preparing(SystemClock.elapsedRealtime() + delayMs) } },
-    onPreparingEnded = {
+    onPreparingEnded = { error ->
       handler.post {
-        preparingGaveUp = true
-        preparingRetryAt = null
-        publishExtras()
+        preparingEndedBy = error
+        preparing(null)
       }
     },
   )
@@ -414,6 +419,11 @@ class PlaybackService : MediaLibraryService() {
         // Whatever ended the wait, it is over.
         loadPolicy.settled()
         preparing(null)
+        val gaveUp = PreparingAudio.endedBy(error, preparingEndedBy)
+        if (gaveUp != preparingGaveUp) {
+          preparingGaveUp = gaveUp
+          publishExtras()
+        }
       }
 
       // New items, or their real durations once known: the outro is found from the last one, and
@@ -812,6 +822,7 @@ class PlaybackService : MediaLibraryService() {
     nowPlaying = null
     pendingSeek = null
     preparingGaveUp = false
+    preparingEndedBy = null
     loadPolicy.reset()
     preparing(null)
     val start = load.startPositionMs.coerceAtLeast(0L)
@@ -2376,8 +2387,8 @@ private class ExpiringLinkPolicy(
   private val onRefresh: (Int) -> Unit,
   /** Called on the loading thread with the wait before preparing audio is asked again. */
   private val onPreparing: (Long) -> Unit,
-  /** Called on the loading thread when the wait for preparing audio ran out. */
-  private val onPreparingEnded: () -> Unit,
+  /** Called on the loading thread with the error that stands when the wait for preparing audio ran out. */
+  private val onPreparingEnded: (Throwable) -> Unit,
 ) : DefaultLoadErrorHandlingPolicy() {
   /** An address that answered it is preparing: since when, how often, and whether it still is. */
   private class Wait(val sinceMs: Long, val answers: Int, @Volatile var active: Boolean)
@@ -2419,7 +2430,7 @@ private class ExpiringLinkPolicy(
       }
       if (PreparingAudio.retryAfterSeconds(retryAfter, now) != null) {
         waits.remove(key)
-        onPreparingEnded()
+        onPreparingEnded(loadErrorInfo.exception)
         return C.TIME_UNSET
       }
     }

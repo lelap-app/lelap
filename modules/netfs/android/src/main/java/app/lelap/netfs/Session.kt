@@ -1,3 +1,4 @@
+// What a connection to an SMB or SFTP server can do, and how it fails.
 package app.lelap.netfs
 
 import app.lelap.text.Explained

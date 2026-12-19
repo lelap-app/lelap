@@ -1,3 +1,4 @@
+// What every kind of receiver can do, and how one is described.
 package app.lelap.cast
 
 /** A speaker or TV found on the network. [kind] is `upnp`, `cast` or `fcast`. */

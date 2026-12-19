@@ -1,3 +1,4 @@
+// A hinge measured in the window, for the layout.
 package app.lelap.fold
 
 /**

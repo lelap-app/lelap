@@ -1,3 +1,4 @@
+// Why Android did not install an update, in the profile's language.
 package app.lelap.updater
 
 import android.content.pm.PackageInstaller

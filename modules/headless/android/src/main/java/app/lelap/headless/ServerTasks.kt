@@ -1,3 +1,4 @@
+// Server tasks the playback service asks JavaScript for with the app closed.
 package app.lelap.headless
 
 import android.content.Context

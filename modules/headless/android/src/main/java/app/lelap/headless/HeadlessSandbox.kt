@@ -1,3 +1,4 @@
+// Runs in-app add-ons in a WebView while no screen of the app is up.
 package app.lelap.headless
 
 import android.annotation.SuppressLint

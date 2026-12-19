@@ -1,3 +1,4 @@
+// The line under the player when playback fails, in the profile's language.
 package app.lelap.audio
 
 import androidx.media3.common.PlaybackException
