@@ -299,6 +299,8 @@ export default function ServerScreen() {
     setAlsoUrlValue(v);
     setSignedIn(null);
     setAbsSignedIn(null);
+    // The key may have come from the second address.
+    setHostKey(null);
   };
   // Both addresses for a test: the one entered first, then the other on a connection error.
   const testBook = useState(() => new AddressBook())[0];

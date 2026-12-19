@@ -148,49 +148,40 @@ export function addressesSaved(rootId: string): void {
     .finally(() => moved(new Set([rootId])));
 }
 
-type Choices = Map<string, string>;
-
-// What each server used before a network change, which clears the choices.
-function choices(): Choices {
-  return new Map(twoAddressServers().map((s) => [s.rootId, book.current(s.rootId, s.addresses)]));
-}
-
 type Moved = (rootIds: Set<string>) => void;
 
 /**
- * Asks every server with two addresses where it answers; `moved` gets the servers whose address
- * in use changed. `only` limits it to one server, such as the one a stream just failed from.
+ * Asks every server with two addresses where it answers; `moved` gets those that did, and leaves a
+ * player that is there already alone. A server that answers nowhere moves nothing, and after
+ * another network change the next probe decides. `only` limits it to one server, such as the one a
+ * stream just failed from.
  */
-export async function probeServers(moved: Moved, only?: string, used?: Choices): Promise<void> {
+export async function probeServers(moved: Moved, only?: string): Promise<void> {
   servers = null;
   const asked = twoAddressServers().filter((s) => only === undefined || s.rootId === only);
-  const before = used ?? new Map(asked.map((s) => [s.rootId, book.current(s.rootId, s.addresses)]));
-  await Promise.all(
+  const { network } = book;
+  const found = await Promise.all(
     asked.map((s) =>
       probeAddresses(book, s.rootId, s.addresses, (address) => answers(s.remote, address)),
     ),
   );
-  const changed = new Set(
-    asked
-      .filter((s) => book.current(s.rootId, s.addresses) !== before.get(s.rootId))
-      .map((s) => s.rootId),
-  );
-  if (changed.size > 0) moved(changed);
+  if (book.network !== network) return;
+  const answered = new Set(asked.filter((_, i) => found[i] !== null).map((s) => s.rootId));
+  if (answered.size > 0) moved(answered);
 }
 
 let watching: Moved | null = null;
 
 /**
  * At start and after every network change: forgets which addresses answered, asks again, and
- * tells `moved` about servers that answer elsewhere now, so the player can follow.
+ * tells `moved` about the servers that answer, so the player can follow.
  */
 export function watchServerAddresses(moved: Moved): void {
   if (watching) return;
   watching = moved;
   const changed = () => {
-    const used = choices();
     book.networkChanged();
-    void probeServers(moved, undefined, used).catch(() => {});
+    void probeServers(moved).catch(() => {});
   };
   void probeServers(moved).catch(() => {});
   if (Platform.OS === 'web') return watchBrowser(changed);

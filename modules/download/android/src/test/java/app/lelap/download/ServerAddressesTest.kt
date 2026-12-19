@@ -79,6 +79,24 @@ class ServerAddressesTest {
     }
   }
 
+  @Test fun anotherMachineAtHomeDoesNotEndADownloadWhoseServerIsOutOfReach() = runBlocking {
+    val otherMachine = PermanentFailure("another key", otherMachine = true)
+    val silent = NetFailure(NetFailure.Kind.TIMEOUT, "slow")
+    try {
+      ServerAddresses.firstAnswering(listOf(home, away)) { throw if (it == home) otherMachine else silent }
+      fail("expected the silent address's error")
+    } catch (e: NetFailure) {
+      assertSame(silent, e)
+    }
+    // The same key everywhere is a server set up again, which the listener must hear.
+    try {
+      ServerAddresses.firstAnswering(listOf(home, away)) { throw otherMachine }
+      fail("expected the changed key")
+    } catch (e: PermanentFailure) {
+      assertSame(otherMachine, e)
+    }
+  }
+
   @Test fun keepsTheOtherAddressThroughJson() {
     val job = DownloadJob(
       bookId = "b1",
