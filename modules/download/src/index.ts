@@ -10,7 +10,7 @@ export type DownloadJob = {
    * the same file at its server's other address (M146), tried when `url` is silent (M159).
    */
   files: { url: string; name: string; size: number; integrity?: string; also?: string }[];
-  cover: { url: string; name: string } | null;
+  cover: { url: string; name: string; also?: string } | null;
   /** Sent to the files' own host only: the login of a WebDAV server. */
   headers?: Record<string, string>;
   /** The files are on the local network: on Android 17 the worker fails at once without access. */

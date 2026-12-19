@@ -1,5 +1,6 @@
 package app.lelap.download
 
+import app.lelap.netfs.NetFailure
 import app.lelap.text.ShownException
 import java.io.IOException
 import java.net.ConnectException
@@ -59,12 +60,31 @@ class ServerAddressesTest {
     }
   }
 
+  @Test fun anSmbOrSftpServerElsewhereIsSilentHere() = runBlocking {
+    val here = listOf(
+      NetFailure(NetFailure.Kind.UNREACHABLE, "no route"),
+      NetFailure(NetFailure.Kind.TIMEOUT, "slow"),
+      PermanentFailure("another key", otherMachine = true),
+    )
+    for (failure in here) {
+      val used = ServerAddresses.firstAnswering(listOf(home, away)) { if (it == home) throw failure }
+      assertEquals(away, used)
+    }
+    val refused = PermanentFailure("refused login")
+    try {
+      ServerAddresses.firstAnswering(listOf(home, away)) { throw refused }
+      fail("expected the refused login")
+    } catch (e: PermanentFailure) {
+      assertSame(refused, e)
+    }
+  }
+
   @Test fun keepsTheOtherAddressThroughJson() {
     val job = DownloadJob(
       bookId = "b1",
       title = "T",
       files = listOf(file),
-      cover = null,
+      cover = JobFile("$home/cover", "cover.jpg", 0, also = "$away/cover"),
       rules = Rules(wifiOnly = true, chargingOnly = false),
     )
     assertEquals(job, DownloadJob.decode(job.encode()))

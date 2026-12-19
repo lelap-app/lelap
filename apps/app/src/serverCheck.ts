@@ -34,7 +34,7 @@ export function checkServerAfterError(state: PlayerState, onMarked: () => void):
   if (!root || !remote || root.needsLogin) return;
   probeAfterError(root.id);
   if (remote.type === 'smb' || remote.type === 'sftp') {
-    check(netRootUri(remote), netfsHeaders(remote))
+    atServer(root.id, remote, (at) => check(netRootUri(at), netfsHeaders(at)))
       .then(() => setNetServerRefused(db, root.id, null, Date.now()))
       .catch((failure: unknown) => {
         const code = codeOf(failure);

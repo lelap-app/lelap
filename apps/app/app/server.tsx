@@ -171,7 +171,15 @@ function Field({
  * A second address for the same server (M146), such as the public one beside the home one;
  * folded away, so a server with one address looks as before.
  */
-function AlsoReachable({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function AlsoReachable({
+  value,
+  onChange,
+  placeholder = 'http://192.168.1.10',
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
   const [open, setOpen] = useState(value !== '');
   if (!open) {
     return (
@@ -187,13 +195,18 @@ function AlsoReachable({ value, onChange }: { value: string; onChange: (v: strin
       label={t('Also reachable at')}
       value={value}
       onChange={onChange}
-      placeholder={'http://192.168.1.10'}
+      placeholder={placeholder}
       hint={t(
         'Another address of the same server, such as its home address beside the public one. Lelap uses whichever answers and keeps one login for both.',
       )}
     />
   );
 }
+
+const ALSO_EXAMPLE = {
+  smb: 'smb://192.168.1.10/Audiobooks',
+  sftp: 'sftp://192.168.1.10/Audiobooks',
+};
 
 const isHttp = (url: string) => /^https?:\/\//.test(url.trim());
 
@@ -250,7 +263,9 @@ export default function ServerScreen() {
     [kinds, serverKey],
   );
   const [busy, setBusy] = useState(false);
-  const [alsoUrl, setAlsoUrlValue] = useState(dav?.alsoUrl ?? jf?.alsoUrl ?? abs?.alsoUrl ?? '');
+  const [alsoUrl, setAlsoUrlValue] = useState(
+    (takesSecondAddress(existing) ? existing.alsoUrl : undefined) ?? '',
+  );
   const [url, setUrlValue] = useState(
     dav?.url ?? smb?.url ?? sftp?.url ?? jf?.url ?? abs?.url ?? '',
   );
@@ -377,14 +392,8 @@ export default function ServerScreen() {
     setBusy(true);
     try {
       // Only the handshake: no login goes to a server whose key is not yet trusted.
-      const uri = netRootUri({
-        type: 'sftp',
-        url: url.trim(),
-        username: '',
-        hostKey: '',
-        secret: '',
-      });
-      setHostKey(await askHostKey(uri));
+      const blank = { type: 'sftp' as const, username: '', hostKey: '', secret: '' };
+      setHostKey(await atEither((address) => askHostKey(netRootUri({ ...blank, url: address }))));
     } catch (error) {
       await couldNotConnect(netServerReason(error));
     } finally {
@@ -411,11 +420,12 @@ export default function ServerScreen() {
     kind === 'webdav'
       ? { type: 'webdav', url: url.trim(), ...also(), username: username.trim(), password }
       : kind === 'smb'
-        ? { type: 'smb', url: url.trim(), username: username.trim(), password }
+        ? { type: 'smb', url: url.trim(), ...also(), username: username.trim(), password }
         : kind === 'sftp'
           ? {
               type: 'sftp',
               url: url.trim(),
+              ...also(),
               username: username.trim(),
               hostKey: hostKey?.fingerprint ?? '',
               secret: sftpSecretJson({
@@ -529,7 +539,9 @@ export default function ServerScreen() {
       }
       // SMB and SFTP: the folder entered, with the login and (SFTP) the key just shown.
       if (remote.type === 'smb' || remote.type === 'sftp') {
-        await checkNetServer(netRootUri(remote), netfsHeaders(remote));
+        await atEither((address) =>
+          checkNetServer(netRootUri({ ...remote, url: address }), netfsHeaders(remote)),
+        );
       }
       const files =
         remote.type === 's3' ? await listS3((u, i) => fetch(u, i), remote, Date.now()) : null;
@@ -568,9 +580,13 @@ export default function ServerScreen() {
     refresh();
     router.back();
   };
-  const alsoOk = alsoUrl.trim() === '' || isHttp(alsoUrl);
+  // The other address is the same kind: another share's `smb://…`, or a web address.
+  const netKind = kind === 'smb' || kind === 'sftp' ? kind : null;
+  const alsoOk =
+    alsoUrl.trim() === '' ||
+    (netKind ? parseNetAddress(alsoUrl)?.scheme === netKind : isHttp(alsoUrl));
 
-  if (addressesOnly && (dav || jf || abs)) {
+  if (addressesOnly && takesSecondAddress(existing)) {
     return (
       <ScrollView
         className="flex-1 bg-night"
@@ -591,7 +607,11 @@ export default function ServerScreen() {
           )}
         />
         <Field label={t('Server address')} locked value={url} onChange={setUrl} />
-        <AlsoReachable value={alsoUrl} onChange={setAlsoUrl} />
+        <AlsoReachable
+          value={alsoUrl}
+          onChange={setAlsoUrl}
+          {...(netKind ? { placeholder: ALSO_EXAMPLE[netKind] } : {})}
+        />
         <Button text={t('Save')} onPress={saveAddresses} disabled={!alsoOk} />
       </ScrollView>
     );
@@ -601,7 +621,7 @@ export default function ServerScreen() {
     ? (chosenSource.manifest.settings ?? []).every(
         (f) => !f.required || (values[f.key] ?? '').trim() !== '',
       )
-    : !alsoOk && (kind === 'webdav' || kind === 'jellyfin' || kind === 'audiobookshelf')
+    : !alsoOk && kind !== 's3'
       ? false
       : kind === 'webdav'
         ? /^https?:\/\//.test(url.trim())
@@ -875,6 +895,7 @@ export default function ServerScreen() {
               'The computer or NAS, the share and, if you like, a folder in it. Windows shares, Synology, QNAP and Samba work; SMB 1 does not.',
             )}
           />
+          <AlsoReachable value={alsoUrl} onChange={setAlsoUrl} placeholder={ALSO_EXAMPLE.smb} />
           <Field
             label={t('Username')}
             value={username}
@@ -893,6 +914,7 @@ export default function ServerScreen() {
             placeholder={'sftp://nas.local/volume1/Audiobooks'}
             hint={t('The server, its port if it is not 22, and the folder’s full path.')}
           />
+          <AlsoReachable value={alsoUrl} onChange={setAlsoUrl} placeholder={ALSO_EXAMPLE.sftp} />
           <Field label={t('Username')} value={username} onChange={setUsername} />
           <Field
             label={t('Password')}
