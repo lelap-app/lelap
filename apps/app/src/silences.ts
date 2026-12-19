@@ -22,8 +22,10 @@ import { profileId } from './profile';
 // the web does not offer it (see docs/brief.md, “Chapters”).
 
 const SCANS_KEY = ['silences'];
-const POLL_RUNNING_MS = 3_000;
-const POLL_WAITING_MS = 15_000;
+// A scan starts within a second or two, so one about to start is asked after as often as one that
+// runs; a scan that waits for the battery may wait for hours.
+const POLL_MS = 3_000;
+const POLL_LOW_BATTERY_MS = 15_000;
 
 export type SilenceScan = library.SilenceStatus;
 
@@ -118,9 +120,11 @@ export function useSilenceScans(): Map<string, SilenceScan> {
     queryFn: () => foldScans(refresh),
     enabled: library.SILENCE_SCAN,
     refetchInterval: (q) => {
-      const states = [...(q.state.data?.values() ?? [])].map((s) => s.state);
-      if (states.includes('running')) return POLL_RUNNING_MS;
-      return states.includes('waiting') ? POLL_WAITING_MS : false;
+      const open = [...(q.state.data?.values() ?? [])].filter(
+        (s) => s.state === 'running' || s.state === 'waiting',
+      );
+      if (open.length === 0) return false;
+      return open.every((s) => s.lowBattery) ? POLL_LOW_BATTERY_MS : POLL_MS;
     },
   });
   return query.data ?? new Map();
