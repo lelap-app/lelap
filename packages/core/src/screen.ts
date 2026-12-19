@@ -8,6 +8,12 @@ export function isWide(width: number, height: number): boolean {
   return width >= WIDE_MIN_WIDTH && height >= WIDE_MIN_HEIGHT;
 }
 
+/** How much larger than the usual 16 pixels a page's text is, from its root's computed font size. */
+export function fontScaleOf(rootFontSize: string): number {
+  const size = Number.parseFloat(rootFontSize);
+  return size > 0 ? size / 16 : 1;
+}
+
 /** The player beside the list: about a third of the window, never cramped or sprawling. */
 export function playerPaneWidth(width: number): number {
   return Math.round(Math.min(440, Math.max(340, width * 0.36)));

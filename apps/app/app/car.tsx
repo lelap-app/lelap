@@ -145,7 +145,8 @@ function WideButton({
           color: active && !disabled ? palette.accentText : color,
           textAlign: 'center',
         }}
-        className="text-heading font-bold"
+        // The web's text stops growing where “Previous” still fits half of a 360-pixel window.
+        className="max-text-[1.2] text-heading font-bold"
       >
         {caption}
       </Text>

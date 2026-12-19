@@ -45,10 +45,11 @@ function RailItem({
       className="min-h-14 min-w-12 items-center justify-center gap-1 rounded-xl px-1 py-2 active:bg-night"
     >
       <Icon name={icon} color={color} />
-      {/* Two lines rather than an ellipsis, so a long name in another language stays whole. */}
+      {/* Two lines rather than an ellipsis, so a long name in another language stays whole; the
+          web stops growing where “Podcasts” still fits the rail. */}
       <Text
         numberOfLines={2}
-        className={`text-center text-caption ${active ? 'text-amber' : 'text-soft'}`}
+        className={`max-text-[1.3] text-center text-caption ${active ? 'text-amber' : 'text-soft'}`}
       >
         {label}
       </Text>
