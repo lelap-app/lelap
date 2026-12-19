@@ -1,3 +1,4 @@
+// The app links the widget and the tile open.
 package app.lelap.widget
 
 import android.app.PendingIntent

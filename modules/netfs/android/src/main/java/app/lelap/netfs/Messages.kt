@@ -1,3 +1,4 @@
+// What to show when an SMB or SFTP server can't be read.
 package app.lelap.netfs
 
 import android.content.Context

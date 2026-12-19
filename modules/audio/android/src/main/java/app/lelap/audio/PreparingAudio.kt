@@ -1,3 +1,4 @@
+// How long to wait for audio a source is still making, and when to ask again.
 package app.lelap.audio
 
 /**
@@ -42,4 +43,8 @@ object PreparingAudio {
    * expired link, M98) read, since Media3 counts every answer while the audio was preparing.
    */
   fun errorsBesides(errorCount: Int, preparingAnswers: Int): Int = (errorCount - preparingAnswers).coerceAtLeast(1)
+
+  /** Whether a player [error] is the one, [ended], that a wait for preparing audio ended with. */
+  fun endedBy(error: Throwable, ended: Throwable?): Boolean =
+    ended != null && generateSequence(error) { it.cause }.any { it === ended }
 }

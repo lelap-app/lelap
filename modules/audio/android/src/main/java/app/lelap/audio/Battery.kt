@@ -1,3 +1,4 @@
+// How often the playback service and the app's bridge wake up while a book plays.
 package app.lelap.audio
 
 import androidx.media3.common.C

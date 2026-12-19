@@ -1,3 +1,4 @@
+// Authenticates a Cast receiver on a connection of its own, before it is trusted.
 package app.lelap.cast
 
 import java.io.DataInputStream

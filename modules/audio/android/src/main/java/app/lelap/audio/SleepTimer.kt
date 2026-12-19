@@ -1,3 +1,4 @@
+// The sleep timer: counting down, fading out and the shake for more time.
 package app.lelap.audio
 
 const val SLEEP_TIMER_FADE_MS = 60_000L

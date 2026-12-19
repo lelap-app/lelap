@@ -1,3 +1,4 @@
+// Adds up the time skip silence left out of a book.
 package app.lelap.audio
 
 import org.json.JSONArray

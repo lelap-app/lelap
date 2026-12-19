@@ -1,3 +1,4 @@
+// Which of an episode's files to stream on the network in use.
 package app.lelap.audio
 
 /**

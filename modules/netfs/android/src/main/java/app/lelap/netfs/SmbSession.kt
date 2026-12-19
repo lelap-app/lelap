@@ -1,3 +1,4 @@
+// A connection to an SMB share.
 package app.lelap.netfs
 
 import com.hierynomus.msdtyp.AccessMask

@@ -14,6 +14,7 @@ import { useSourceCacheAddons } from '../../src/availability';
 import { Icon, type IconName } from '../../src/components/Icon';
 import { MiniPlayer } from '../../src/components/MiniPlayer';
 import { StillScreen } from '../../src/components/StillScreen';
+import { useFontScale } from '../../src/platform/fontScale';
 import { endNav, startNav } from '../../src/navTiming';
 import { useWide } from '../../src/layout';
 import { useColors } from '../../src/theme';
@@ -26,6 +27,11 @@ const LABEL_GROWTH = 16;
 // Library; a little more room keeps it whole.
 const WEB_EXTRA = Platform.OS === 'web' ? 4 : 0;
 
+// The bar's own label sizes, below the icon and beside it. The web draws them in fixed pixels.
+const LABEL = { below: 10, beside: 13, besideLine: 24 };
+// Below the icon a label has a fifth of the window; past this “Podcasts” is cut off at 360 pixels.
+const LABEL_MAX_SCALE = 1.3;
+
 const ICONS: Record<string, IconName> = {
   index: 'home',
   discover: 'discover',
@@ -37,7 +43,8 @@ const ICONS: Record<string, IconName> = {
 export default function TabsLayout() {
   const colors = useColors();
   useSourceCacheAddons(useAddons());
-  const { fontScale } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const fontScale = useFontScale();
   const insets = useSafeAreaInsets();
   // On a tablet or a laptop the tabs become a rail along the start edge.
   const wide = useWide();
@@ -50,6 +57,16 @@ export default function TabsLayout() {
             Math.round(TAB_BAR + WEB_EXTRA + LABEL_GROWTH * Math.max(0, fontScale - 1)) +
             insets.bottom,
         }
+      : {};
+  const beside = width > height || width >= 768;
+  const label =
+    Platform.OS === 'web'
+      ? ({
+          tabBarLabelPosition: beside ? 'beside-icon' : 'below-icon',
+          tabBarLabelStyle: beside
+            ? { fontSize: LABEL.beside * fontScale, lineHeight: LABEL.besideLine * fontScale }
+            : { fontSize: LABEL.below * Math.min(fontScale, LABEL_MAX_SCALE) },
+        } as const)
       : {};
   if (firstStart) return <Redirect href="/welcome" />;
   return (
@@ -73,6 +90,7 @@ export default function TabsLayout() {
         headerShown: false,
         sceneStyle: { backgroundColor: colors.night },
         tabBarStyle: { backgroundColor: colors.raised, borderTopColor: colors.line, ...tall },
+        ...label,
         tabBarActiveTintColor: colors.amber,
         tabBarInactiveTintColor: colors.muted,
         tabBarIcon: ({ color }) => (

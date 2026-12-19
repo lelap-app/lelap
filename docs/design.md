@@ -75,6 +75,12 @@ Every text size is one of six (M149), in `apps/app/tailwind.config.js`;
 | `detail`  | 14px |        20px |
 | `caption` | 12px |        16px |
 
+On the web the sizes are in rem (`apps/app/metro/webTextSize.js`, M83), so text follows the
+browser's default size, from 0.85 to 2 times the table; line heights follow too, spacing and icons
+don't. Layouts that make room for large text read `useFontScale()`
+(`apps/app/src/platform/fontScale.ts`), never `useWindowDimensions().fontScale`, which is always 1
+on the web.
+
 ## Mascot
 
 Lori, a slow loris asleep with headphones on, drawn as a wild animal at night, never as a pet;

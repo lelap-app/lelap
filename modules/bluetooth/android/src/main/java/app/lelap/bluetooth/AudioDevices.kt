@@ -1,3 +1,4 @@
+// The connected Bluetooth audio devices, and whether one is a car.
 package app.lelap.bluetooth
 
 // android.bluetooth.BluetoothClass constants, copied so the rules run in JVM tests.

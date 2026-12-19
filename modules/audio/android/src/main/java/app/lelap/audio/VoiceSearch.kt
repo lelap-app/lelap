@@ -1,3 +1,4 @@
+// Ranks what voice search found, on the phone and in the add-ons.
 package app.lelap.audio
 
 /** Something voice search can offer: a book or episode on the phone, or an add-on's catalog item. */

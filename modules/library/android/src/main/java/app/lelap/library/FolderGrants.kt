@@ -1,3 +1,4 @@
+// Which folder permissions the app no longer needs and can give back.
 package app.lelap.library
 
 /** One persisted folder grant, as `ContentResolver.persistedUriPermissions` lists it. */

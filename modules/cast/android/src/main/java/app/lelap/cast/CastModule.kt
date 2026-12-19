@@ -1,3 +1,4 @@
+// The bridge between JavaScript and casting.
 package app.lelap.cast
 
 import android.content.Context

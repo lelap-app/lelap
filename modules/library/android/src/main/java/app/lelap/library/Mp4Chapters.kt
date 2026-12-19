@@ -1,3 +1,4 @@
+// Chapters from an MP4 or M4B file.
 package app.lelap.library
 
 import java.nio.ByteBuffer

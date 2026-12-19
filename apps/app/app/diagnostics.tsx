@@ -2,7 +2,7 @@
 import { diagnosticsReport, DIAGNOSTICS_LIMIT, getSettings } from '@lelap/core';
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Platform, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addonHealth } from '../src/addons';
@@ -12,6 +12,7 @@ import { showAlert } from '../src/dialog';
 import { t } from '../src/i18n';
 import { READABLE, useWide } from '../src/layout';
 import { shareText } from '../src/platform/files';
+import { useFontScale } from '../src/platform/fontScale';
 import { activeProfile, profileId } from '../src/profile';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { RowLabel, TextButton, Toggle } from '../src/components/TextButton';
@@ -36,7 +37,7 @@ export default function DiagnosticsScreen() {
   const insets = useSafeAreaInsets();
   const wide = useWide();
   // At large font sizes the lines wrap, so nothing has to be read by scrolling sideways.
-  const wrap = useWindowDimensions().fontScale >= 1.3;
+  const wrap = useFontScale() >= 1.3;
   const [on, setOn] = useState(isDiagnosticsOn);
   const [report, setReport] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

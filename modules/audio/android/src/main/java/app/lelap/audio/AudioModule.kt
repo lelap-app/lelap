@@ -1,3 +1,4 @@
+// The bridge between JavaScript and the playback service.
 package app.lelap.audio
 
 import android.content.ComponentName

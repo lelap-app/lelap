@@ -1,3 +1,4 @@
+// An SMB or SFTP address, taken apart.
 package app.lelap.netfs
 
 import java.net.URLDecoder

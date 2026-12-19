@@ -38,4 +38,12 @@ class PreparingAudioTest {
     // After Media3 reset its count on progress, the old answers no longer count.
     assertEquals(1, PreparingAudio.errorsBesides(2, 24))
   }
+
+  @Test fun `only the error the wait ended with says the source was still preparing`() {
+    val ended = java.io.IOException("503")
+    assertEquals(true, PreparingAudio.endedBy(RuntimeException("player", RuntimeException(ended)), ended))
+    // The part that played failed for its own reason before the waited-for one was reached.
+    assertEquals(false, PreparingAudio.endedBy(RuntimeException("player", java.io.IOException("503")), ended))
+    assertEquals(false, PreparingAudio.endedBy(RuntimeException("player"), null))
+  }
 }

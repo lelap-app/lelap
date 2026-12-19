@@ -7,8 +7,9 @@
 //   repository and Gradle's cache, not this machine's folders, so a build in another folder gives
 //   the same bytes. Without it the libraries' build IDs differ between folders (M54);
 // - the embedded update manifest, which expo-updates stamps with a random ID and the build time,
-//   gets an ID from its contents and the time of the release commit (or SOURCE_DATE_EPOCH), so
-//   two builds of one commit are the same bytes. Since M54 in the direct build too: the `ota` job
+//   gets the time of the release commit (or SOURCE_DATE_EPOCH), and an ID from that time, the
+//   distribution and its contents, so two builds of one commit are the same bytes and no two
+//   releases share an ID: the contents name only the images, not the JavaScript (M70). Since M54 in the direct build too: the `ota` job
 //   dates a tag's bundle with the same commit time, so the APK still skips the bundle it carries;
 // - release builds name `localhost` as the dev server: React Native's Gradle plugin writes the
 //   build machine's IP address into a resource of every build type otherwise;
@@ -73,11 +74,12 @@ tasks.configureEach { task ->
             def manifest = new groovy.json.JsonSlurper().parse(file)
             manifest.remove('id')
             manifest.remove('commitTime')
-            def body = groovy.json.JsonOutput.toJson(manifest)
             def epoch = System.getenv('SOURCE_DATE_EPOCH') ?:
                 ['git', 'log', '-1', '--format=%ct'].execute(null, rootDir).text.trim()
-            manifest.id = UUID.nameUUIDFromBytes(body.getBytes('UTF-8')).toString()
             manifest.commitTime = (epoch as long) * 1000
+            def distribution = System.getenv('EXPO_PUBLIC_LELAP_DISTRIBUTION') ?: 'direct'
+            def body = distribution + groovy.json.JsonOutput.toJson(manifest)
+            manifest.id = UUID.nameUUIDFromBytes(body.getBytes('UTF-8')).toString()
             file.text = groovy.json.JsonOutput.toJson(manifest)
         }
     }

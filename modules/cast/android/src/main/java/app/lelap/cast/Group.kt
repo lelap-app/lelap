@@ -1,13 +1,16 @@
+// Several speakers playing as one, kept in step with the first.
 package app.lelap.cast
 
 import android.util.Log
 import java.util.concurrent.Callable
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 
 /**
@@ -135,9 +138,20 @@ class GroupRenderer(
     /** Polls in a row it gave no status for. */
     var silent = 0
 
-    /** Still loading after it joined: its polls wait behind the load, which isn't silence. */
-    @Volatile
-    var catchingUp = false
+    /**
+     * What it still has to do since it joined: its catch-up and the commands given meanwhile. The
+     * group doesn't wait for those, and its polls wait behind them, which isn't silence.
+     */
+    val behind = AtomicInteger()
+
+    val catchingUp: Boolean
+      get() = behind.get() > 0
+
+    /** Counts the loads it was told, so one a newer load replaced can be left out. */
+    val loads = AtomicInteger()
+
+    /** Done once it plays or left: for whoever waits for it to join. */
+    val joined = CompletableFuture<Unit>()
   }
 
   /**
@@ -162,6 +176,18 @@ class GroupRenderer(
   val followerCount: Int
     get() = members.size
 
+  /** What a speaker that joins knows of the group while it catches up. */
+  interface CatchUp {
+    /**
+     * The group loaded something newer meanwhile, such as after a seek, which the speaker loads
+     * next: what is left of the catch-up isn't worth doing, and its failing is no reason to leave.
+     */
+    val replaced: Boolean
+
+    /** It plays, if not yet in step: whoever waits for it to join can stop waiting. */
+    fun plays()
+  }
+
   /** A follower's protocol client said it lost its speaker. */
   fun drop(renderer: Renderer) {
     val member = members.firstOrNull { it.renderer === renderer } ?: return
@@ -173,15 +199,28 @@ class GroupRenderer(
    * its thread first; the future fails when it did, and the speaker then leaves. Call it on the
    * thread the leader is called on.
    */
-  fun add(renderer: Renderer, catchUp: ((Renderer) -> Unit)?): Future<Unit>? {
+  fun add(renderer: Renderer, catchUp: ((Renderer, CatchUp) -> Unit)?): Future<Unit>? {
     val member = Member(nextNumber++, renderer)
     synchronized(sync) { sync.joined(member.number) }
     // In the group before the load is queued, so nothing the group tells it overtakes the load.
-    member.catchingUp = true
+    member.behind.incrementAndGet()
     members += member
-    return on(member) { r ->
+    val progress = object : CatchUp {
+      override val replaced: Boolean
+        get() = member.loads.get() > 0
+
+      override fun plays() {
+        member.joined.complete(Unit)
+      }
+    }
+    val queued = on(member) { r ->
       try {
-        catchUp?.invoke(r)
+        try {
+          catchUp?.invoke(r, progress)
+        } catch (e: Exception) {
+          // The stream it was loading may be gone because of the newer load.
+          if (!progress.replaced) throw e
+        }
         // Lowered like the others while a fade or the bedtime routine holds them down.
         val lowered = scale
         if (lowered < 1f) {
@@ -191,12 +230,14 @@ class GroupRenderer(
           }
         }
       } catch (e: Exception) {
-        leave(member, "failed")
-        throw e
+        leave(member, "failed", cause = e)
       } finally {
-        member.catchingUp = false
+        member.behind.decrementAndGet()
+        // Otherwise the load that replaced it says whether it joined.
+        if (!progress.replaced) member.joined.complete(Unit)
       }
     }
+    return if (queued == null) null else member.joined
   }
 
   /**
@@ -246,10 +287,16 @@ class GroupRenderer(
     leave(member, "removed", notify = false)
   }
 
-  private fun leave(member: Member, why: String, notify: Boolean = true) {
+  private fun leave(member: Member, why: String, notify: Boolean = true, cause: Exception? = null) {
     if (!members.remove(member)) return
     synchronized(sync) { sync.forget(member.number) }
     if (notify) onLeft(member.renderer)
+    // Last, so whoever waited for it to join finds it already gone.
+    if (notify) {
+      member.joined.completeExceptionally(cause ?: CastException("The speaker left: $why"))
+    } else {
+      member.joined.complete(Unit)
+    }
     log("group: a speaker left ($why), ${members.size + 1} left")
     // Runs after whatever it was still doing; a call stuck on the network ends with the socket.
     runCatching { member.thread.execute { runCatching { member.renderer.close() } } }
@@ -263,10 +310,37 @@ class GroupRenderer(
       null
     }
 
-  /** Runs [block] on the leader here and on every follower alongside; a follower that throws leaves. */
-  private fun all(block: (Renderer) -> Unit) {
+  /** A command for a speaker still catching up: it runs in turn, and no one waits for it (M150). */
+  private fun inTurn(member: Member, loads: Boolean, block: (Renderer) -> Unit) {
+    val load = if (loads) member.loads.incrementAndGet() else member.loads.get()
+    member.behind.incrementAndGet()
+    val queued = on(member) { r ->
+      try {
+        // Only the newest load matters; a slow speaker would fall further behind with each. One that
+        // left in the meantime does nothing more.
+        if (member in members && (!loads || load == member.loads.get())) block(r)
+        if (loads && load == member.loads.get()) member.joined.complete(Unit)
+      } catch (e: Exception) {
+        // A command for what a newer load replaces may be refused: that load decides.
+        if (load == member.loads.get()) leave(member, "failed", cause = e)
+      } finally {
+        // It is judged by its place only once it has had a moment after its last command.
+        synchronized(sync) { if (member in members) sync.joined(member.number) }
+        member.behind.decrementAndGet()
+      }
+    }
+    if (queued == null) member.behind.decrementAndGet()
+  }
+
+  /**
+   * Runs [block] on the leader here and on every follower alongside; a follower that throws leaves.
+   * [loads] says that it loads something.
+   */
+  private fun all(loads: Boolean = false, block: (Renderer) -> Unit) {
     synchronized(sync) { sync.commanded() }
-    val pending = members.map { m -> m to on(m, block) }
+    val (late, ready) = members.partition { it.catchingUp }
+    for (member in late) inTurn(member, loads, block)
+    val pending = ready.map { m -> m to on(m, block) }
     try {
       block(leader)
     } finally {
@@ -287,7 +361,7 @@ class GroupRenderer(
 
   override fun load(media: CastMedia, startMs: Long, autoplay: Boolean, speed: Float) {
     live = media.live
-    all { it.load(media, startMs, autoplay, speed) }
+    all(loads = true) { it.load(media, startMs, autoplay, speed) }
   }
 
   override fun play() = all { it.play() }

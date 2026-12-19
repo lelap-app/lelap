@@ -1,3 +1,4 @@
+// Receives the Assistant's “play X on Lelap” and passes it to the playback service.
 package app.lelap.audio
 
 import android.app.Activity
