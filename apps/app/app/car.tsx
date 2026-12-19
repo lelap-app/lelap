@@ -122,7 +122,8 @@ function WideButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
-      style={({ pressed }) => ({
+      className="active:opacity-70"
+      style={{
         flex: 1,
         minHeight: height,
         borderRadius: 24,
@@ -135,8 +136,7 @@ function WideButton({
         backgroundColor: palette.surface,
         borderWidth: 1,
         borderColor: palette.border,
-        opacity: pressed ? 0.7 : 1,
-      })}
+      }}
     >
       <Icon name={icon} size={32} color={active && !disabled ? palette.accentText : color} />
       <Text
@@ -229,7 +229,8 @@ export default function CarMode() {
       onPress={() => router.back()}
       accessibilityRole="button"
       accessibilityLabel={t('Leave car mode')}
-      style={({ pressed: down }) => ({
+      className="active:opacity-70"
+      style={{
         minHeight: 64,
         minWidth: 112,
         borderRadius: 32,
@@ -238,8 +239,7 @@ export default function CarMode() {
         justifyContent: 'center',
         borderWidth: 1,
         borderColor: palette.border,
-        backgroundColor: down ? palette.surface : 'transparent',
-      })}
+      }}
     >
       <Text style={{ color: palette.text }} className="text-heading font-bold">
         {t('Exit')}
