@@ -2193,8 +2193,9 @@ class PlaybackService : MediaLibraryService() {
           handler.removeCallbacks(pauseSettled)
           player.pause()
           cancelSleepTimer()
-          player.clearMediaItems()
+          // Before the player is emptied: it then reports its end, which is not the book's.
           current = null
+          player.clearMediaItems()
           forgetJournaledBook()
           backOffer.clear()
         }
