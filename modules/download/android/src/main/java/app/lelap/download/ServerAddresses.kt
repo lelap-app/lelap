@@ -34,7 +34,9 @@ object ServerAddresses {
 
   /**
    * Runs [fetch] at each address in turn while the one before is silent, and returns the address
-   * that answered. When every one is silent, the first one's error; any other error at once.
+   * that answered. When every one is silent, the first one's error; any other error at once. One
+   * that only didn't answer comes before another machine's key, which would end the download for
+   * good: away from home the server may just be out of reach for now.
    */
   suspend fun firstAnswering(addresses: List<String>, fetch: suspend (String) -> Unit): String {
     var first: Exception? = null
@@ -44,7 +46,7 @@ object ServerAddresses {
         return address
       } catch (e: Exception) {
         if (!silent(e)) throw e
-        if (first == null) first = e
+        if (first == null || (first is PermanentFailure && e !is PermanentFailure)) first = e
       }
     }
     throw first ?: java.io.IOException("No address to download from")

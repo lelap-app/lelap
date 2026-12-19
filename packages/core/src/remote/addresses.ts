@@ -166,8 +166,10 @@ export async function tryAddresses<T>(
     try {
       return await attempt(other);
     } catch (second) {
-      // Both silent: the first address's error, the one the user typed first.
-      throw notThere(second) ? error : second;
+      if (!notThere(second)) throw second;
+      // Both silent: the first address's error, the one the user typed first. Another machine's key
+      // there says nothing about a server that is only out of reach at its other address.
+      throw isConnectionError(error) ? error : second;
     }
   }
 }

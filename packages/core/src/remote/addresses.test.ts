@@ -233,4 +233,13 @@ describe('SMB and SFTP servers with two addresses', () => {
       code: 'ERR_NETFS_HOST_KEY_CHANGED',
     });
   });
+
+  it('calls a server out of reach, not changed, when only its other address is silent', async () => {
+    for (const changed of [smb.url, smb.alsoUrl]) {
+      const answer = tryAddresses(new AddressBook(), 'r', serverAddresses(smb), (at) =>
+        failing(at === changed ? 'ERR_NETFS_HOST_KEY_CHANGED' : 'ERR_NETFS_TIMEOUT'),
+      );
+      await expect(answer).rejects.toMatchObject({ code: 'ERR_NETFS_TIMEOUT' });
+    }
+  });
 });
