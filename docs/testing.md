@@ -85,7 +85,7 @@ offline, the background engine, sync on one device, and UI features.
 - **Build:** release builds of `main` at 0.1.3 and later, signed with a test key, on an Android 17
   emulator (Google APIs image). No phone. A test add-on server on the Mac, reached through
   `adb reverse`, gave the add-on checks their waits, errors and copies.
-- **Passed:** 82 checks, ticked in their milestone files with what was seen.
+- **Passed:** 134 checks, ticked in their milestone files with what was seen.
 - **Found and fixed:** a folder's square picture is its cover
   ([#355](https://github.com/lelap-app/lelap/pull/355)); touch targets under 48 dp
   ([#356](https://github.com/lelap-app/lelap/pull/356)); an empty screen when a page already open
@@ -101,7 +101,9 @@ offline, the background engine, sync on one device, and UI features.
   paused scan ([#365](https://github.com/lelap-app/lelap/pull/365)); a bookmark and a shared place
   that began 5 to 15 s early ([#367](https://github.com/lelap-app/lelap/pull/367)); a book marked
   as finished by switching to a profile with nothing played
-  ([#369](https://github.com/lelap-app/lelap/pull/369)).
+  ([#369](https://github.com/lelap-app/lelap/pull/369)); car mode and the player on small screens
+  ([#371](https://github.com/lelap-app/lelap/pull/371)); the 4x2 widget that kept the 4x1 layout
+  on an upright phone ([#372](https://github.com/lelap-app/lelap/pull/372)).
 - **Removed as obsolete:** a phone turned sideways (M44) and Discover turned sideways (M71), since
   only car mode turns on a phone (M107); eight tools in the player's row (M88), since M140 moved
   most under More; the leftover `localhost:8787` add-ons (M3), a one-off for the first test phone;
