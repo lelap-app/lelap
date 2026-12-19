@@ -384,6 +384,9 @@ Protection: tag ruleset for `v*`, required reviewer on `release`, branch protect
 
 ## Android notes
 
+- Targets Android 17 (`targetSdkVersion` 37 in `app.json`), so sound may only start from the
+  playback service, a visible screen or an exact alarm; anything else is muted and logged as
+  `AudioHardening`.
 - Foreground service types `mediaPlayback` and `dataSync`; `POST_NOTIFICATIONS`,
   `REQUEST_INSTALL_PACKAGES`.
 - Ask for a battery optimisation exemption on first download.
