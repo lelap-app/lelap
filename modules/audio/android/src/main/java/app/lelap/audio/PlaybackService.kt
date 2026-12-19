@@ -1204,11 +1204,13 @@ class PlaybackService : MediaLibraryService() {
       notePendingSeek(currentMediaItemIndex, positionMs)
       super.seekTo(positionMs)
     }
-    override fun seekTo(mediaItemIndex: Int, positionMs: Long) =
-      sought(mediaItemIndex, positionMs) {
-        notePendingSeek(mediaItemIndex, positionMs)
-        super.seekTo(mediaItemIndex, positionMs)
+    override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+      val (index, position) = SeekRules.reach(durations(), mediaItemIndex, positionMs)
+      sought(index, position) {
+        notePendingSeek(index, position)
+        super.seekTo(index, position)
       }
+    }
     // Play on an ended book comes here (Media3's play button); not a jump the listener made.
     override fun seekToDefaultPosition() = super.seekToDefaultPosition()
     override fun seekToDefaultPosition(mediaItemIndex: Int) = sought(mediaItemIndex, null) { super.seekToDefaultPosition(mediaItemIndex) }
