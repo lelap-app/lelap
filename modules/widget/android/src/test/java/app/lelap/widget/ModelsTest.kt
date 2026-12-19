@@ -78,6 +78,10 @@ class ModelsTest {
     assertEquals(TileModel(TileState.ACTIVE, "Moby Dick", "Playing"), Models.tile(playing))
     assertEquals(TileModel(TileState.INACTIVE, "Moby Dick", "Paused"), Models.tile(playing!!.copy(playing = false)))
     assertEquals(TileModel(TileState.INACTIVE, "Lelap", "Not playing"), Models.tile(null))
+    // A tap changes the words with the colour, so TalkBack never reads the state before it.
+    assertEquals(TileModel(TileState.INACTIVE, "Moby Dick", "Paused"), Models.tappedTile(playing))
+    assertEquals(TileModel(TileState.ACTIVE, "Moby Dick", "Playing"), Models.tappedTile(playing.copy(playing = false)))
+    assertEquals(TileModel(TileState.ACTIVE, "Lelap", "Playing"), Models.tappedTile(null))
   }
 
   @Test fun followsTheProfilesLanguage() {
