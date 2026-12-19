@@ -6,7 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { I18nManager, Text, View } from 'react-native';
+import { I18nManager, Platform, Text, View } from 'react-native';
 
 import { AddonReviewHost } from '../src/addonReview';
 import { currentLanguage, subscribeLanguage } from '../src/i18n';
@@ -46,7 +46,7 @@ import { Rail } from '../src/components/Rail';
 import { StillScreen } from '../src/components/StillScreen';
 import { endNav } from '../src/navTiming';
 import { startupMark } from '../src/startup';
-import { SCREENS, singularId } from '../src/routes';
+import { reopenOnTop, SCREENS, singularId } from '../src/routes';
 
 /** Installs the default add-ons on first start and refreshes manifests on every start. */
 function AddonSync() {
@@ -159,6 +159,8 @@ export default function RootLayout() {
                     <HingeSide fold={fold} side="first">
                       <Stack
                         key={look}
+                        // A browser moves a page that is open already; Android opens it anew.
+                        {...(Platform.OS === 'web' ? {} : { UNSTABLE_router: reopenOnTop })}
                         // A screen under a pushed one holds still (M151); a timed move ends here.
                         screenLayout={({ children }) => <StillScreen>{children}</StillScreen>}
                         screenListeners={({ route }) => ({ focus: () => endNav(route.name) })}
