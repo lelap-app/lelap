@@ -59,6 +59,20 @@ jobs:
     env:
       SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
     steps:
+      # "Re-run" deploys that run's commit again, which would put old code over a newer deploy. A first
+      # run may be behind main: the commits after it can be outside this workflow's paths.
+      - &not-old-run
+        name: Not an old run started again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_RUN_ATTEMPT" != 1 ]; then
+            tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+            if [ "$GITHUB_SHA" != "$tip" ]; then
+              echo "::error::$GITHUB_SHA is no longer main's newest commit ($tip). Start a new run on main instead."
+              exit 1
+            fi
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -66,7 +80,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          # No cache: a job holding a deploy secret never restores one.
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
@@ -89,6 +104,7 @@ jobs:
     env:
       SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
     steps:
+      - *not-old-run
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -96,7 +112,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          # No cache: a job holding a deploy secret never restores one.
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
@@ -122,6 +139,7 @@ jobs:
     env:
       SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
     steps:
+      - *not-old-run
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -129,7 +147,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          # No cache: a job holding a deploy secret never restores one.
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
@@ -153,6 +172,7 @@ jobs:
     env:
       SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
     steps:
+      - *not-old-run
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -160,7 +180,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          # No cache: a job holding a deploy secret never restores one.
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
@@ -193,6 +214,7 @@ jobs:
     env:
       SKIP_INSTALL_SIMPLE_GIT_HOOKS: '1'
     steps:
+      - *not-old-run
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -200,7 +222,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          # No cache: a job holding a deploy secret never restores one.
+          package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       # Email on state changes is optional: the binding exists only when a sender is set.
       - if: vars.STATUS_EMAIL_FROM != ''
