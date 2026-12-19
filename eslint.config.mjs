@@ -35,7 +35,7 @@ export default defineConfig([
   },
   {
     // Babel, Metro, Tailwind and Expo config plugins load these CommonJS files.
-    files: ['apps/app/*.config.js', 'apps/app/plugins/*.js'],
+    files: ['apps/app/*.config.js', 'apps/app/plugins/*.js', 'apps/app/metro/*.js'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
 ]);
