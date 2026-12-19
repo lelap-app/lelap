@@ -297,7 +297,8 @@ async function onFallbackState(armed: Fallback, state: audio.PlayerState): Promi
     const bookId = addItem(armed.meta, copy);
     // Set before the load: what the player reports from now on is about this copy.
     armed.state = { bookId, tried: [...armed.state.tried, copyKey(copy)], seen: false };
-    await playBook(bookId);
+    // The book is still loaded with the copy that failed.
+    await playBook(bookId, true, true);
   } catch {
     disarmFallback();
   }
