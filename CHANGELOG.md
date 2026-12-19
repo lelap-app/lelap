@@ -19,6 +19,7 @@ and no new permissions.
   playing in the web app moves along too, and a download gets its cover from the address that
   answers. (#347)
 - The app is a little smaller. (#330)
+- Lelap is built for Android 17. (#351)
 - The web app stays smooth while it saves a big library. (#344)
 - Text in the web app follows the text size set in the browser. (#349)
 - Updates over the air download only what changed, once this version has had its first one.
