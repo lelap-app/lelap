@@ -310,4 +310,46 @@ class GroupRendererTest {
     eventually { left.size == 1 }
     assertEquals(0, group.followerCount)
   }
+
+  @Test(timeout = 10_000L)
+  fun aCommandForWhatANewerLoadReplacedMayFailWhileASpeakerJoins() {
+    val refusesPause = object : Renderer by Fake("b", playing(0L)) {
+      override fun pause() = throw CastException("nothing to pause")
+    }
+    val group = GroupRenderer(Fake("a", playing(0L)), emptyList(), { now }, {})
+    val gate = java.util.concurrent.CountDownLatch(1)
+    val joined = group.add(refusesPause) { _, _ -> gate.await() }
+    group.load(media, 20_000L, autoplay = true, speed = 1f)
+    group.pause()
+    group.load(media, 30_000L, autoplay = true, speed = 1f)
+    gate.countDown()
+    joined!!.get()
+    assertEquals(1, group.followerCount)
+  }
+
+  @Test(timeout = 10_000L)
+  fun aSpeakerTakenOutWhileItJoinsPlaysNothingMore() {
+    val joining = Fake("b", playing(0L))
+    val group = GroupRenderer(Fake("a", playing(0L)), emptyList(), { now }, {})
+    val gate = java.util.concurrent.CountDownLatch(1)
+    group.add(joining) { _, _ -> gate.await() }
+    group.load(media, 20_000L, autoplay = true, speed = 1f)
+    group.remove(joining)
+    gate.countDown()
+    eventually { joining.closed }
+    assertEquals(emptyList<String>(), joining.calls.toList())
+  }
+
+  @Test(timeout = 10_000L)
+  fun aSpeakerHasNotJoinedWhenTheLoadThatReplacedItsCatchUpFails() {
+    val broken = Fake("b", playing(0L), fails = true)
+    val group = GroupRenderer(Fake("a", playing(0L)), emptyList(), { now }, {})
+    val gate = java.util.concurrent.CountDownLatch(1)
+    val joined = group.add(broken) { _, _ -> gate.await() }
+    group.load(media, 20_000L, autoplay = true, speed = 1f)
+    gate.countDown()
+    val failure = runCatching { joined!!.get() }.exceptionOrNull()
+    assertEquals("b failed", failure?.cause?.message)
+    eventually { group.followerCount == 0 }
+  }
 }

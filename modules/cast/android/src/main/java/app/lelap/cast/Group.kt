@@ -149,6 +149,9 @@ class GroupRenderer(
 
     /** Counts the loads it was told, so one a newer load replaced can be left out. */
     val loads = AtomicInteger()
+
+    /** Done once it plays or left: for whoever waits for it to join. */
+    val joined = CompletableFuture<Unit>()
   }
 
   /**
@@ -202,13 +205,12 @@ class GroupRenderer(
     // In the group before the load is queued, so nothing the group tells it overtakes the load.
     member.behind.incrementAndGet()
     members += member
-    val joined = CompletableFuture<Unit>()
     val progress = object : CatchUp {
       override val replaced: Boolean
         get() = member.loads.get() > 0
 
       override fun plays() {
-        joined.complete(Unit)
+        member.joined.complete(Unit)
       }
     }
     val queued = on(member) { r ->
@@ -228,14 +230,15 @@ class GroupRenderer(
           }
         }
       } catch (e: Exception) {
+        member.joined.completeExceptionally(e)
         leave(member, "failed")
-        joined.completeExceptionally(e)
       } finally {
         member.behind.decrementAndGet()
-        joined.complete(Unit)
+        // Otherwise the load that replaced it says whether it joined.
+        if (!progress.replaced) member.joined.complete(Unit)
       }
     }
-    return if (queued == null) null else joined
+    return if (queued == null) null else member.joined
   }
 
   /**
@@ -287,6 +290,7 @@ class GroupRenderer(
 
   private fun leave(member: Member, why: String, notify: Boolean = true) {
     if (!members.remove(member)) return
+    if (notify) member.joined.completeExceptionally(CastException("The speaker left: $why")) else member.joined.complete(Unit)
     synchronized(sync) { sync.forget(member.number) }
     if (notify) onLeft(member.renderer)
     log("group: a speaker left ($why), ${members.size + 1} left")
@@ -304,14 +308,20 @@ class GroupRenderer(
 
   /** A command for a speaker still catching up: it runs in turn, and no one waits for it (M150). */
   private fun inTurn(member: Member, loads: Boolean, block: (Renderer) -> Unit) {
-    val load = if (loads) member.loads.incrementAndGet() else 0
+    val load = if (loads) member.loads.incrementAndGet() else member.loads.get()
     member.behind.incrementAndGet()
     val queued = on(member) { r ->
       try {
-        // Only the newest load matters; a slow speaker would fall further behind with each.
-        if (!loads || load == member.loads.get()) block(r)
+        // Only the newest load matters; a slow speaker would fall further behind with each. One that
+        // left in the meantime does nothing more.
+        if (member in members && (!loads || load == member.loads.get())) block(r)
+        if (loads && load == member.loads.get()) member.joined.complete(Unit)
       } catch (e: Exception) {
-        if (!loads || load == member.loads.get()) leave(member, "failed")
+        // A command for what a newer load replaces may be refused: that load decides.
+        if (load == member.loads.get()) {
+          member.joined.completeExceptionally(e)
+          leave(member, "failed")
+        }
       } finally {
         // It is judged by its place only once it has had a moment after its last command.
         synchronized(sync) { if (member in members) sync.joined(member.number) }
