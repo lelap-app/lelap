@@ -350,6 +350,6 @@ class GroupRendererTest {
     gate.countDown()
     val failure = runCatching { joined!!.get() }.exceptionOrNull()
     assertEquals("b failed", failure?.cause?.message)
-    eventually { group.followerCount == 0 }
+    assertEquals(0, group.followerCount)
   }
 }
