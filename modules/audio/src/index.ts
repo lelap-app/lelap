@@ -215,6 +215,7 @@ declare class LelapAudioModule extends NativeModule<LelapAudioEvents> {
   seekTo(index: number, positionMs: number): Promise<void>;
   takeJournal(): Promise<JournalEntry | null>;
   play(): Promise<void>;
+  keepPlace(): Promise<void>;
   pause(): Promise<void>;
   seekBy(deltaMs: number): Promise<void>;
   skipToPart(index: number): Promise<void>;
@@ -275,6 +276,11 @@ export function takeJournal(): Promise<JournalEntry | null> {
 
 export function play(): Promise<void> {
   return native.play();
+}
+
+/** The listener picked the place the player stands at: the next `play` doesn't rewind from it. */
+export function keepPlace(): Promise<void> {
+  return native.keepPlace();
 }
 
 export function pause(): Promise<void> {
