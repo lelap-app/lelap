@@ -30,13 +30,13 @@ const device =
 const arm64Phone = device('arm64-v8a', 'armeabi-v7a', 'armeabi');
 const arm32Phone = device('armeabi-v7a', 'armeabi');
 
-/** A release file as the workflow writes it since M54: one APK per CPU type. */
+/** A release file as the workflow wrote it from M54 to 0.1.4: arm64 and 32-bit ARM. */
 const split = (tag: string): ReleaseInfo => {
   const v = version(tag);
   const apks = (['arm64-v8a', 'armeabi-v7a'] as const).map((abi) => ({
     abi,
-    versionCode: abiVersionCode(v, abi),
-    url: `https://dl.example.org/apk/${apkName(v, abi)}`,
+    versionCode: versionCode(v) * 10 + (abi === 'arm64-v8a' ? 2 : 1),
+    url: `https://dl.example.org/apk/lelap-${tag}${abi === 'arm64-v8a' ? '' : '-armv7'}.apk`,
     sha256: (abi === 'arm64-v8a' ? 'b' : 'c').repeat(64),
     size: abi === 'arm64-v8a' ? 37 : 29,
   }));
@@ -51,6 +51,12 @@ const split = (tag: string): ReleaseInfo => {
     apks,
     publishedAt: '2026-11-17T00:00:00Z',
   };
+};
+
+/** A release file as the workflow writes it now: arm64 only. */
+const arm64Only = (tag: string): ReleaseInfo => {
+  const info = split(tag);
+  return { ...info, apks: info.apks?.filter((apk) => apk.abi === 'arm64-v8a') };
 };
 
 const release = (version: string): ReleaseInfo => {
@@ -98,23 +104,22 @@ describe('release versions', () => {
 });
 
 describe('the Play bundle', () => {
-  it('sits above both APKs of its release, so moving to Play is an upgrade', () => {
+  it('sits above the APK of its release, so moving to Play is an upgrade', () => {
     const v = version('v0.1.1');
     expect(bundleVersionCode(v)).toBe(101_993);
     expect(bundleVersionCode(v)).toBeGreaterThan(abiVersionCode(v, 'arm64-v8a'));
-    expect(bundleVersionCode(v)).toBeLessThan(abiVersionCode(version('v0.1.2'), 'armeabi-v7a'));
+    expect(bundleVersionCode(v)).toBeLessThan(abiVersionCode(version('v0.1.2'), 'arm64-v8a'));
     expect(bundleName(v)).toBe('lelap-0.1.1-play.aab');
   });
 });
 
 describe('one APK per CPU type', () => {
-  it('gives each CPU type its own versionCode above every earlier release', () => {
+  it('gives the APK a versionCode above every earlier release', () => {
     const v = version('v0.1.0-beta.5');
-    expect(abiVersionCode(v, 'armeabi-v7a')).toBe(100_051);
     expect(abiVersionCode(v, 'arm64-v8a')).toBe(100_052);
     // Single-APK releases before M54 used versionCode() directly: 0.1.0-beta.4 was 10004.
-    expect(abiVersionCode(v, 'armeabi-v7a')).toBeGreaterThan(versionCode(version('v0.1.0-beta.4')));
-    expect(abiVersionCode(version('v1.2.0'), 'armeabi-v7a')).toBeGreaterThan(
+    expect(abiVersionCode(v, 'arm64-v8a')).toBeGreaterThan(versionCode(version('v0.1.0-beta.4')));
+    expect(abiVersionCode(version('v1.2.0'), 'arm64-v8a')).toBeGreaterThan(
       abiVersionCode(version('v1.2.0-beta.3'), 'arm64-v8a'),
     );
     // Android's ceiling for versionCode.
@@ -122,12 +127,10 @@ describe('one APK per CPU type', () => {
     expect(parseVersion('v210.0.0')).toBeNull();
   });
 
-  it('keeps the plain file name for arm64', () => {
+  it('names the APKs', () => {
     const v = version('v1.2.0');
-    expect(apkName(v, 'arm64-v8a')).toBe('lelap-1.2.0.apk');
-    expect(apkName(v, 'armeabi-v7a')).toBe('lelap-1.2.0-armv7.apk');
-    expect(apkName(v, 'arm64-v8a', 'fdroid')).toBe('lelap-1.2.0-fdroid.apk');
-    expect(apkName(v, 'armeabi-v7a', 'fdroid')).toBe('lelap-1.2.0-fdroid-armv7.apk');
+    expect(apkName(v)).toBe('lelap-1.2.0.apk');
+    expect(apkName(v, 'fdroid')).toBe('lelap-1.2.0-fdroid.apk');
   });
 
   it('still reads release files from before M54', () => {
@@ -177,6 +180,11 @@ describe('one APK per CPU type', () => {
   it('offers nothing to a device the release has no APK for', () => {
     const info = split('0.1.0-beta.5');
     expect(pickUpdate(10_004, 'beta', null, info, device('x86_64'))).toBeNull();
+  });
+
+  it('offers a 32-bit phone nothing newer than the last release with a 32-bit APK', () => {
+    expect(pickUpdate(1, 'stable', arm64Only('0.2.0'), null, arm32Phone)).toBeNull();
+    expect(pickUpdate(1, 'stable', arm64Only('0.2.0'), null, arm64Phone)?.version).toBe('0.2.0');
   });
 
   it('compares stable and beta by the APK this phone would get', () => {

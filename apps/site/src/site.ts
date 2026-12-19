@@ -10,10 +10,9 @@ export const site = {
   appHost: `listen.${domain}`,
   appUrl: `https://listen.${domain}`,
   downloadsHost: `dl.${domain}`,
-  // The release workflow copies each stable APK to latest.apk next to latest.json: the 64-bit
-  // ARM build, with the 32-bit one as latest-armv7.apk.
+  // The release workflow copies each stable APK to latest.apk next to latest.json (64-bit
+  // ARM).
   apkUrl: `https://dl.${domain}/latest.apk`,
-  apk32Url: `https://dl.${domain}/latest-armv7.apk`,
   releaseInfoUrl: `https://dl.${domain}/latest.json`,
   repoUrl,
   releasesUrl: `${repoUrl}/releases`,
@@ -34,6 +33,5 @@ export const site = {
     import.meta.env.PUBLIC_LELAP_RELEASED === 'true',
   playUrl: 'https://play.google.com/store/apps/details?id=app.lelap',
   betaApkUrl: `https://dl.${domain}/beta.apk`,
-  betaApk32Url: `https://dl.${domain}/beta-armv7.apk`,
   betaInfoUrl: `https://dl.${domain}/beta.json`,
 } as const;

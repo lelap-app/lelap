@@ -1,17 +1,17 @@
-// Release builds for the CPUs phones and tablets have. x86 and x86_64 are for emulators and a few
-// Chromebooks; leaving them out halves native build time and APK size. `expo run:android` passes
+// Release builds for 64-bit ARM, the CPU of phones and tablets. x86 and x86_64 are for emulators
+// and a few Chromebooks, and 32-bit ARM for old phones (dropped after 0.1.4); leaving them out
+// saves native build time and APK size. `expo run:android` passes
 // the connected device's CPU on the command line, which wins, so emulators still get dev builds.
 //
-// Releases build one APK per CPU type (`-PreactNativeArchitectures=arm64-v8a`), each with its own
-// versionCode: app.json's code times ten plus a digit for the CPU, the scheme of
+// The APK (`-PreactNativeArchitectures=arm64-v8a`) has its own versionCode: app.json's code times ten plus a digit for the CPU, the scheme of
 // `abiVersionCode` in packages/core/src/release.ts. Builds for several CPUs end in 0, unless
-// `-PlelapVersionDigit` names the digit: the Play bundle has both CPU types and ends in 3 (M161).
+// `-PlelapVersionDigit` names the digit: the Play bundle ends in 3 (M161).
 const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugins');
 
-const ARCHITECTURES = 'arm64-v8a,armeabi-v7a';
+const ARCHITECTURES = 'arm64-v8a';
 
 // Must match ABI_DIGIT in packages/core/src/release.ts; the release workflow checks each APK.
-const DIGITS = "['armeabi-v7a': 1, 'arm64-v8a': 2]";
+const DIGITS = "['arm64-v8a': 2]";
 
 module.exports = function withArchitectures(config) {
   config = withGradleProperties(config, (mod) => {

@@ -17,15 +17,15 @@ or a previous description.
 
 ## What you need to know first
 
-| Fact                 | Where it comes from                                                                                                                                                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Version rules        | `packages/core/src/release.ts`: `vMAJOR.MINOR.PATCH` or `-beta.N`; minor and patch at most 99, beta 1–98. Beta versionCode sits below its stable.                                                                                                                  |
-| What the tag deploys | APK, OTA, images, and sync to production (beta and stable tags alike: beta apps use it). The web app, catalog, proxy and updates deploy on every merge to `main` already (`web.yml`, `services.yml`), so they are live before the tag.                             |
-| Site state           | Repository variables `LELAP_BETA` and `LELAP_RELEASED` (read by `site.yml`). `apps/site/src/site.ts` turns them into `site.beta` and `site.released`.                                                                                                              |
-| SDK                  | Released on its own through Changesets and `sdk.yml`, not by the app tag. See `packages/sdk/README.md`.                                                                                                                                                            |
-| F-Droid              | Every tag builds F-Droid APKs, but F-Droid itself only picks up stable tags, and only after the recipe in `docs/fdroid/app.lelap.yml` is submitted to fdroiddata. Release notes: `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, one per CPU type. |
-| APKs                 | One per CPU type: `lelap-<version>.apk` (arm64) and `lelap-<version>-armv7.apk`, the same for F-Droid with `-fdroid`. versionCode is `versionCode()` times ten plus 2 (arm64) or 1 (32-bit); `node scripts/release.mts apk vX.Y.Z arm64-v8a` prints it.            |
-| Who may do what      | You prepare files and a pull request. The user merges, approves the `release` environment, pushes tags and changes repository variables, or tells you in chat to do one of those specific things.                                                                  |
+| Fact                 | Where it comes from                                                                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Version rules        | `packages/core/src/release.ts`: `vMAJOR.MINOR.PATCH` or `-beta.N`; minor and patch at most 99, beta 1–98. Beta versionCode sits below its stable.                                                                                                |
+| What the tag deploys | APK, OTA, images, and sync to production (beta and stable tags alike: beta apps use it). The web app, catalog, proxy and updates deploy on every merge to `main` already (`web.yml`, `services.yml`), so they are live before the tag.           |
+| Site state           | Repository variables `LELAP_BETA` and `LELAP_RELEASED` (read by `site.yml`). `apps/site/src/site.ts` turns them into `site.beta` and `site.released`.                                                                                            |
+| SDK                  | Released on its own through Changesets and `sdk.yml`, not by the app tag. See `packages/sdk/README.md`.                                                                                                                                          |
+| F-Droid              | Every tag builds F-Droid APKs, but F-Droid itself only picks up stable tags, and only after the recipe in `docs/fdroid/app.lelap.yml` is submitted to fdroiddata. Release notes: `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. |
+| APKs                 | 64-bit ARM only: `lelap-<version>.apk`, and `lelap-<version>-fdroid.apk` for F-Droid. versionCode is `versionCode()` times ten plus 2; `node scripts/release.mts apk vX.Y.Z arm64-v8a` prints it.                                                |
+| Who may do what      | You prepare files and a pull request. The user merges, approves the `release` environment, pushes tags and changes repository variables, or tells you in chat to do one of those specific things.                                                |
 
 ## Steps
 
@@ -99,8 +99,8 @@ Newest version on top:
   names (module names, milestone numbers, function names). Link the PR number.
 - A stable entry summarises all its betas; keep the beta entries below it.
 - Stable only: `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`, plain text, at most
-  500 characters, the highlights of the same entry. One file per CPU type with the same text:
-  `abiVersionCode` from `release.ts` (0.2.0 → `200991` and `200992`).
+  500 characters, the highlights of the same entry. Its code is
+  `abiVersionCode` from `release.ts` (0.2.0 → `200992`).
 - Never name piracy-related services, torrent indexes or file hosters, even when describing a
   fix or a refusal (see the hard rules in `AGENTS.md`).
 
@@ -135,9 +135,8 @@ or “Android only” that no longer holds, or “lower the volume” where ther
 - **App version:** `node scripts/release.mts stamp vX.Y.Z` and commit `apps/app/app.json`, beta
   and stable alike. F-Droid's update check reads the base versionCode from it at the tag, and
   the release workflow stops a stable tag whose `app.json` doesn't match (a beta gets a warning).
-- **F-Droid recipe** (`docs/fdroid/app.lelap.yml`), stable only: two `Builds` entries (one per
-  CPU type) with `versionName`, `versionCode` and `commit`, and `CurrentVersion`,
-  `CurrentVersionCode` (the arm64 code). Once the recipe is in fdroiddata, F-Droid adds these
+- **F-Droid recipe** (`docs/fdroid/app.lelap.yml`), stable only: one `Builds` entry with `versionName`, `versionCode` and `commit`, and `CurrentVersion`,
+  `CurrentVersionCode`. Once the recipe is in fdroiddata, F-Droid adds these
   itself from the committed `app.json`; the copy here only keeps up. The first submission
   follows `docs/fdroid/README.md` (it swaps the tag in `commit` for the full hash); ask the user
   whether this release is the one to submit, and make the landing page's F-Droid card say the same.
@@ -168,11 +167,11 @@ or “Android only” that no longer holds, or “lower the volume” where ther
      version, and its `url` downloads. Not after a JavaScript-only release (same runtime, bundle
      published over the air): the file keeps the previous APK on purpose, and the run says so in
      a notice.
-   - `gh release view vX.Y.Z` lists four APKs (direct and F-Droid, arm64 and `-armv7`), the
+   - `gh release view vX.Y.Z` lists two APKs (direct and F-Droid), the
      Play bundle `lelap-X.Y.Z-play.aab`,
      `SHA256SUMS` and `release.json`.
    - The images exist: `docker manifest inspect ghcr.io/lelap-app/web:X.Y.Z`.
-   - The F-Droid APKs rebuild from source on Ubuntu: `gh workflow run verify-fdroid.yml -f
+   - The F-Droid APK rebuilds from source on Ubuntu: `gh workflow run verify-fdroid.yml -f
 tag=vX.Y.Z`, then `gh run watch` (about an hour). A failure keeps both APKs as the run's
      `mismatch-<abi>` artifact for `diffoscope`.
 5. Site state: the first beta needs `LELAP_BETA=true`; the first stable needs

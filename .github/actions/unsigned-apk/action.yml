@@ -9,7 +9,7 @@ inputs:
     description: direct, fdroid or play (the Google Play bundle)
     required: true
   abi:
-    description: arm64-v8a or armeabi-v7a; `bundle` for play
+    description: arm64-v8a; `bundle` for play
     required: true
   tag:
     description: The release tag the APK is stamped with

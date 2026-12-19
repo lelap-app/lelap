@@ -30,13 +30,12 @@ export function versionCode(v: Version): number {
   return v.major * 1_000_000 + v.minor * 10_000 + v.patch * 100 + (v.beta ?? 99);
 }
 
-/** The CPU types release APKs are built for, one APK each. The first is the default download. */
-export const ABIS = ['arm64-v8a', 'armeabi-v7a'] as const;
+/** The CPU types release APKs are built for, one APK each. 32-bit ARM had its own until 0.1.4. */
+export const ABIS = ['arm64-v8a'] as const;
 export type Abi = (typeof ABIS)[number];
 
-// The last digit of a per-CPU versionCode. 64-bit sits above 32-bit, so a phone that runs both
-// prefers it. `plugins/withArchitectures.js` writes the same digits into the Gradle build.
-const ABI_DIGIT: Record<Abi, number> = { 'armeabi-v7a': 1, 'arm64-v8a': 2 };
+// The last digit of a per-CPU versionCode. 1 was 32-bit ARM's. `plugins/withArchitectures.js` writes the same digits into the Gradle build.
+const ABI_DIGIT: Record<Abi, number> = { 'arm64-v8a': 2 };
 
 /**
  * The versionCode of one CPU type's APK: `versionCode(v)` times ten plus a digit for the CPU.
@@ -47,7 +46,7 @@ export function abiVersionCode(v: Version, abi: Abi): number {
 }
 
 /**
- * The Google Play bundle's versionCode (M161): one code for both CPU types, above both APKs', so a
+ * The Google Play bundle's versionCode (M161): above the APKs', so a
  * phone moving from a direct or F-Droid APK to the Play build gets an upgrade, not a downgrade.
  */
 export function bundleVersionCode(v: Version): number {
@@ -59,14 +58,9 @@ export const bundleName = (v: Version): string => `lelap-${formatVersion(v)}-pla
 
 export const isAbi = (value: string): value is Abi => (ABIS as readonly string[]).includes(value);
 
-/** File names on the downloads host and GitHub Releases: the arm64 APK keeps the plain name. */
-export function apkName(
-  v: Version,
-  abi: Abi,
-  distribution: 'direct' | 'fdroid' = 'direct',
-): string {
-  const suffix = `${distribution === 'fdroid' ? '-fdroid' : ''}${abi === 'arm64-v8a' ? '' : '-armv7'}`;
-  return `lelap-${formatVersion(v)}${suffix}.apk`;
+/** File names on the downloads host and GitHub Releases. */
+export function apkName(v: Version, distribution: 'direct' | 'fdroid' = 'direct'): string {
+  return `lelap-${formatVersion(v)}${distribution === 'fdroid' ? '-fdroid' : ''}.apk`;
 }
 
 export type Channel = 'stable' | 'beta';
