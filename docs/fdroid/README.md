@@ -11,6 +11,10 @@ Examples use `1.0.0`. For another version, `node scripts/release.mts apk vX.Y.Z 
 
 Every item must hold, or the merge request stalls.
 
+- [ ] Lelap has been **developed in public for six months**, so from 2027-05-16 (the repository is
+      from 2026-11-16), or has “been proven to have some users”: F-Droid's
+      [inclusion policy](https://f-droid.org/docs/Inclusion_Policy/), read 2026-12-19. Any stable
+      version will do; it doesn't have to be 1.0.0.
 - [ ] A **stable tag** (`v1.0.0`, not a beta) is released. F-Droid's update check only follows tags
       matching `^v[0-9]+\.[0-9]+\.[0-9]+$`.
 - [ ] Its GitHub release has both F-Droid APKs, `SHA256SUMS` and the attestations:
@@ -146,27 +150,27 @@ self-hostable server.
 
 **Checklist.** Tick what holds; for Lelap:
 
-| Item                                                           | Lelap                                                                                               |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Complies with the inclusion policy                             | yes: free licence, no Google Play services or Firebase, casting over open protocols                 |
-| Author notified                                                | yes, you are the author                                                                             |
-| Fastlane metadata upstream                                     | yes, `fastlane/metadata/android/en-US` with summary, description, images, changelogs                |
-| Docs items (guide, templates, metadata reference, quick start) | tick once you've read them; they're links in the template                                           |
-| Title `New app: Lelap`                                         | yes                                                                                                 |
-| Fork public, branch not protected                              | check under the fork's **Settings → Repository → Protected branches**                               |
-| Related fdroiddata and RFP issues referenced                   | search [rfp](https://gitlab.com/fdroid/rfp/issues) for "Lelap"; none: delete the `Closes rfp#` line |
-| One app per merge request                                      | yes                                                                                                 |
-| `metadata/app.lelap.yml`, valid YAML, LF line endings          | yes                                                                                                 |
-| No summary, description or images in the merge request         | yes: the **Changes** tab shows only `metadata/app.lelap.yml`                                        |
-| Releases tagged, auto update on                                | yes: `AutoUpdateMode: Version`, `UpdateCheckMode: Tags`                                             |
-| Issue tracker and contact                                      | yes: `IssueTracker` in the recipe                                                                   |
-| AuthorName                                                     | yes: `Lelap`                                                                                        |
-| External repos as submodules                                   | not applicable: none                                                                                |
-| Reproducible builds                                            | yes: `binary:` and `AllowedAPKSigningKeys`                                                          |
-| ABI split                                                      | yes: one entry per CPU type                                                                         |
-| Only the latest version, no disabled versions                  | yes, after step 2                                                                                   |
-| `commit` is the full hash                                      | yes, after step 2                                                                                   |
-| Pipelines pass, warnings explained                             | tick when green (step 7)                                                                            |
+| Item                                                           | Lelap                                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Complies with the inclusion policy                             | yes, from 2027-05-16 (step 1): free licence, no Google Play services or Firebase, casting over open protocols |
+| Author notified                                                | yes, you are the author                                                                                       |
+| Fastlane metadata upstream                                     | yes, `fastlane/metadata/android/en-US` with summary, description, images, changelogs                          |
+| Docs items (guide, templates, metadata reference, quick start) | tick once you've read them; they're links in the template                                                     |
+| Title `New app: Lelap`                                         | yes                                                                                                           |
+| Fork public, branch not protected                              | check under the fork's **Settings → Repository → Protected branches**                                         |
+| Related fdroiddata and RFP issues referenced                   | search [rfp](https://gitlab.com/fdroid/rfp/issues) for "Lelap"; none: delete the `Closes rfp#` line           |
+| One app per merge request                                      | yes                                                                                                           |
+| `metadata/app.lelap.yml`, valid YAML, LF line endings          | yes                                                                                                           |
+| No summary, description or images in the merge request         | yes: the **Changes** tab shows only `metadata/app.lelap.yml`                                                  |
+| Releases tagged, auto update on                                | yes: `AutoUpdateMode: Version`, `UpdateCheckMode: Tags`                                                       |
+| Issue tracker and contact                                      | yes: `IssueTracker` in the recipe                                                                             |
+| AuthorName                                                     | yes: `Lelap`                                                                                                  |
+| External repos as submodules                                   | not applicable: none                                                                                          |
+| Reproducible builds                                            | yes: `binary:` and `AllowedAPKSigningKeys`                                                                    |
+| ABI split                                                      | yes: one entry per CPU type                                                                                   |
+| Only the latest version, no disabled versions                  | yes, after step 2                                                                                             |
+| `commit` is the full hash                                      | yes, after step 2                                                                                             |
+| Pipelines pass, warnings explained                             | tick when green (step 7)                                                                                      |
 
 Under **Reproducible builds** it helps to add one line: "The recipe builds unsigned APKs and
 publishes our signed ones from the GitHub release when they match; we check this on every tag
