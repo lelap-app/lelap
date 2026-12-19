@@ -1,3 +1,4 @@
+// Which of a release's APKs this device installs.
 package app.lelap.updater
 
 /** Which of a release's APKs this device installs. Pure, so it is tested on the JVM. */

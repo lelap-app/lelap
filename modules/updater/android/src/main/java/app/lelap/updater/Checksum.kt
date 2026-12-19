@@ -1,3 +1,4 @@
+// SHA-256 checks of downloaded APKs.
 package app.lelap.updater
 
 import java.io.File

@@ -1,3 +1,4 @@
+// A receiver that speaks FCast, an open casting protocol.
 package app.lelap.cast
 
 import android.util.Log

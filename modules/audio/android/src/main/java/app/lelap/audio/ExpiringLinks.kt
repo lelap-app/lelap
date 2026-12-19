@@ -1,3 +1,4 @@
+// What to do when a stream's link has expired: open it again, or give up.
 package app.lelap.audio
 
 /** What to do after a load failed with an HTTP status. */

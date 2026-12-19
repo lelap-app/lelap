@@ -1,3 +1,4 @@
+// The Quick Settings tile: play or pause the current book.
 package app.lelap.widget
 
 import android.app.Activity

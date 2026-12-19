@@ -1,3 +1,4 @@
+// The lines native code shows, in one language.
 package app.lelap.text
 
 import org.json.JSONObject

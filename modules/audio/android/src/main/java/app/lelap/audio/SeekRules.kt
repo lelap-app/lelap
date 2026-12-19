@@ -1,3 +1,4 @@
+// The arithmetic of skips, smart rewind and seeks across a book's parts.
 package app.lelap.audio
 
 /** Pure seek arithmetic for skip buttons and smart rewind. */

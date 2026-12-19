@@ -1,3 +1,4 @@
+// The sound effects' signal processing: voice boost, even loudness, mono and volume.
 package app.lelap.audio
 
 import kotlin.math.PI

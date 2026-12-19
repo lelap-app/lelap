@@ -1,3 +1,4 @@
+// Reads a file's tags, cover and length.
 package app.lelap.library
 
 import android.content.Context

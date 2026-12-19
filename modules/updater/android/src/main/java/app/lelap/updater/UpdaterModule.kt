@@ -1,3 +1,4 @@
+// Downloads, checks and installs an update of the app.
 package app.lelap.updater
 
 import android.app.PendingIntent

@@ -1,3 +1,4 @@
+// The connection to a receiver or a group of them, and what it is told to play.
 package app.lelap.cast
 
 import android.content.Context
@@ -445,12 +446,12 @@ class CastLink private constructor(
     // leader's place (M150), else the group loads it again together.
     val own = if (media?.live == true && !stopped) joinStream(0L) else null
     val restart = media?.live == true && own == null
-    val catchUp: ((Renderer) -> Unit)? = when {
-      own != null -> { r -> catchUpLive(r, own, playing) }
+    val catchUp: ((Renderer, GroupRenderer.CatchUp) -> Unit)? = when {
+      own != null -> { r, group -> catchUpLive(r, own, playing, group) }
       restart || stopped -> null
       else -> {
         val speed = first.speed
-        { r -> r.load(media!!, status!!.positionMs, playing, speed) }
+        { r, _ -> r.load(media!!, status!!.positionMs, playing, speed) }
       }
     }
     val loaded = g.add(joining, catchUp)
@@ -467,15 +468,18 @@ class CastLink private constructor(
 
   /**
    * Loads a newcomer's own rendered stream, on its thread; one that took long to load gets a
-   * second stream that much further ahead, so it lands near the others ([LiveJoin]).
+   * second stream that much further ahead, so it lands near the others ([LiveJoin]). Not when the
+   * group loaded the part again meanwhile: the speaker loads that next.
    */
-  private fun catchUpLive(r: Renderer, request: CastRequest, playing: Boolean) {
+  private fun catchUpLive(r: Renderer, request: CastRequest, playing: Boolean, group: GroupRenderer.CatchUp) {
     val live = request.live ?: return
     val started = android.os.SystemClock.elapsedRealtime()
     val first = liveMedia(request, live, alongside = true)
+    if (group.replaced) return server().withdraw(first.url)
     r.load(first, 0L, playing, 1f)
+    group.plays()
     val took = android.os.SystemClock.elapsedRealtime() - started
-    val lead = if (playing) LiveJoin.secondLead(took) else null
+    val lead = if (playing && !group.replaced) LiveJoin.secondLead(took) else null
     Log.i(TAG, "group: a speaker joined a rendered stream, loaded in $took ms")
     val again = lead?.let { joinStream(it) }?.live ?: return
     r.load(liveMedia(request, again, alongside = true), 0L, playing, 1f)
