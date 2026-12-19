@@ -14,6 +14,7 @@ import {
   buildManifest,
   fileName,
   updateIdFrom,
+  updatesServiceFrom,
 } from '../services/updates/src/manifest.ts';
 import {
   CHANNELS,
@@ -69,6 +70,8 @@ for (const file of [launchAsset, ...assets]) {
 }
 
 const expoClient = JSON.parse(readFileSync(configFile, 'utf8')) as Record<string, unknown>;
+// The updates service, which the app asks for this manifest, can also answer with a patch.
+const service = updatesServiceFrom(expoClient);
 const manifest = buildManifest({
   id,
   createdAt: new Date(createdAt).toISOString(),
@@ -76,6 +79,7 @@ const manifest = buildManifest({
   launchAsset,
   assets,
   baseUrl: `${baseUrl.replace(/\/$/, '')}/${folder}`,
+  ...(service ? { bundleBaseUrl: `${service}/${folder}` } : {}),
   expoClient,
 });
 const signature = sign('sha256', Buffer.from(manifest, 'utf8'), createPrivateKey(key)).toString(
