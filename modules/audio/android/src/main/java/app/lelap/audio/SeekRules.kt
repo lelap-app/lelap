@@ -86,4 +86,12 @@ object SeekRules {
     val last = lengths.lastIndex
     return if (last <= index) index to lengthMs else last to lengths[last].coerceAtLeast(0L)
   }
+
+  /**
+   * Where a seek to [positionMs] of part [index] lands now: past the end of a part the player
+   * knows, on into the parts after it. The app may not know that length yet, since the player
+   * opens the next part ahead.
+   */
+  fun reach(lengths: List<Long>, index: Int, positionMs: Long): Pair<Int, Long> =
+    pastPart(lengths, index, positionMs, lengths.getOrElse(index) { 0L }) ?: (index to positionMs)
 }
