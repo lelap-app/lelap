@@ -384,6 +384,9 @@ Protection: tag ruleset for `v*`, required reviewer on `release`, branch protect
 
 ## Android notes
 
+- Targets Android 17 (`targetSdkVersion` 37 in `app.json`), so sound only plays from the
+  playback service or a visible screen; anything else is muted and logged as `AudioHardening`. The
+  bedtime alarm only reaches a service that already plays.
 - Foreground service types `mediaPlayback` and `dataSync`; `POST_NOTIFICATIONS`,
   `REQUEST_INSTALL_PACKAGES`.
 - Ask for a battery optimisation exemption on first download.
