@@ -45,4 +45,6 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return context.resolveRequest(context, moduleName, platform);
 };
 
-module.exports = withNativeWind(config, { input: './global.css' });
+// NativeWind counts a rem as 14 on Android, which made every h-12 button 42 dp; 16 is what Tailwind
+// and the web app use, so 12 is the 48 dp a finger needs.
+module.exports = withNativeWind(config, { input: './global.css', inlineRem: 16 });
