@@ -257,6 +257,9 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
   const landscape = (below !== undefined && !coverless) || (!pane && dims.width > dims.height);
   // Below a hinge the status bar is on the other half.
   const top = below !== undefined ? 0 : insets.top;
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [detailsHeight, setDetailsHeight] = useState(0);
+  const around = headerHeight > 0 && detailsHeight > 0 ? headerHeight + detailsHeight : 0;
   const [sheet, setSheet] = useState<
     | 'chapters'
     | 'bookmarks'
@@ -443,12 +446,16 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
   const left = total > 0 ? (total - position) / Math.max(0.5, state.speed) : 0;
   const percent = total > 0 ? Math.round((position / total) * 100) : 0;
 
-  // Sideways, the cover fills the height beside the controls.
+  // Sideways, the cover fills the height beside the controls. Upright it takes what the header and
+  // the controls leave, once measured, so Play and the tools stay on a short screen.
   const coverSize = landscape
     ? Math.max(120, Math.min(320, (below ?? dims.height) - top - insets.bottom - 48))
-    : pane
-      ? 240
-      : 280;
+    : Math.round(
+        Math.max(
+          96,
+          Math.min(pane ? 240 : 280, dims.height - top - insets.bottom - 48 - (around || 440)),
+        ),
+      );
 
   const header = (
     <>
@@ -804,13 +811,13 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
           </View>
         ) : (
           <>
-            {header}
+            <View onLayout={(e) => setHeaderHeight(e.nativeEvent.layout.height)}>{header}</View>
             {coverless ? (
               <View className="flex-1" />
             ) : (
-              <View className="min-h-48 flex-1 items-center justify-center py-4">{cover}</View>
+              <View className="flex-1 items-center justify-center py-4">{cover}</View>
             )}
-            {details}
+            <View onLayout={(e) => setDetailsHeight(e.nativeEvent.layout.height)}>{details}</View>
           </>
         )}
 
