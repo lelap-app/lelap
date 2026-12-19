@@ -1,3 +1,4 @@
+// Saves a cover so that one cut short never counts as whole.
 package app.lelap.library
 
 import java.io.File

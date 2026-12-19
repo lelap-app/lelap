@@ -1,3 +1,4 @@
+// Cast device authentication: the challenge and the check of the receiver's answer.
 package app.lelap.cast
 
 import java.io.ByteArrayInputStream

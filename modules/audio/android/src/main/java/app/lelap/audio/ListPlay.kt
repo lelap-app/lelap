@@ -1,3 +1,4 @@
+// The playlist the service follows beside Up Next, also with the app closed.
 package app.lelap.audio
 
 import org.json.JSONArray

@@ -1,3 +1,4 @@
+// Scans for chapters from silences in the background.
 package app.lelap.library
 
 import android.app.NotificationManager

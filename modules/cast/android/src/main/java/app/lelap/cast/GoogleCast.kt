@@ -1,3 +1,4 @@
+// A receiver that speaks Google's Cast v2.
 package app.lelap.cast
 
 import android.annotation.SuppressLint

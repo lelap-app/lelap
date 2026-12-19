@@ -1,3 +1,4 @@
+// Failures worded in the profile's language.
 package app.lelap.text
 
 import java.io.IOException

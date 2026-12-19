@@ -1,3 +1,4 @@
+// The custom session commands and extras the service and the app's module share.
 package app.lelap.audio
 
 import androidx.media3.session.SessionResult

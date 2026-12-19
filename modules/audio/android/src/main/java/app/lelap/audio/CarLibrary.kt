@@ -1,3 +1,4 @@
+// What Android Auto lists: the books, queue and catalogs the app last handed over.
 package app.lelap.audio
 
 import app.lelap.text.NativeCatalog

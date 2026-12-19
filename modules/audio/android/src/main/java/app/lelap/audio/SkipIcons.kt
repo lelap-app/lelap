@@ -1,3 +1,4 @@
+// The skip buttons' icons for each interval.
 package app.lelap.audio
 
 import androidx.media3.session.CommandButton

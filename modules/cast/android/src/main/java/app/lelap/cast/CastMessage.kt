@@ -1,3 +1,4 @@
+// The Cast v2 wire message, encoded and decoded by hand.
 package app.lelap.cast
 
 import java.io.ByteArrayOutputStream

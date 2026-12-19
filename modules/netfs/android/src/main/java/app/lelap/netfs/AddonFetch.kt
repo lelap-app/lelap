@@ -1,3 +1,4 @@
+// The fetch of the add-on sandbox, kept away from the phone's own network.
 package app.lelap.netfs
 
 import java.io.IOException

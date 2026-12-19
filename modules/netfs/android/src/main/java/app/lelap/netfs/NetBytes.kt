@@ -1,3 +1,4 @@
+// Reads parts of a file on an SMB or SFTP server, for tags and chapters.
 package app.lelap.netfs
 
 import java.io.InputStream

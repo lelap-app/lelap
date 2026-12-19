@@ -1,3 +1,4 @@
+// Receives Android's answer to an update's install.
 package app.lelap.updater
 
 import android.content.BroadcastReceiver

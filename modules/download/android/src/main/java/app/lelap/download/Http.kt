@@ -1,3 +1,4 @@
+// Downloads one file over HTTP, going on where an earlier run stopped.
 package app.lelap.download
 
 import app.lelap.text.NativeCatalog
