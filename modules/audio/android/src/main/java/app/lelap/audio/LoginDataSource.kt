@@ -1,3 +1,4 @@
+// Media3's data source for files behind an HTTP login.
 package app.lelap.audio
 
 import android.net.Uri

@@ -1,3 +1,4 @@
+// Which of a server's two addresses a download uses.
 package app.lelap.download
 
 import app.lelap.netfs.NetFailure

@@ -1,3 +1,4 @@
+// The steps of the sleep timer button on the notification and lock screen.
 package app.lelap.audio
 
 import app.lelap.text.NativeCatalog

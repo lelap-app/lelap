@@ -1,3 +1,4 @@
+// Covers saved on the phone, as addresses Android Auto can open.
 package app.lelap.audio
 
 import java.security.MessageDigest

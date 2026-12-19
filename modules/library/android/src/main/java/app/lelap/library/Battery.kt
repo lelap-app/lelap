@@ -1,3 +1,4 @@
+// Whether the battery is low, for the chapter scan.
 package app.lelap.library
 
 import android.content.Context

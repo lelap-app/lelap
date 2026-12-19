@@ -1,3 +1,4 @@
+// Google's two Cast root certificates, for device authentication.
 package app.lelap.cast
 
 import java.security.MessageDigest

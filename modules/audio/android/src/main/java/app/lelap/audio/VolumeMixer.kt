@@ -1,3 +1,4 @@
+// Combines ducking, the sleep timer's fade and the bedtime volume into one.
 package app.lelap.audio
 
 /**

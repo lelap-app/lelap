@@ -1,3 +1,4 @@
+// What the widget and the tile show, decided without Android.
 package app.lelap.widget
 
 import app.lelap.text.NativeCatalog

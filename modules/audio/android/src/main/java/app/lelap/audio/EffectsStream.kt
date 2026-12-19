@@ -1,3 +1,4 @@
+// Decodes a part, runs the sound effects and encodes it again for a cast receiver.
 package app.lelap.audio
 
 import android.content.Context

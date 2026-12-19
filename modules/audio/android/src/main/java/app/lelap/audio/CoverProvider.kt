@@ -1,3 +1,4 @@
+// Serves saved covers to Android Auto, one grant per cover.
 package app.lelap.audio
 
 import android.content.ContentProvider

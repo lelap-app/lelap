@@ -1,3 +1,4 @@
+// A book playing on a receiver: what it is told, and where the book is.
 package app.lelap.cast
 
 import kotlin.math.abs

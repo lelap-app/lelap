@@ -1,3 +1,4 @@
+// When a download may run, resume or try again.
 package app.lelap.download
 
 /** What to do with a response to a (possibly ranged) request for a part. */

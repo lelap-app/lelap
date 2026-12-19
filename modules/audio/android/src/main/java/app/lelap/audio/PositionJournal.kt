@@ -1,3 +1,4 @@
+// The book that is loaded and its place, saved so playback can go on after a restart.
 package app.lelap.audio
 
 import org.json.JSONArray

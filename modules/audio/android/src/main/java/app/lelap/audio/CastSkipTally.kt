@@ -1,3 +1,4 @@
+// The time skip silence saved while the phone renders a part for a receiver.
 package app.lelap.audio
 
 import app.lelap.cast.RenderClock

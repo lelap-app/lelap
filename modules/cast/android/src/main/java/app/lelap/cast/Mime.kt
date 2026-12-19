@@ -1,3 +1,4 @@
+// A file's audio type from its extension.
 package app.lelap.cast
 
 object Mime {

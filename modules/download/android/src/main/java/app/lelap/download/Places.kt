@@ -1,3 +1,4 @@
+// Where downloaded books live: private storage or a folder the listener chose.
 package app.lelap.download
 
 import android.content.Context

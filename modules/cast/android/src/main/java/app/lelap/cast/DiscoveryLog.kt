@@ -1,3 +1,4 @@
+// What discovery did, in words and counts, for the diagnostics log.
 package app.lelap.cast
 
 /**

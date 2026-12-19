@@ -1,3 +1,4 @@
+// Takes the translated lines from JavaScript when the language changes.
 package app.lelap.text
 
 import android.content.Context

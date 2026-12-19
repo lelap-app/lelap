@@ -1,3 +1,4 @@
+// Loads the cover for the widget and keeps the last one.
 package app.lelap.widget
 
 import android.content.Context
