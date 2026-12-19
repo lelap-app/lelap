@@ -1,3 +1,4 @@
+// Player events for the app's diagnostics log, without titles, files or addresses.
 package app.lelap.audio
 
 import org.json.JSONArray

@@ -1,3 +1,4 @@
+// Live stations: what they play now, from ICY and ID3 metadata.
 package app.lelap.audio
 
 import androidx.media3.common.Metadata

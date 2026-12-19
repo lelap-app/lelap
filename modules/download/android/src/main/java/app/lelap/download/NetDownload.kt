@@ -1,3 +1,4 @@
+// Downloads one file from an SMB or SFTP server, going on where an earlier run stopped.
 package app.lelap.download
 
 import app.lelap.netfs.NetFailure

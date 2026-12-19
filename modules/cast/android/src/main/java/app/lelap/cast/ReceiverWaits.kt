@@ -1,3 +1,4 @@
+// How long a receiver's statuses lag a command, learnt from the receiver.
 package app.lelap.cast
 
 import kotlin.math.ceil

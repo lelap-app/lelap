@@ -1,3 +1,4 @@
+// Tells JavaScript about a foldable's hinge.
 package app.lelap.fold
 
 import android.app.Activity

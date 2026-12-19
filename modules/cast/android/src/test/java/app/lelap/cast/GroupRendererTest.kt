@@ -113,7 +113,7 @@ class GroupRendererTest {
     val leader = Fake("a", playing(0L))
     val group = GroupRenderer(leader, emptyList(), { now }, {})
     val joining = Fake("b", playing(0L))
-    val loaded = group.add(joining) { it.load(media, 12_000L, true, 1f) }
+    val loaded = group.add(joining) { r, _ -> r.load(media, 12_000L, true, 1f) }
     group.pause()
     loaded!!.get()
     assertEquals(1, group.followerCount)
@@ -127,7 +127,7 @@ class GroupRendererTest {
     val left = mutableListOf<Renderer>()
     val group = GroupRenderer(Fake("a", playing(0L)), emptyList(), { now }, {}, onLeft = { left += it })
     val broken = Fake("b", playing(0L), fails = true)
-    val loaded = group.add(broken) { it.load(media, 0L, true, 1f) }
+    val loaded = group.add(broken) { r, _ -> r.load(media, 0L, true, 1f) }
     assertTrue(runCatching { loaded!!.get() }.isFailure)
     assertEquals(0, group.followerCount)
     assertEquals(listOf<Renderer>(broken), left)
@@ -138,7 +138,7 @@ class GroupRendererTest {
     val group = GroupRenderer(Fake("a", playing(0L, volume = 0.3f)), emptyList(), { now }, {})
     group.scale = 0.5f
     val joining = Fake("b", playing(0L, volume = 0.4f))
-    group.add(joining) { it.load(media, 0L, true, 1f) }!!.get()
+    group.add(joining) { r, _ -> r.load(media, 0L, true, 1f) }!!.get()
     assertEquals(listOf("load 0", "volume 0.2"), joining.calls.toList())
     group.remove(joining)
     val deadline = System.currentTimeMillis() + 2_000L
@@ -236,8 +236,78 @@ class GroupRendererTest {
     val joining = Fake("b", playing(0L))
     val group = GroupRenderer(leader, emptyList(), { now }, {})
     val gate = java.util.concurrent.CountDownLatch(1)
-    group.add(joining) { gate.await() }
+    group.add(joining) { _, _ -> gate.await() }
     assertEquals(null, group.handOver { it })
     gate.countDown()
+  }
+
+  private fun eventually(what: () -> Boolean) {
+    val deadline = System.currentTimeMillis() + 2_000L
+    while (!what() && System.currentTimeMillis() < deadline) Thread.sleep(10L)
+    assertTrue(what())
+  }
+
+  @Test(timeout = 10_000L)
+  fun noOneWaitsForASpeakerStillJoiningAndItLoadsOnlyTheNewest() {
+    val leader = Fake("a", playing(0L))
+    val joining = Fake("b", playing(0L))
+    val group = GroupRenderer(leader, emptyList(), { now }, {})
+    val gate = java.util.concurrent.CountDownLatch(1)
+    group.add(joining) { _, _ -> gate.await() }
+    // Seeks while the phone renders: the part is loaded again, twice.
+    group.load(media, 20_000L, autoplay = true, speed = 1f)
+    group.load(media, 30_000L, autoplay = true, speed = 1f)
+    group.pause()
+    assertEquals(listOf("load 20000", "load 30000", "pause"), leader.calls)
+    assertEquals(1, group.followerCount)
+    gate.countDown()
+    eventually { joining.calls.size == 2 }
+    assertEquals(listOf("load 30000", "pause"), joining.calls.toList())
+  }
+
+  @Test(timeout = 10_000L)
+  fun aCatchUpThatFailsAfterTheGroupLoadedAgainIsNoReasonToLeave() {
+    val joining = Fake("b", playing(0L))
+    val group = GroupRenderer(Fake("a", playing(0L)), emptyList(), { now }, {})
+    val gate = java.util.concurrent.CountDownLatch(1)
+    var replaced = false
+    val joined = group.add(joining) { _, progress ->
+      gate.await()
+      replaced = progress.replaced
+      throw CastException("that stream is gone")
+    }
+    group.load(media, 20_000L, autoplay = true, speed = 1f)
+    gate.countDown()
+    joined!!.get()
+    eventually { joining.calls.size == 1 }
+    assertTrue(replaced)
+    assertEquals(1, group.followerCount)
+  }
+
+  @Test(timeout = 10_000L)
+  fun aSpeakerHasJoinedOnceItPlaysThoughItStillCatchesUp() {
+    val joining = Fake("b", playing(0L))
+    val group = GroupRenderer(Fake("a", playing(0L)), emptyList(), { now }, {})
+    val gate = java.util.concurrent.CountDownLatch(1)
+    val joined = group.add(joining) { _, progress ->
+      progress.plays()
+      gate.await()
+    }
+    joined!!.get()
+    assertEquals(1, gate.count)
+    gate.countDown()
+  }
+
+  @Test(timeout = 10_000L)
+  fun aCommandThatFailsWhileASpeakerJoinsStillMakesItLeave() {
+    val left = Collections.synchronizedList(mutableListOf<Renderer>())
+    val broken = Fake("b", playing(0L), fails = true)
+    val group = GroupRenderer(Fake("a", playing(0L)), emptyList(), { now }, {}, onLeft = { left += it })
+    val gate = java.util.concurrent.CountDownLatch(1)
+    group.add(broken) { _, _ -> gate.await() }
+    group.pause()
+    gate.countDown()
+    eventually { left.size == 1 }
+    assertEquals(0, group.followerCount)
   }
 }

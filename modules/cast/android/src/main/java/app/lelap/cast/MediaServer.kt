@@ -1,3 +1,4 @@
+// The file server on the phone that receivers fetch a book from.
 package app.lelap.cast
 
 import android.content.Context

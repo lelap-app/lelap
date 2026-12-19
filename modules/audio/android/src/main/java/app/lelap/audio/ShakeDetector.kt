@@ -1,3 +1,4 @@
+// Tells a shake of the phone from other movement, for the sleep timer.
 package app.lelap.audio
 
 import kotlin.math.sqrt

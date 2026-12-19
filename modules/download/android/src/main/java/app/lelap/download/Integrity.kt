@@ -1,3 +1,4 @@
+// Checks a downloaded episode against the hash in its feed.
 package app.lelap.download
 
 import java.io.InputStream

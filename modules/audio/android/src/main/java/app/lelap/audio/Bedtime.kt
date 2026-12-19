@@ -1,3 +1,4 @@
+// The bedtime routine's rules: when its window is open and how quiet it plays.
 package app.lelap.audio
 
 import org.json.JSONObject

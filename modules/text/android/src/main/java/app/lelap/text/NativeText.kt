@@ -1,3 +1,4 @@
+// The profile's language for notifications, the widget and the tile.
 package app.lelap.text
 
 import android.app.NotificationChannel

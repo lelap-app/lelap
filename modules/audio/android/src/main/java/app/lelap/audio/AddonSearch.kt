@@ -1,3 +1,4 @@
+// Voice search in the installed add-ons' search catalogs, over HTTP with the app closed.
 package app.lelap.audio
 
 import org.json.JSONArray
@@ -7,6 +8,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -31,6 +33,7 @@ object AddonSearch {
 
   /** Items per catalog worth offering by voice. */
   private const val PER_CATALOG = 8
+  private const val UPGRADE_REQUIRED = 426
 
   /** An add-on's item in the car: `addon:<type>/<id>`. Types have no slash; IDs may. */
   const val PREFIX = "addon:"
@@ -108,6 +111,13 @@ object AddonSearch {
     },
   )
 
+  /**
+   * The add-ons that answered `426 Upgrade Required` (M156), with the app's revision then: asking
+   * again with the same one gets the same answer. Kept while the process lives; the app keeps its
+   * own list across starts and leaves them out of the library it hands over.
+   */
+  private val refused: MutableSet<Pair<String, Int>> = ConcurrentHashMap.newKeySet()
+
   // Daemon threads: a search left running never keeps the service's process alive.
   private val pool: ExecutorService = Executors.newCachedThreadPool { task ->
     Thread(task, "lelap-voice-search").apply { isDaemon = true }
@@ -119,7 +129,8 @@ object AddonSearch {
    */
   fun search(catalogs: List<SearchCatalog>, query: String, deadlineMs: Long = DEADLINE_MS): List<AddonHit> {
     if (catalogs.isEmpty() || query.isBlank()) return emptyList()
-    val tasks = catalogs.map { catalog -> Callable { parse(get(url(catalog, query), deadlineMs, catalog.protocol), catalog) } }
+    val tasks = catalogs.filterNot { (it.base to it.protocol) in refused }
+      .map { catalog -> Callable { parse(get(catalog, query, deadlineMs), catalog) } }
     val futures = try {
       pool.invokeAll(tasks, deadlineMs, TimeUnit.MILLISECONDS)
     } catch (e: InterruptedException) {
@@ -142,13 +153,14 @@ object AddonSearch {
     if (protocol > 0) put("Lelap-Protocol", protocol.toString())
   }
 
-  private fun get(url: String, timeoutMs: Long, protocol: Int): String {
-    val connection = URL(url).openConnection() as HttpURLConnection
+  private fun get(catalog: SearchCatalog, query: String, timeoutMs: Long): String {
+    val connection = URL(url(catalog, query)).openConnection() as HttpURLConnection
     try {
       connection.connectTimeout = timeoutMs.toInt()
       connection.readTimeout = timeoutMs.toInt()
       connection.instanceFollowRedirects = true
-      for ((name, value) in headers(protocol)) connection.setRequestProperty(name, value)
+      for ((name, value) in headers(catalog.protocol)) connection.setRequestProperty(name, value)
+      if (connection.responseCode == UPGRADE_REQUIRED) refused += catalog.base to catalog.protocol
       if (connection.responseCode !in 200..299) throw IOException("HTTP ${connection.responseCode}")
       return connection.inputStream.bufferedReader().use { it.readText() }
     } finally {

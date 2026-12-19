@@ -1,3 +1,4 @@
+// The bridge between JavaScript and SMB and SFTP servers.
 package app.lelap.netfs
 
 import expo.modules.kotlin.exception.CodedException

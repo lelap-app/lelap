@@ -1,3 +1,4 @@
+// Chapters from an mp3's ID3 tag.
 package app.lelap.library
 
 import java.nio.charset.Charset

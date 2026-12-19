@@ -1,3 +1,4 @@
+// What plays now, as the playback service saved it.
 package app.lelap.widget
 
 import android.content.Context

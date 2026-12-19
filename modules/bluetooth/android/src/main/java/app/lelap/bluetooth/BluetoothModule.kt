@@ -1,3 +1,4 @@
+// Tells JavaScript about connected Bluetooth audio devices and their battery.
 package app.lelap.bluetooth
 
 import android.Manifest

@@ -1,3 +1,4 @@
+// Counts listening time and what skip silence and speed saved, for the stats.
 package app.lelap.audio
 
 import org.json.JSONArray

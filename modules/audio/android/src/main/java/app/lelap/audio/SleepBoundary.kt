@@ -1,3 +1,4 @@
+// Where a sleep timer set to the end of a chapter or episode stops.
 package app.lelap.audio
 
 /** What a sleep timer counts down to. */

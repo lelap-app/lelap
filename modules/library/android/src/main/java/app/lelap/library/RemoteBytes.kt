@@ -1,3 +1,4 @@
+// Reads parts of a file on a server over HTTP, for tags and chapters.
 package app.lelap.library
 
 import java.io.IOException

@@ -1,3 +1,4 @@
+// Whether this install may update itself.
 package app.lelap.updater
 
 /** Whether this install may update itself. Pure, so it is tested on the JVM. */

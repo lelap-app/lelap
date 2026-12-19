@@ -1,3 +1,4 @@
+// Lists the files below a folder on an SMB or SFTP server.
 package app.lelap.netfs
 
 /** A file below the walked folder: [path] is relative to it, `/`-separated. */

@@ -1,3 +1,4 @@
+// Draws the home screen widget.
 package app.lelap.widget
 
 import android.app.PendingIntent

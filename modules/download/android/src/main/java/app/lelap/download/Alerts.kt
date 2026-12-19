@@ -1,3 +1,4 @@
+// One-off notifications, such as a wanted book that can now be played.
 package app.lelap.download
 
 import android.Manifest
