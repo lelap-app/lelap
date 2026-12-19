@@ -38,7 +38,12 @@ class SilenceDecoder(private val context: Context) {
       } ?: throw IOException("No audio track")
       extractor.selectTrack(track)
       val input = extractor.getTrackFormat(track)
-      if (fromMs > 0) extractor.seekTo(fromMs * 1000, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+      // Read up to the place instead of seeking: in an MP3 Android seeks by the file's table of
+      // contents, which is off by up to 1/256 of the length, yet names the place it was asked for.
+      while (extractor.sampleTime in 0 until (fromMs - PREROLL_MS) * 1000) {
+        if (stopped()) return null
+        if (!extractor.advance()) break
+      }
       val decoder = MediaCodec.createDecoderByType(input.getString(MediaFormat.KEY_MIME)!!)
       codec = decoder
       decoder.configure(input, null, null, 0)
@@ -86,7 +91,7 @@ class SilenceDecoder(private val context: Context) {
         val end = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
         val atMs = info.presentationTimeUs / 1000
         if (atMs > lastMs) lastMs = atMs
-        // A seek lands on the sync frame before the place; what lies before it was scanned.
+        // What lies before the place was scanned; it only gets the decoder going.
         if (info.size > 0 && atMs >= fromMs) {
           val s = scanner ?: decoder.outputFormat.let {
             SilenceScanner(
@@ -130,6 +135,8 @@ class SilenceDecoder(private val context: Context) {
   companion object {
     private const val TIMEOUT_US = 10_000L
     private const val CHECKPOINT_MS = 60_000L
+    // An MP3 frame may need the ones before it to decode.
+    private const val PREROLL_MS = 200L
     // 10 ms each: half a minute without output after the last input.
     private const val MAX_IDLE_AFTER_INPUT = 3_000
   }
