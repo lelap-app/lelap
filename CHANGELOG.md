@@ -2,6 +2,41 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.1.4 (2026-12-19)
+
+Fixes from a long test round on Android 17. It changes the app’s Android code, so 0.1.3 can’t get it
+over the air: install the new APK, or the update from Google Play. No database changes and no new
+permissions.
+
+### Improved
+
+- Buttons, chips and rows on Android are 48 dp, the size that is easy to hit. They were 42. Text has
+  the same size as before. (#356)
+- The player and car mode fit small screens and large display sizes: the cover gives way, and Play
+  shows whole. (#371)
+- Find chapters says within a few seconds that it has started. (#364)
+
+### Fixed
+
+- Car mode’s Exit, chapter and sleep buttons are large buttons again on Android, upright and
+  sideways. (#358, #363, #371)
+- Switching to a profile that hasn’t played anything no longer marks the last book as finished.
+  (#369)
+- A page opened again from further back, such as a book from its series, no longer turns up empty on
+  Android. (#357)
+- A bookmark and a shared place play from their own place, not 5 to 15 seconds before it. (#367)
+- A shared place near the start of a book whose parts have no known length no longer begins too
+  early. (#361)
+- Chapters found in an MP3 are at the right place, also when the search stopped for a low battery and
+  went on later. (#365)
+- When one copy of a book can’t be played, the next add-on’s copy plays. Another source picked on the
+  book’s page takes over at once. (#360)
+- The mini player, the lock screen and the widget name the right chapter for a book that is loaded on
+  pause. (#359)
+- The home screen widget shows its larger layout when you make it taller. (#372)
+- A folder with several pictures shows the square one as the cover, on the phone too. (#355)
+- The back button on Stats is whole and sits where it does on the other pages. (#362)
+
 ## 0.1.3 (2026-12-19)
 
 Servers that follow you from home to away, and fixes. It changes the app’s Android code, so 0.1.2
