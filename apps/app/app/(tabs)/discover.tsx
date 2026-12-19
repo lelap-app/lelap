@@ -21,7 +21,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '../../src/i18n';
-import { fetcher, SHOWN_TYPES, useAddons } from '../../src/addons';
+import { addonPagesQuery, SHOWN_TYPES, useAddons } from '../../src/addons';
 import { useAskWhenVisible, useAvailability } from '../../src/availability';
 import { EmptyState } from '../../src/components/EmptyState';
 import { Icon } from '../../src/components/Icon';
@@ -89,16 +89,17 @@ export default function DiscoverScreen() {
   const tile = Math.floor(((wide ? (space ?? width) : width) - 32 - GAP * (columns - 1)) / columns);
 
   const query = useInfiniteQuery({
-    queryKey: ['discover', APP_PROTOCOL_VERSION, current ? keyOf(current) : null, genre],
+    ...addonPagesQuery(
+      ['discover', APP_PROTOCOL_VERSION, current ? keyOf(current) : null, genre],
+      (asking, pageParam) => {
+        if (!current) return Promise.resolve<MetaPreview[]>([]);
+        const extra: Record<string, string> = {};
+        if (genre) extra.genre = genre;
+        if (pageParam > 0) extra.skip = String(pageParam);
+        return fetchCatalog(asking, current, extra);
+      },
+    ),
     enabled: current !== undefined,
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => {
-      if (!current) return Promise.resolve<MetaPreview[]>([]);
-      const extra: Record<string, string> = {};
-      if (genre) extra.genre = genre;
-      if (pageParam > 0) extra.skip = String(pageParam);
-      return fetchCatalog(fetcher, current, extra);
-    },
     getNextPageParam: (last, pages) =>
       last.length === 0 ? undefined : pages.reduce((sum, page) => sum + page.length, 0),
   });

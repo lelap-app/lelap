@@ -84,7 +84,13 @@ export function cachingFetcher(
     if (!CACHED.test(url)) return fetcher(url, init);
     if (init.cache !== 'no-store') {
       const kept = cache.get(url, now());
-      if (kept) return { ok: true, status: kept.status, json: async () => kept.body };
+      if (kept)
+        return {
+          ok: true,
+          status: kept.status,
+          json: async () => kept.body,
+          freshMs: kept.until - now(),
+        };
     }
     const response = await fetcher(url, init);
     if (!response.ok) return response;
@@ -103,6 +109,31 @@ export function cachingFetcher(
     const seconds = answerMaxAge(body, headers?.get('cache-control'));
     if (seconds > 0) cache.set(url, { status, body, until: now() + seconds * 1000 });
     else cache.delete(url);
-    return { ok: true, status, json: async () => body, ...(headers ? { headers } : {}) };
+    // Many hosts send `max-age=0` on everything, so a 0 counts only when the add-on wrote it.
+    const said = seconds > 0 || (isObject(body) && body.cacheMaxAge === 0);
+    return {
+      ok: true,
+      status,
+      json: async () => body,
+      ...(headers ? { headers } : {}),
+      ...(said ? { freshMs: seconds * 1000 } : {}),
+    };
+  };
+}
+
+/**
+ * A fetcher over `cachingFetcher` that notes the shortest time an answer it got may be used, for
+ * a screen that keeps what it made of them. Null when no add-on said.
+ */
+export function agedFetcher(fetcher: Fetcher): { fetcher: Fetcher; freshMs: () => number | null } {
+  let shortest: number | null = null;
+  return {
+    fetcher: async (url, init) => {
+      const response = await fetcher(url, init);
+      const { freshMs } = response;
+      if (freshMs !== undefined) shortest = Math.min(shortest ?? freshMs, freshMs);
+      return response;
+    },
+    freshMs: () => shortest,
   };
 }
