@@ -2,6 +2,48 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.1.3 (2026-12-19)
+
+Servers that follow you from home to away, and fixes. It changes the app’s Android code, so 0.1.2
+can’t get it over the air: install the new APK, or the update from Google Play. No database changes
+and no new permissions.
+
+### New
+
+- SMB and SFTP servers can have a second address too, such as one for home and one for away, like
+  WebDAV, Jellyfin and Audiobookshelf servers. Lelap uses the one that answers. (#347)
+
+### Improved
+
+- With two addresses, Lelap notices a switch straight from one Wi-Fi network to another, the book
+  playing in the web app moves along too, and a download gets its cover from the address that
+  answers. (#347)
+- The app is a little smaller. (#330)
+- Lelap is built for Android 17. (#351)
+- The web app saves a big library in short steps, so the page can answer in between. (#344)
+- Text in the web app follows the text size set in the browser. (#349)
+- Updates over the air download only what changed, once this version has had its first one.
+  (#341, #350)
+
+### Fixed
+
+- Catalogs, searches and item pages ask an add-on again as soon as its answer runs out, not only
+  after five minutes. (#342)
+- A slow speaker that joins a group while sound effects are on no longer holds up the others, or gets
+  dropped for loading slowly. (#348)
+- When the next part of a book was still being prepared by its source, the player says so instead of
+  showing a general error. (#348)
+- Voice search leaves an add-on alone once it has said it needs a newer Lelap. (#348)
+- The Quick Settings tile says whether the book plays or is paused while the panel is open. (#353)
+
+### Self-hosting and add-on developers
+
+- The Hardcover add-on asks for lists and shelves in smaller steps, ready for Hardcover’s coming limit
+  on how deep a query may go. (#343)
+- The updates service answers with patches for over-the-air updates; nothing to set up. (#341)
+- The protocol docs say how an episode’s ID works, and that Lelap doesn’t list a podcast’s `episodes`
+  yet. (#345)
+
 ## 0.1.2 (2026-12-09)
 
 Ready for Google Play. It changes the app’s Android code, so 0.1.1 can’t get it over the air:
