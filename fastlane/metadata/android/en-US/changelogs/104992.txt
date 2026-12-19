@@ -1,0 +1,3 @@
+Buttons are larger and easier to hit. The player and car mode fit small screens, and car mode's big buttons are back.
+
+Fixed: switching profile no longer marks a book as finished, pages no longer turn up empty, bookmarks and shared places play from their own place, the lock screen names the right chapter, and the home screen widget shows its larger layout.

@@ -9,7 +9,7 @@ pictures are in `fastlane/metadata/android/en-US/`; the pictures come from
 ## Now that the account is ready
 
 In this order. The answers for each form are further down. The first bundle was
-0.1.2's. Each later one, such as `lelap-0.1.3-play.aab`, is attached to its GitHub release when the
+0.1.2's. Each later one, such as `lelap-0.1.4-play.aab`, is attached to its GitHub release when the
 tag workflow has finished.
 
 1. **Create the app** in Play Console: name Lelap, app (not game), free. The package name is set
