@@ -187,7 +187,7 @@ export function CoverBadgeRow({ badges, size }: { badges: CoverBadge[]; size: nu
             numberOfLines={1}
             // Covers keep their size at large font sizes; the full words are in the label.
             maxFontSizeMultiplier={large ? 1.5 : 1.2}
-            className={`font-semibold ${large ? 'text-caption' : 'text-caption'} ${
+            className={`font-semibold text-caption ${large ? 'max-text-[1.5]' : 'max-text-[1.2]'} ${
               badge.kind === 'finished'
                 ? 'text-ink'
                 : badge.kind === 'rating'
