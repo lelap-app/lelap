@@ -160,7 +160,7 @@ const channels: {
   whereHref?: string | undefined;
   text: string;
   link?: { href: string; label: string; primary?: boolean };
-  /** The direct APK: a beta link while in beta, and the 32-bit APK beside it. */
+  /** The direct APK: a beta link while in beta. */
   apk?: boolean;
   later?: boolean;
 }[] = [
@@ -488,8 +488,8 @@ const compose = `services:
               <h3 class="get-title">Android</h3>
               <span class="mono-accent">
                 {site.play
-                  ? t(lang, 'Android 8.0 or newer')
-                  : t(lang, '.apk · Android 8.0 or newer')}
+                  ? t(lang, 'Android 8.0 or newer, 64-bit')
+                  : t(lang, '.apk · Android 8.0 or newer, 64-bit')}
               </span>
             </div>
             {!site.released && (
@@ -519,11 +519,6 @@ const compose = `services:
                       <code class="channel-where">{c.where}</code>
                     ))}
                   <p>{c.text}</p>
-                  {c.apk && (site.released || site.beta) && (
-                    <a class="channel-alt" href={site.beta ? site.betaApk32Url : site.apk32Url}>
-                      {t(lang, 'Older phone with a 32-bit processor? Get the 32-bit .apk')}
-                    </a>
-                  )}
                 </div>
                 {c.later ? (
                   <span class="badge channel-end">{t(lang, 'Later')}</span>
@@ -551,7 +546,7 @@ const compose = `services:
               <p
                 set:html={html(
                   lang,
-                  '<b>Checking the file?</b> <a href="{info}">latest.json</a> lists the version, size and SHA-256 of the current APKs, 64-bit and 32-bit, and each GitHub release carries the same files with a build attestation and a <code>SHA256SUMS</code> list. Compare with <code>sha256sum</code>, or run <code>gh attestation verify</code> against the repository.',
+                  '<b>Checking the file?</b> <a href="{info}">latest.json</a> lists the version, size and SHA-256 of the current APK, and each GitHub release carries the same files with a build attestation and a <code>SHA256SUMS</code> list. Compare with <code>sha256sum</code>, or run <code>gh attestation verify</code> against the repository.',
                   { info: site.releaseInfoUrl },
                 )}
               />
@@ -559,7 +554,7 @@ const compose = `services:
               <p
                 set:html={html(
                   lang,
-                  '<b>Checking the file?</b> <a href="{info}">beta.json</a> lists the version, size and SHA-256 of the current beta APKs, 64-bit and 32-bit, and each GitHub pre-release carries the same files with a build attestation.',
+                  '<b>Checking the file?</b> <a href="{info}">beta.json</a> lists the version, size and SHA-256 of the current beta APK, and each GitHub pre-release carries the same files with a build attestation.',
                   { info: site.betaInfoUrl },
                 )}
               />
@@ -1111,11 +1106,6 @@ const compose = `services:
 
   .channel-copy p {
     margin-top: 4px;
-  }
-
-  .channel-alt {
-    margin-top: 4px;
-    font-size: 13px;
   }
 
   .channel-end {

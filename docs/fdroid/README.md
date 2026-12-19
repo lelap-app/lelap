@@ -5,7 +5,7 @@ Step by step, for the maintainer: from a stable tag to Lelap listed on F-Droid w
 [`app.lelap.yml`](app.lelap.yml) next to this file.
 
 Examples use `1.0.0`. For another version, `node scripts/release.mts apk vX.Y.Z arm64-v8a fdroid`
-(and `armeabi-v7a`) prints the APK names and versionCodes.
+prints the APK name and versionCode.
 
 ## 1. Before you start
 
@@ -17,18 +17,17 @@ Every item must hold, or the merge request stalls.
       version will do; it doesn't have to be 1.0.0.
 - [ ] A **stable tag** (`v1.0.0`, not a beta) is released. F-Droid's update check only follows tags
       matching `^v[0-9]+\.[0-9]+\.[0-9]+$`.
-- [ ] Its GitHub release has both F-Droid APKs, `SHA256SUMS` and the attestations:
-      `gh release view v1.0.0` lists `lelap-1.0.0-fdroid.apk` and `lelap-1.0.0-fdroid-armv7.apk`.
-- [ ] The F-Droid APKs **reproduce on Linux**:
+- [ ] Its GitHub release has the F-Droid APK, `SHA256SUMS` and the attestations:
+      `gh release view v1.0.0` lists `lelap-1.0.0-fdroid.apk`.
+- [ ] The F-Droid APK **reproduces on Linux**:
       `gh workflow run verify-fdroid.yml -f tag=v1.0.0`, then
-      `gh run watch` until both jobs (`Reproduce (arm64-v8a)`, `Reproduce (armeabi-v7a)`) are green.
+      `gh run watch` until `Reproduce (arm64-v8a)` is green.
       F-Droid only publishes our signed APK when its own build is byte for byte the same; a red
       job here means a red build there.
 - [ ] The tag's `apps/app/app.json` holds the stamped `"versionCode"` (the release pull request
       commits it; the release workflow refuses a stable tag without it).
-- [ ] Release notes exist for both codes:
-      `fastlane/metadata/android/en-US/changelogs/10000991.txt` and `10000992.txt` (500 characters
-      at most each).
+- [ ] Release notes exist:
+      `fastlane/metadata/android/en-US/changelogs/10000992.txt` (500 characters at most).
 - [ ] The listing reads right: `fastlane/metadata/android/en-US/` holds `title.txt`,
       `short_description.txt` (80 characters at most), `full_description.txt` (4000 at most),
       `images/icon.png`, `images/featureGraphic.png` and `images/phoneScreenshots/`. F-Droid reads
@@ -41,13 +40,10 @@ In `docs/fdroid/app.lelap.yml`, with the version you submit:
 | Field                   | Value for 1.0.0                                  |
 | ----------------------- | ------------------------------------------------ |
 | `Builds[0].versionName` | `1.0.0`                                          |
-| `Builds[0].versionCode` | `10000991` (armeabi-v7a)                         |
+| `Builds[0].versionCode` | `10000992`                                       |
 | `Builds[0].commit`      | the tag's full commit hash (below), not `v1.0.0` |
-| `Builds[1].versionName` | `1.0.0`                                          |
-| `Builds[1].versionCode` | `10000992` (arm64-v8a)                           |
-| `Builds[1].commit`      | the same hash                                    |
 | `CurrentVersion`        | `1.0.0`                                          |
-| `CurrentVersionCode`    | `10000992` (the arm64 code, the higher one)      |
+| `CurrentVersionCode`    | `10000992`                                       |
 | `AllowedAPKSigningKeys` | already filled; check it as below                |
 | Everything else         | unchanged                                        |
 
@@ -58,7 +54,7 @@ commit the tag points at:
 git fetch --tags origin && git rev-list -n 1 v1.0.0
 ```
 
-Keep only the version you submit in `Builds:` (two entries, one per CPU type); F-Droid asks that
+Keep only the version you submit in `Builds:` (one entry); F-Droid asks that
 older versions are removed before the merge.
 
 Check the signing key against the released APK (`apksigner` is in the Android SDK's
@@ -96,7 +92,7 @@ cp <path-to-your-lelap-checkout>/docs/fdroid/app.lelap.yml metadata/app.lelap.ym
 ```
 
 The file name must be the package name, `app.lelap`, plus `.yml`. Keep the comments: they explain
-the two builds to reviewers.
+the build to reviewers.
 
 Optional, but it saves a review round: let F-Droid's own tools check it. With Docker, from the
 `fdroiddata` folder:
@@ -167,13 +163,13 @@ self-hostable server.
 | AuthorName                                                     | yes: `Lelap`                                                                                                  |
 | External repos as submodules                                   | not applicable: none                                                                                          |
 | Reproducible builds                                            | yes: `binary:` and `AllowedAPKSigningKeys`                                                                    |
-| ABI split                                                      | yes: one entry per CPU type                                                                                   |
+| ABI split                                                      | not applicable: 64-bit ARM only                                                                               |
 | Only the latest version, no disabled versions                  | yes, after step 2                                                                                             |
 | `commit` is the full hash                                      | yes, after step 2                                                                                             |
 | Pipelines pass, warnings explained                             | tick when green (step 7)                                                                                      |
 
-Under **Reproducible builds** it helps to add one line: "The recipe builds unsigned APKs and
-publishes our signed ones from the GitHub release when they match; we check this on every tag
+Under **Reproducible builds** it helps to add one line: "The recipe builds an unsigned APK and
+publishes our signed one from the GitHub release when they match; we check this on every tag
 with a Linux workflow (`.github/workflows/verify-fdroid.yml`)."
 
 F-Droid's runners are free. If GitLab asks for a phone number or a card to run the pipeline,
@@ -181,7 +177,7 @@ don't give one: leave a note in the merge request and the maintainers start it.
 
 ## 7. The pipeline and the review
 
-The merge request runs F-Droid's pipeline: lint, schema check, then a full build of both entries
+The merge request runs F-Droid's pipeline: lint, schema check, then a full build
 in a clean Debian container. Watch it under the merge request's **Pipelines** tab.
 
 - **Build fails on a difference:** the reproduction did not match. Download the job log; it names
@@ -200,8 +196,8 @@ node_modules` already covers the npm tree, as Metro and Hermes build the JavaScr
 - F-Droid's build server builds Lelap in its next cycle; the app appears on f-droid.org within a
   few days, under `https://f-droid.org/packages/app.lelap/`.
 - Later releases need nothing from you: `AutoUpdateMode` and `UpdateCheckMode` pick up each new
-  stable tag, read the versionCode from `app.json` and add both build entries. Each release still
-  needs its two changelog files and a green `verify-fdroid.yml` run.
+  stable tag, read the versionCode from `app.json` and add the build entry. Each release still
+  needs its changelog file and a green `verify-fdroid.yml` run.
 - Tick the M28 Later item and its open checks, set M28 to `done` and run `pnpm roadmap`, and make
   the landing page's F-Droid card link to the listing.
 - Install the direct APK, then the F-Droid one over it (and back): both carry our signature, so
