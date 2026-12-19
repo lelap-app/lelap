@@ -29,10 +29,10 @@ enum class TileState { ACTIVE, INACTIVE }
 data class TileModel(val state: TileState, val label: String, val subtitle: String)
 
 object Models {
-  /** The widget is 4x2 (cover above the controls) from this height; 4x1 below it. */
-  const val TALL_MIN_HEIGHT_DP = 100
+  /** The 4x2 layout (cover above the controls) needs this height to show whole; 4x1 below it. */
+  const val TALL_MIN_HEIGHT_DP = 152
 
-  fun isTall(minHeightDp: Int): Boolean = minHeightDp >= TALL_MIN_HEIGHT_DP
+  fun isTall(heightDp: Int): Boolean = heightDp >= TALL_MIN_HEIGHT_DP
 
   /** In [text]'s language; the book's own title, chapter and author stay as they are. */
   fun widget(now: NowPlayingSnapshot?, text: NativeCatalog = NativeCatalog.ENGLISH): WidgetModel {

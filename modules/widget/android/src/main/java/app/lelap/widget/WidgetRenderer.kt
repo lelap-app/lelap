@@ -36,8 +36,11 @@ object WidgetRenderer {
     val model = Models.widget(NowPlayingSnapshot.read(context), NativeText.get(context))
     val cover = runCatching { CoverLoader.load(context, model.coverUri) }.getOrNull()
     for (id in ids) {
-      val minHeight = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
-      manager.updateAppWidget(id, views(context, model, Models.isTall(minHeight), cover))
+      // The launcher gives the height on its side as the least and the upright one as the most.
+      val options = manager.getAppWidgetOptions(id)
+      val sideways = Models.isTall(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0))
+      val upright = Models.isTall(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0))
+      manager.updateAppWidget(id, RemoteViews(views(context, model, sideways, cover), views(context, model, upright, cover)))
     }
   }
 
