@@ -7,12 +7,17 @@ import {
   netRootUri,
 } from '@lelap/core';
 
+import { atServer } from './addresses';
 import { t } from './i18n';
 import { list, NETFS_ERRORS } from './platform/netfs';
 
-/** Every file below an SMB share's or SFTP server's folder, as a folder on the phone lists. */
-export async function listNetServer(remote: NetfsSource): Promise<ListedFile[]> {
-  return netfsListed(remote, await list(netRootUri(remote), netfsHeaders(remote)));
+/**
+ * Every file below an SMB share's or SFTP server's folder, as a folder on the phone lists. They
+ * are named by the server's own address, whichever of its two answered (M146).
+ */
+export async function listNetServer(rootId: string, remote: NetfsSource): Promise<ListedFile[]> {
+  const entries = await atServer(rootId, remote, (at) => list(netRootUri(at), netfsHeaders(at)));
+  return netfsListed(remote, entries);
 }
 
 const codeOf = (error: unknown) =>

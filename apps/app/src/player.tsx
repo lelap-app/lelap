@@ -660,7 +660,7 @@ export function relocateBook(bookId: string): Promise<void> {
  * the book plays on from there at its live place. Downloaded parts and other books stay as they are.
  */
 function followServerAddress(rootIds: Set<string>): Promise<void> {
-  return enqueue(async () => {
+  const follow = async () => {
     if (playerProfile() !== profileId) return;
     const bookId = (await audio.getState()).bookId;
     if (!bookId) return;
@@ -668,7 +668,11 @@ function followServerAddress(rootIds: Set<string>): Promise<void> {
     if (!files.some((f) => f.rootId !== null && rootIds.has(f.rootId) && !f.downloadPath)) return;
     const book = bookLoad(bookId);
     if (book) await audio.updateBook(book);
-  });
+  };
+  // In a browser a load from a silent address holds the queue until the browser gives up, so the
+  // player is moved at once too; in its turn it is then there already.
+  if (Platform.OS === 'web') void follow().catch(logCaught);
+  return enqueue(follow);
 }
 
 /**
