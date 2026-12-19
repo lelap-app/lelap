@@ -79,3 +79,26 @@ offline, the background engine, sync on one device, and UI features.
 - **Notes:** a release build refuses plain `http` and, on Android 17, LAN addresses, so a test feed
   served from the Mac doesn't reach it; a public feed that publishes hourly does. Real titles take
   series numbers from the catalog, so series checks use made-up titles.
+
+### Round 3 (2026-12-19)
+
+- **Build:** release builds of `main` at 0.1.3 and later, signed with a test key, on an Android 17
+  emulator (Google APIs image). No phone. A test add-on server on the Mac, reached through
+  `adb reverse`, gave the add-on checks their waits, errors and copies.
+- **Passed:** COUNT checks, ticked in their milestone files with what was seen.
+- **Found and fixed:** a folder's square picture is its cover
+  ([#355](https://github.com/lelap-app/lelap/pull/355)); touch targets under 48 dp
+  ([#356](https://github.com/lelap-app/lelap/pull/356)); an empty screen when a page already open
+  further back is opened again ([#357](https://github.com/lelap-app/lelap/pull/357)); car mode's
+  buttons without size or border ([#358](https://github.com/lelap-app/lelap/pull/358)); the first
+  chapter's name for a book loaded in a later one
+  ([#359](https://github.com/lelap-app/lelap/pull/359)); the next copy of a release never played
+  ([#360](https://github.com/lelap-app/lelap/pull/360)); a shared place near the start of a book
+  without lengths began too early ([#361](https://github.com/lelap-app/lelap/pull/361)); the back
+  button on Stats ([#362](https://github.com/lelap-app/lelap/pull/362)).
+- **Removed as obsolete:** a phone turned sideways (M44) and Discover turned sideways (M71), since
+  only car mode turns on a phone (M107); eight tools in the player's row (M88), since M140 moved
+  most under More; the leftover `localhost:8787` add-ons (M3), a one-off for the first test phone;
+  scans waiting under 15 % battery (M45), replaced by M85's battery checks. Ten others were
+  reworded after the app's present labels and places.
+- **Notes:** no timings were taken; the Mac was busy with other work.
