@@ -21,7 +21,7 @@ import { Button } from '../src/components/Button';
 import { EmptyState } from '../src/components/EmptyState';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { TextField } from '../src/components/TextField';
-import { fetcher, useAddons } from '../src/addons';
+import { addonQuery, fetcher, useAddons } from '../src/addons';
 import { MetaListRow } from '../src/components/MetaCard';
 import { db } from '../src/db';
 import { useLibrary } from '../src/player';
@@ -46,14 +46,16 @@ export default function MatchScreen() {
   const [busy, setBusy] = useState(false);
 
   const results = useQuery({
-    queryKey: ['match-search', APP_PROTOCOL_VERSION, query, addons.map((a) => a.url)],
+    ...addonQuery(
+      ['match-search', APP_PROTOCOL_VERSION, query, addons.map((a) => a.url)],
+      async (asking) => {
+        const seen = new Set<string>();
+        return (await searchAll(asking, addons, query, ['audiobook']))
+          .flatMap((r) => r.metas)
+          .filter((m) => !seen.has(m.id) && seen.add(m.id));
+      },
+    ),
     enabled: query.length >= 2,
-    queryFn: async () => {
-      const seen = new Set<string>();
-      return (await searchAll(fetcher, addons, query, ['audiobook']))
-        .flatMap((r) => r.metas)
-        .filter((m) => !seen.has(m.id) && seen.add(m.id));
-    },
   });
 
   const pick = async (preview: MetaPreview) => {

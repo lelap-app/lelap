@@ -14,7 +14,7 @@ import { Button } from '../src/components/Button';
 import { EmptyState } from '../src/components/EmptyState';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { TextField } from '../src/components/TextField';
-import { fetcher, useAddons } from '../src/addons';
+import { addonQuery, fetcher, useAddons } from '../src/addons';
 import { MetaListRow } from '../src/components/MetaCard';
 import { db } from '../src/db';
 import { useLibrary } from '../src/player';
@@ -41,10 +41,12 @@ export default function ConvertScreen() {
   const [busy, setBusy] = useState(false);
 
   const results = useQuery({
-    queryKey: ['convert-search', APP_PROTOCOL_VERSION, query, addons.map((a) => a.url)],
+    ...addonQuery(
+      ['convert-search', APP_PROTOCOL_VERSION, query, addons.map((a) => a.url)],
+      async (asking) =>
+        (await searchAll(asking, addons, query.trim(), ['podcast'])).flatMap((r) => r.metas),
+    ),
     enabled: query.trim().length >= 2,
-    queryFn: async () =>
-      (await searchAll(fetcher, addons, query.trim(), ['podcast'])).flatMap((r) => r.metas),
   });
 
   const convert = async (url: string) => {

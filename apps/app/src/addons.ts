@@ -5,6 +5,7 @@ import {
   addonBlock,
   addonRefusals,
   AddonUpgradeError,
+  agedFetcher,
   APP_PROTOCOL_VERSION,
   addStreamedBook,
   AnswerCache,
@@ -46,7 +47,7 @@ import {
   withEdition,
 } from '@lelap/core';
 import { CONTENT_TYPES, type ContentType, type Meta, offersHealth, supports } from '@lelap/sdk';
-import { QueryClient, useQuery } from '@tanstack/react-query';
+import { hashKey, type Query, QueryClient, useQuery } from '@tanstack/react-query';
 import { useMemo, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
@@ -60,9 +61,11 @@ import * as audio from './platform/audio';
 import { callLocalAddon } from './sandbox';
 import { callWithSettings } from './scrobblers';
 
+const SCREEN_FRESH_MS = 5 * 60_000;
+
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 5 * 60_000, gcTime: 30 * 60_000, retry: 1 },
+    queries: { staleTime: SCREEN_FRESH_MS, gcTime: 30 * 60_000, retry: 1 },
   },
 });
 
@@ -116,6 +119,53 @@ export const addonAnswers = new AnswerCache();
 
 // The cache wraps the tracking: an answer from memory says nothing about the add-on's health.
 export const fetcher: Fetcher = cachingFetcher(trackedFetcher(route, addonHealth), addonAnswers);
+
+// How long each query's answers may be used where an add-on said less than the screens' five
+// minutes, by the query's hash; gone with the query.
+const shortAges = new Map<string, number>();
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.type === 'removed') shortAges.delete(event.query.queryHash);
+});
+
+const staleTime = (query: Pick<Query, 'queryHash'>) =>
+  shortAges.get(query.queryHash) ?? SCREEN_FRESH_MS;
+
+/** Asks with a fetcher that notes the answers' age for the query; `more` adds to earlier pages. */
+async function askNoting<T>(
+  queryKey: readonly unknown[],
+  ask: (fetcher: Fetcher) => Promise<T>,
+  more = false,
+): Promise<T> {
+  const aged = agedFetcher(fetcher);
+  const data = await ask(aged.fetcher);
+  const hash = hashKey(queryKey);
+  const before = more ? (shortAges.get(hash) ?? SCREEN_FRESH_MS) : SCREEN_FRESH_MS;
+  const fresh = Math.min(before, aged.freshMs() ?? SCREEN_FRESH_MS);
+  if (fresh < SCREEN_FRESH_MS) shortAges.set(hash, fresh);
+  else shortAges.delete(hash);
+  return data;
+}
+
+/**
+ * A query on add-ons: its answer counts as fresh for the screens' five minutes, or for less when
+ * an add-on's `cacheMaxAge` is shorter. `ask` must use the fetcher it is given.
+ */
+export const addonQuery = <T>(
+  queryKey: readonly unknown[],
+  ask: (fetcher: Fetcher) => Promise<T>,
+) => ({ queryKey, queryFn: () => askNoting(queryKey, ask), staleTime });
+
+/** The same for a paged query, whose first page has the param 0. */
+export const addonPagesQuery = <T>(
+  queryKey: readonly unknown[],
+  ask: (fetcher: Fetcher, pageParam: number) => Promise<T>,
+) => ({
+  queryKey,
+  queryFn: ({ pageParam }: { pageParam: number }) =>
+    askNoting(queryKey, (asking) => ask(asking, pageParam), pageParam > 0),
+  initialPageParam: 0,
+  staleTime,
+});
 
 /** One add-on's health, re-rendered when any request finishes. */
 export function useAddonHealth(url: string): AddonHealth {
@@ -308,38 +358,32 @@ export async function refreshItemSources(
   const { queryKey } = queries.sources(addons, type, id, externalIds);
   const current = queryClient.getQueryData<Sources>(queryKey);
   if (!current || current.refresh.length === 0) return;
-  const next = await refreshSources(fetcher, type, current);
+  const next = await askNoting(queryKey, (asking) => refreshSources(asking, type, current), true);
   queryClient.setQueryData<Sources>(queryKey, (now) =>
     now === current ? next : now ? mergeSources(now, next.found) : next,
   );
 }
 
 export const queries = {
-  meta: (addons: InstalledAddon[], type: ContentType, id: string) => ({
-    queryKey: ['meta', APP_PROTOCOL_VERSION, type, id, addons.map((a) => a.url)],
-    queryFn: () => fetchMeta(fetcher, addons, type, id),
-  }),
-  streams: (addons: InstalledAddon[], type: ContentType, id: string) => ({
-    queryKey: ['streams', APP_PROTOCOL_VERSION, type, id, addons.map((a) => a.url)],
-    queryFn: () => fetchStreams(fetcher, addons, type, id),
-  }),
+  meta: (addons: InstalledAddon[], type: ContentType, id: string) =>
+    addonQuery(['meta', APP_PROTOCOL_VERSION, type, id, addons.map((a) => a.url)], (asking) =>
+      fetchMeta(asking, addons, type, id),
+    ),
+  streams: (addons: InstalledAddon[], type: ContentType, id: string) =>
+    addonQuery(['streams', APP_PROTOCOL_VERSION, type, id, addons.map((a) => a.url)], (asking) =>
+      fetchStreams(asking, addons, type, id),
+    ),
   /** Streams from every add-on, asked by the work's ID or one of its external IDs. */
   sources: (
     addons: InstalledAddon[],
     type: ContentType,
     id: string,
     externalIds: Meta['externalIds'],
-  ) => ({
-    queryKey: [
-      'sources',
-      APP_PROTOCOL_VERSION,
-      type,
-      id,
-      externalIds ?? {},
-      addons.map((a) => a.url),
-    ],
-    queryFn: () => findSources(fetcher, addons, type, id, externalIds),
-  }),
+  ) =>
+    addonQuery(
+      ['sources', APP_PROTOCOL_VERSION, type, id, externalIds ?? {}, addons.map((a) => a.url)],
+      (asking) => findSources(asking, addons, type, id, externalIds),
+    ),
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
