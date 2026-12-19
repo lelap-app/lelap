@@ -2102,6 +2102,7 @@ class PlaybackService : MediaLibraryService() {
         .add(SessionCommand(Commands.START_CAST, Bundle.EMPTY))
         .add(SessionCommand(Commands.STOP_CAST, Bundle.EMPTY))
         .add(SessionCommand(Commands.SETTLE_ACCOUNTING, Bundle.EMPTY))
+        .add(SessionCommand(Commands.KEEP_PLACE, Bundle.EMPTY))
         .add(SessionCommand(Commands.SKIP, Bundle.EMPTY))
         .add(SessionCommand(Commands.NEXT_IN_LIST, Bundle.EMPTY))
         .add(SessionCommand(Commands.PREVIOUS_IN_LIST, Bundle.EMPTY))
@@ -2207,6 +2208,8 @@ class PlaybackService : MediaLibraryService() {
         Commands.PREVIOUS_IN_LIST -> skipToListPrevious()
         Commands.START_CAST -> return startRemote()
         Commands.SETTLE_ACCOUNTING -> account()
+        // A live stream still needs the pause, to go back to what is on air.
+        Commands.KEEP_PLACE -> if (!live) pausedAt = null
         Commands.SKIP -> {
           // A player with nothing loaded can't seek; Play would start the book, so load it paused.
           val loaded = player.mediaItemCount == 0 && journalLoad()?.let { loadBook(it, autoplay = false) } != null
