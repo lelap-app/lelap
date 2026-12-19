@@ -4,6 +4,8 @@ import {
   type History,
   isUpdateFile,
   parseHistory,
+  patchKey,
+  pickPatchBases,
   pickRemovals,
   recordUpdate,
   type UpdateEntry,
@@ -96,6 +98,50 @@ describe('isUpdateFile', () => {
     expect(isUpdateFile({ ...entry, runtimeVersion: '' }, `ota//${entry.id}/${md5(1)}.png`)).toBe(
       false,
     );
+  });
+});
+
+describe('patches', () => {
+  const [a, b] = [update(1, ['beta']), update(2, ['beta'])];
+
+  it('names a patch after the update it starts from, in the new update’s folder', () => {
+    const key = `ota/rt1/${b.id}/00000001000040008000000000000000.patch`;
+    expect(patchKey('rt1', b.id, a.id)).toBe(key);
+    expect(isUpdateFile(b, key)).toBe(true);
+  });
+
+  it('has no name for anything but two different update IDs', () => {
+    expect(patchKey('rt1', a.id, a.id)).toBeNull();
+    for (const bad of ['', '../x', 'null', `${a.id}/..`, a.id.replaceAll('-', '')]) {
+      expect(patchKey('rt1', b.id, bad)).toBeNull();
+      expect(patchKey('rt1', bad, a.id)).toBeNull();
+    }
+    expect(patchKey('../rt1', b.id, a.id)).toBeNull();
+  });
+
+  it('starts from the newest updates of the same native build and channel', () => {
+    const all = [
+      ...[1, 2, 3, 4].map((n) => update(n, ['beta'])),
+      update(5, ['production']),
+      update(6, ['beta'], 'rt-old'),
+    ];
+    const next = { ...update(9, ['beta']), id: at(all, 3).id };
+    expect(pickPatchBases(history(...all), next, 2)).toEqual(
+      [at(all, 2), at(all, 1)].map((e) => ({ id: e.id, bundle: e.files[0] })),
+    );
+    expect(pickPatchBases(history(...all), update(9, ['production', 'beta']))).toHaveLength(5);
+  });
+
+  it('skips an update whose list names no bundle of its own', () => {
+    const odd = { ...a, files: [at(b.files, 0), 'apk/lelap.bundle'] };
+    expect(pickPatchBases(history(odd), update(9, ['beta']))).toEqual([]);
+  });
+
+  it('go with their update when it is removed', () => {
+    const key = patchKey('rt1', b.id, a.id) ?? '';
+    const patched = { ...b, files: [...b.files, key] };
+    const { remove } = pickRemovals(history(patched, update(3, ['beta'])), new Set(), 1);
+    expect(remove).toEqual(patched.files);
   });
 });
 

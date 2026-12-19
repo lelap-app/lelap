@@ -294,8 +294,8 @@ app; see the [brief](brief.md#decisions).
 | ------------------- | ------------------------------------------------------- | ------------------------------------ |
 | `lelap.app`         | Landing page, `/docs`, terms, privacy                   | Cloudflare Pages                     |
 | `listen.lelap.app`  | The web app (PWA)                                       | Cloudflare Pages                     |
-| `dl.lelap.app`      | APKs, `latest.json`, `beta.json`, over-the-air bundles  | R2                                   |
-| `updates.lelap.app` | Over-the-air update manifests (expo-updates)            | Worker + R2                          |
+| `dl.lelap.app`      | APKs, `latest.json`, `beta.json`, over-the-air images   | R2                                   |
+| `updates.lelap.app` | Over-the-air manifests, bundles and patches             | Worker + R2                          |
 | `catalog.lelap.app` | First-party add-ons; Hardcover sign-ins                 | Worker + Cache API + Durable Objects |
 | `proxy.lelap.app`   | Feeds, covers, transcripts for the web app; never audio | Worker + Cache API                   |
 | `sync.lelap.app`    | Encrypted sync logs: blobs and oplogs                   | Worker + D1                          |
@@ -346,7 +346,8 @@ A release tag (`v1.2.3`, or `v1.2.3-beta.4` for a beta):
    sibling) and a GitHub release with all four APKs and `SHA256SUMS`; `beta.json` or
    `latest.json` goes last, so it never points at a missing file.
 6. **Over the air:** the JavaScript bundle for this native build, signed, for the `beta` (and
-   `production`) channel.
+   `production`) channel, with bsdiff patches from the newest five updates before it
+   ([M70](milestones/m70.md)). Patches can fail without stopping the release.
 7. **Images:** five multi-arch images on `ghcr.io`.
 8. **Sync to production:** stable tags only.
 
@@ -376,7 +377,8 @@ Protection: tag ruleset for `v*`, required reviewer on `release`, branch protect
 ## How a change reaches people
 
 - **JavaScript only:** merged to `main`, the web app has it within minutes; Android gets it with
-  the next tag as an over-the-air update, applied on the next start.
+  the next tag as an over-the-air update, applied on the next start. A phone already on an
+  over-the-air update downloads only a patch when there is one.
 - **Native code:** a new APK; the app's updater offers it from `latest.json` or `beta.json`.
 - **Add-ons:** deploy on their own schedule; the app refreshes manifests on start.
 
