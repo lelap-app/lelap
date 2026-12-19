@@ -190,19 +190,18 @@ describe('Hardcover', () => {
       if (query.includes('query Lists'))
         return json({ data: { mine: [], followed: [], featured: [] } });
       if (query.includes('query WantToRead'))
+        return json({ data: { user_books: [{ book: { id: 42 } }, { book: null }] } });
+      if (query.includes('query Books'))
         return json({
           data: {
-            user_books: [
+            books: [
               {
-                book: {
-                  id: 42,
-                  title: 'Walden',
-                  release_year: 1854,
-                  image: { url: 'https://assets.hardcover.app/walden.jpg' },
-                  contributions: [{ author: { name: 'Henry David Thoreau' } }],
-                },
+                id: 42,
+                title: 'Walden',
+                release_year: 1854,
+                image: { url: 'https://assets.hardcover.app/walden.jpg' },
+                contributions: [{ author: { name: 'Henry David Thoreau' } }],
               },
-              { book: null },
             ],
           },
         });

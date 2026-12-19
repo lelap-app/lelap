@@ -9,10 +9,10 @@ import {
 
 import { TTL } from '../upstream';
 import {
-  BOOK_FIELDS,
-  type Book,
+  booksById,
   type GraphQL,
   HARDCOVER_SITE,
+  PAGE,
   preview,
   type TokenCache,
 } from './hardcover-api';
@@ -33,8 +33,6 @@ export const DEFAULT_SHOWN: Shown = { trending: ['month', 'all'], lists: [] };
 /** Enough for a few rows; every list rides in the add-on link. */
 export const MAX_LISTS = 12;
 const NAME_LENGTH = 40;
-/** Hardcover's cap per request for `books_trending`, and a fair page for a list. */
-const PAGE = 100;
 
 const TRENDING: Record<Trending, { id: string; name: string }> = {
   month: { id: 'trending-month', name: 'Trending this month on Hardcover' },
@@ -75,14 +73,9 @@ const trendingIds = (duration: Trending) => `query Trending($limit: Int!) {
   books_trending(duration: ${duration}, limit: $limit, offset: 0) { ids error }
 }`;
 
-const BOOKS = `query Books($ids: [Int!]!) {
-  books(where: { id: { _in: $ids } }, limit: ${PAGE}) { ${BOOK_FIELDS} }
-}`;
-
 const LIST_BOOKS = `query ListBooks($id: Int!) {
   lists(where: { id: { _eq: $id } }, limit: 1) {
-    id name
-    list_books(order_by: { position: asc }, limit: ${PAGE}) { position book { ${BOOK_FIELDS} } }
+    list_books(order_by: { position: asc }, limit: ${PAGE}) { position book { id } }
   }
 }`;
 
@@ -280,31 +273,19 @@ export async function trendingBooks(gql: GraphQL, duration: Trending): Promise<M
   const ids = (ranked.books_trending.ids ?? []).slice(0, PAGE);
   if (ranked.books_trending.error && ids.length === 0)
     throw new AddonError(502, `Hardcover: ${ranked.books_trending.error}`);
-  if (ids.length === 0) return [];
-  const data = await gql<{ books: Book[] }>(BOOKS, { ids });
-  const byId = new Map(data.books.map((b) => [b.id, b]));
-  return ids.flatMap((id) => {
-    const book = byId.get(id);
-    return book ? [preview(book)] : [];
-  });
+  return (await booksById(gql, ids)).map(preview);
 }
 
-/** The books on one list, in the list's own order. */
+/** The books on one list, in the list's own order. Two requests: the IDs, then the books. */
 export async function listBooks(gql: GraphQL, id: number): Promise<MetaPreview[]> {
   const data = await gql<{
-    lists: { list_books: { position?: number | null; book: Book | null }[] }[];
+    lists: { list_books: { position?: number | null; book: { id: number } | null }[] }[];
   }>(LIST_BOOKS, { id });
-  const list = data.lists[0];
-  // Gone, or no longer public: Hardcover answers no rows.
-  if (!list) return [];
-  const seen = new Set<number>();
-  return [...list.list_books]
+  // No list: gone, or no longer public; Hardcover answers no rows.
+  const ids = [...(data.lists[0]?.list_books ?? [])]
     .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-    .flatMap((row) => {
-      if (!row.book || seen.has(row.book.id)) return [];
-      seen.add(row.book.id);
-      return [preview(row.book)];
-    });
+    .flatMap((row) => (row.book ? [row.book.id] : []));
+  return (await booksById(gql, ids)).map(preview);
 }
 
 /** Answers one of the catalogs above, or null for a catalog ID that is not one of them. */
