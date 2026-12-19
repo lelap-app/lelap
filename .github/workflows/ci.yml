@@ -35,7 +35,11 @@ jobs:
       - run: pnpm roadmap --check
       - run: pnpm lint
       - run: pnpm check
+      # The release's patches for over-the-air updates (M70), tested with the real tool.
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends bsdiff
       - run: pnpm test
+        env:
+          LELAP_TEST_BSDIFF: 'true'
       - run: pnpm build
       # The release attaches this SBOM (release.yml); a second here, so a tag never finds it broken.
       - run: pnpm --filter @lelap/app sbom --lockfile-only --prod --sbom-format cyclonedx --sbom-type application --out "$RUNNER_TEMP/sbom.json"
