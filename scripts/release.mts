@@ -96,7 +96,7 @@ if (command === 'committed') {
   });
 } else if (command === 'apk' && arg1 && isAbi(arg1) && (arg2 === undefined || arg2 === 'fdroid')) {
   output({
-    name: apkName(version, arg1, arg2 === 'fdroid' ? 'fdroid' : 'direct'),
+    name: apkName(version, arg2 === 'fdroid' ? 'fdroid' : 'direct'),
     code: String(abiVersionCode(version, arg1)),
   });
 } else if (command === 'bundle') {
@@ -104,7 +104,7 @@ if (command === 'committed') {
 } else if (command === 'info' && arg1 && arg2) {
   const runtime = arg3;
   const apks = ABIS.map((abi) => {
-    const name = apkName(version, abi);
+    const name = apkName(version);
     const bytes = readFileSync(join(arg1, name));
     return {
       abi,

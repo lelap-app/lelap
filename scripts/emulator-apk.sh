@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds an unsigned x86_64 release APK for the emulator smoke test (M94), and copies it to
-# OUT_DIR/lelap-emulator.apk. Never shipped: releases are arm64 and armv7 only, built by
+# OUT_DIR/lelap-emulator.apk. Never shipped: releases are arm64 only, built by
 # unsigned-apk.sh. The x86_64 emulator can't use the arm64 APK: its native libraries stay inside
 # the APK (M54), and SoLoader only looks there for the emulator's own CPU type.
 # Run from the repository root after `pnpm install`; needs JDK 21 and the Android SDK.

@@ -3,9 +3,9 @@
 # (docs/fdroid/app.lelap.yml), checks its versionCode and CPU type, and copies it to OUT_DIR
 # under its release name. Run from the repository root after `pnpm install`; needs JDK 21 and
 # the Android SDK. In GitHub Actions it also sets the step outputs `name`, `sha256` and, for the
-# direct build, `runtime`. `play` builds the unsigned Google Play bundle (AAB) for both CPU types
+# direct build, `runtime`. `play` builds the unsigned Google Play bundle (AAB)
 # instead (M161); its ABI argument is `bundle`.
-#   scripts/unsigned-apk.sh direct|fdroid arm64-v8a|armeabi-v7a TAG OUT_DIR
+#   scripts/unsigned-apk.sh direct|fdroid arm64-v8a TAG OUT_DIR
 #   scripts/unsigned-apk.sh play bundle TAG OUT_DIR
 set -euo pipefail
 

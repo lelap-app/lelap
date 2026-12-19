@@ -331,8 +331,8 @@ A release tag (`v1.2.3`, or `v1.2.3-beta.4` for a beta):
 <img src="images/release-pipeline.svg" alt="A version tag runs the checks and builds unsigned APKs, waits for a maintainer to approve, signs the direct and F-Droid APKs in parallel, then publishes them, the over-the-air bundle and the Docker images." width="100%">
 
 1. **Verify:** stamps the version into `app.json`, runs every check.
-2. **Build:** four unsigned APKs in parallel, direct and F-Droid (no self-updates,
-   reproducible), each for `arm64-v8a` and `armeabi-v7a` with its own versionCode. No secrets,
+2. **Build:** two unsigned APKs in parallel, direct and F-Droid (no self-updates,
+   reproducible), both for `arm64-v8a`, and the Google Play bundle. No secrets,
    so this job may read the pnpm and Gradle caches that runs on `main` saved
    (`.github/actions/unsigned-apk`) and nothing else writes. A pull request's or a tag's own
    caches are invisible to other runs.
@@ -342,8 +342,8 @@ A release tag (`v1.2.3`, or `v1.2.3-beta.4` for a beta):
    build job reported; `zipalign` checks the alignment, `apksigner` signs
    (`scripts/sign-apks.sh`), and each APK is attested. Signing only adds the signature block, so
    F-Droid's rebuild still matches.
-5. **Publish:** APKs to R2 (`beta.apk`, and `latest.apk` for stable, each with an `-armv7`
-   sibling) and a GitHub release with all four APKs and `SHA256SUMS`; `beta.json` or
+5. **Publish:** APKs to R2 (`beta.apk`, and `latest.apk` for stable) and a
+   GitHub release with both APKs, the Play bundle and `SHA256SUMS`; `beta.json` or
    `latest.json` goes last, so it never points at a missing file.
 6. **Over the air:** the JavaScript bundle for this native build, signed, for the `beta` (and
    `production`) channel, with bsdiff patches from the newest five updates before it
@@ -356,9 +356,10 @@ which holds none, reads caches ([M54](milestones/m54.md)). The SHA-256 check bet
 signing only proves the file was not swapped on the way: what keeps a poisoned cache out is that
 only `main` writes the caches the build reads.
 
-`beta.json` and `latest.json` list one APK per CPU type under `apks`; the top-level `url`,
+`beta.json` and `latest.json` list the APK under `apks` by CPU type; the top-level `url`,
 `sha256`, `size` and `versionCode` are the arm64 APK's, which is all that apps from before M54
-read. The updater takes the first of `Build.SUPPORTED_ABIS` the release has an APK for.
+read. The updater takes the first of `Build.SUPPORTED_ABIS` the release has an APK for, so a
+32-bit phone is offered nothing after 0.1.4.
 
 ### Triggers and secrets
 

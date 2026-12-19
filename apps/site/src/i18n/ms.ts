@@ -2,21 +2,21 @@
 // catalog in apps/app/src/i18n/ms.ts (add-on is “alat tambah”, library is “pustaka”).
 // Some lines hold inline HTML (links, <code>); keep the tags and {holes} as they are.
 export const ms: Record<string, string> = {
-  'Android 8.0 or newer': 'Android 8.0 atau lebih baharu',
+  'Android 8.0 or newer, 64-bit': 'Android 8.0 atau lebih baharu, 64-bit',
   'Free, and no account needed.': 'Percuma, dan tidak perlu akaun.',
   'Connect the libraries you already have through add-ons, download for the flight, and drift off to a timer that fades. Open source, no account, no lock-in.':
     'Sambungkan pustaka yang sudah anda miliki melalui alat tambah, muat turun untuk penerbangan, dan terlelap diiringi pemasa yang beransur senyap. Sumber terbuka, tanpa akaun, tanpa ikatan.',
   'Get it on Google Play': 'Dapatkan di Google Play',
   'Installs and updates like any other app.': 'Dipasang dan dikemas kini seperti aplikasi lain.',
   'Open in Google Play': 'Buka di Google Play',
-  '.apk · Android 8.0 or newer': '.apk · Android 8.0 atau lebih baharu',
+  '.apk · Android 8.0 or newer, 64-bit': '.apk · Android 8.0 atau lebih baharu, 64-bit',
   '1 · Add-ons answer': '1 · Alat tambah menjawab',
   '2 · Your device keeps it': '2 · Peranti anda menyimpannya',
   '3 · Install by URL': '3 · Pasang melalui URL',
-  '<b>Checking the file?</b> <a href="{info}">beta.json</a> lists the version, size and SHA-256 of the current beta APKs, 64-bit and 32-bit, and each GitHub pre-release carries the same files with a build attestation.':
-    '<b>Menyemak fail?</b> <a href="{info}">beta.json</a> menyenaraikan versi, saiz dan SHA-256 APK beta semasa, 64-bit dan 32-bit, dan setiap prakeluaran GitHub membawa fail yang sama dengan pengesahan binaan.',
-  '<b>Checking the file?</b> <a href="{info}">latest.json</a> lists the version, size and SHA-256 of the current APKs, 64-bit and 32-bit, and each GitHub release carries the same files with a build attestation and a <code>SHA256SUMS</code> list. Compare with <code>sha256sum</code>, or run <code>gh attestation verify</code> against the repository.':
-    '<b>Menyemak fail?</b> <a href="{info}">latest.json</a> menyenaraikan versi, saiz dan SHA-256 APK semasa, 64-bit dan 32-bit, dan setiap keluaran GitHub membawa fail yang sama dengan pengesahan binaan dan senarai <code>SHA256SUMS</code>. Bandingkan dengan <code>sha256sum</code>, atau jalankan <code>gh attestation verify</code> pada repositori.',
+  '<b>Checking the file?</b> <a href="{info}">beta.json</a> lists the version, size and SHA-256 of the current beta APK, and each GitHub pre-release carries the same files with a build attestation.':
+    '<b>Menyemak fail?</b> <a href="{info}">beta.json</a> menyenaraikan versi, saiz dan SHA-256 APK beta semasa, dan setiap prakeluaran GitHub membawa fail yang sama dengan pengesahan binaan.',
+  '<b>Checking the file?</b> <a href="{info}">latest.json</a> lists the version, size and SHA-256 of the current APK, and each GitHub release carries the same files with a build attestation and a <code>SHA256SUMS</code> list. Compare with <code>sha256sum</code>, or run <code>gh attestation verify</code> against the repository.':
+    '<b>Menyemak fail?</b> <a href="{info}">latest.json</a> menyenaraikan versi, saiz dan SHA-256 APK semasa, dan setiap keluaran GitHub membawa fail yang sama dengan pengesahan binaan dan senarai <code>SHA256SUMS</code>. Bandingkan dengan <code>sha256sum</code>, atau jalankan <code>gh attestation verify</code> pada repositori.',
   '<b>For people who verify:</b> each release will publish the APK’s SHA-256 in <code>latest.json</code> on {host} and on GitHub, with a build attestation, so you can check the file before you install it.':
     '<b>Bagi yang suka menyemak:</b> setiap keluaran akan menerbitkan SHA-256 APK dalam <code>latest.json</code> di {host} dan di GitHub, dengan pengesahan binaan, supaya anda boleh menyemak fail sebelum memasangnya.',
   'A beta for Android is out now. The first stable version follows after a round of testing on phones; the roadmap is in the open on GitHub.':
@@ -70,8 +70,6 @@ export const ms: Record<string, string> = {
   Download: 'Muat turun',
   'Download .apk': 'Muat turun .apk',
   'Download beta .apk': 'Muat turun .apk beta',
-  'Older phone with a 32-bit processor? Get the 32-bit .apk':
-    'Telefon lama dengan pemproses 32-bit? Dapatkan .apk 32-bit',
   'Download books and episodes over Wi-Fi with the screen off, on Android to an SD card if you like. Airplane mode is a normal day, not an error state.':
     'Muat turun buku dan episod melalui Wi-Fi dengan skrin dimatikan, di Android ke kad SD jika anda mahu. Mod pesawat ialah hari biasa, bukan keadaan ralat.',
   'Download for Android': 'Muat turun untuk Android',
