@@ -56,19 +56,15 @@ jobs:
     strategy:
       matrix:
         distribution: [direct, fdroid]
-        abi: [arm64-v8a, armeabi-v7a]
-        # Play's bundle carries both CPU types.
+        abi: [arm64-v8a]
         include:
           - distribution: play
             abi: bundle
-    # Outputs of all five legs are combined; each leg sets only its own names.
+    # Outputs of all three legs are combined; each leg sets only its own names.
     outputs:
       runtime-arm64-v8a: ${{ steps.report.outputs.runtime-arm64-v8a }}
-      runtime-armeabi-v7a: ${{ steps.report.outputs.runtime-armeabi-v7a }}
       direct-arm64-v8a: ${{ steps.report.outputs.direct-arm64-v8a }}
-      direct-armeabi-v7a: ${{ steps.report.outputs.direct-armeabi-v7a }}
       fdroid-arm64-v8a: ${{ steps.report.outputs.fdroid-arm64-v8a }}
-      fdroid-armeabi-v7a: ${{ steps.report.outputs.fdroid-armeabi-v7a }}
       play-bundle: ${{ steps.report.outputs.play-bundle }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -189,14 +185,13 @@ jobs:
           # Without a committed certificate the app has updates turned off; nothing to publish.
           if [ -f apps/app/certs/certificate.pem ]; then echo "ota=true" >> "$GITHUB_OUTPUT"; fi
       - id: runtime
-        name: One runtime for both direct APKs
+        name: The direct APK's runtime
         env:
           ARM64: ${{ needs.build.outputs['runtime-arm64-v8a'] }}
-          ARMV7: ${{ needs.build.outputs['runtime-armeabi-v7a'] }}
         run: |
-          # The over-the-air bundle is built for one runtime; both APKs must report it.
-          if [ -z "$ARM64" ] || [ "$ARM64" != "$ARMV7" ]; then
-            echo "::error::The direct APKs report different runtimes: '$ARM64' and '$ARMV7'"
+          # The over-the-air bundle is built for this runtime.
+          if [ -z "$ARM64" ]; then
+            echo "::error::The direct APK reports no runtime"
             exit 1
           fi
           echo "runtime=$ARM64" >> "$GITHUB_OUTPUT"
@@ -210,13 +205,12 @@ jobs:
       - name: Check and sign
         env:
           ARM64: ${{ needs.build.outputs['direct-arm64-v8a'] }}
-          ARMV7: ${{ needs.build.outputs['direct-armeabi-v7a'] }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           LELAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           LELAP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           LELAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          printf '%s\n' "$ARM64" "$ARMV7" > "$RUNNER_TEMP/expected.sha256"
+          printf '%s\n' "$ARM64" > "$RUNNER_TEMP/expected.sha256"
           export LELAP_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
           # Removed however the job ends, not only when it succeeds.
           trap 'rm -f "$LELAP_KEYSTORE_PATH"' EXIT
@@ -259,13 +253,12 @@ jobs:
       - name: Check and sign
         env:
           ARM64: ${{ needs.build.outputs['fdroid-arm64-v8a'] }}
-          ARMV7: ${{ needs.build.outputs['fdroid-armeabi-v7a'] }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           LELAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           LELAP_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           LELAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          printf '%s\n' "$ARM64" "$ARMV7" > "$RUNNER_TEMP/expected.sha256"
+          printf '%s\n' "$ARM64" > "$RUNNER_TEMP/expected.sha256"
           export LELAP_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
           trap 'rm -f "$LELAP_KEYSTORE_PATH"' EXIT
           (umask 077 && printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$LELAP_KEYSTORE_PATH")
@@ -390,21 +383,16 @@ jobs:
           APK_UPDATE: ${{ steps.update.outputs.apk }}
         working-directory: services/sync
         run: |
-          # The direct APKs: arm64 under the plain name, 32-bit ARM with `-armv7`.
-          for suffix in "" -armv7; do
-            pnpm exec wrangler r2 object put "lelap-downloads/apk/lelap-$VERSION$suffix.apk" --remote \
-              --file "../../out/lelap-$VERSION$suffix.apk" --content-type application/vnd.android.package-archive
-          done
+          pnpm exec wrangler r2 object put "lelap-downloads/apk/lelap-$VERSION.apk" --remote \
+            --file "../../out/lelap-$VERSION.apk" --content-type application/vnd.android.package-archive
           # Fixed names for the landing page's download buttons: beta.apk always (a stable release
-          # is the newest beta too), latest.apk for stable releases, each with an -armv7 sibling.
+          # is the newest beta too), latest.apk for stable releases.
           names=(beta)
           if [ "$(cat ../../out/name)" = latest ]; then names=(latest beta); fi
           for name in "${names[@]}"; do
-            for suffix in "" -armv7; do
-              pnpm exec wrangler r2 object put "lelap-downloads/$name$suffix.apk" --remote \
-                --file "../../out/lelap-$VERSION$suffix.apk" --content-type application/vnd.android.package-archive \
-                --content-disposition "attachment; filename=\"lelap-$VERSION$suffix.apk\"" --cache-control no-cache
-            done
+            pnpm exec wrangler r2 object put "lelap-downloads/$name.apk" --remote \
+              --file "../../out/lelap-$VERSION.apk" --content-type application/vnd.android.package-archive \
+              --content-disposition "attachment; filename=\"lelap-$VERSION.apk\"" --cache-control no-cache
           done
           # The release file goes last, so it never points at an APK that is not there yet.
           if [ "$APK_UPDATE" != true ]; then
@@ -421,8 +409,8 @@ jobs:
         run: |
           flags=()
           if [ "$CHANNEL" = beta ]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "out/lelap-$VERSION.apk" "out/lelap-$VERSION-armv7.apk" \
-            "out/lelap-$VERSION-fdroid.apk" "out/lelap-$VERSION-fdroid-armv7.apk" "out/lelap-$VERSION-play.aab" \
+          gh release create "$GITHUB_REF_NAME" "out/lelap-$VERSION.apk" \
+            "out/lelap-$VERSION-fdroid.apk" "out/lelap-$VERSION-play.aab" \
             out/SHA256SUMS out/release.json \
             "out/lelap-$VERSION-sbom.cdx.json" \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "Lelap $VERSION" "${flags[@]}"

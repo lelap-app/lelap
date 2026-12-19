@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Rebuilds the F-Droid APKs of a release from source and checks each against our signed one, the
-# way F-Droid's build server does: a fresh checkout per CPU type, the recipe's commands
+# way F-Droid's build server does: a fresh checkout, the recipe's commands
 # (docs/fdroid/app.lelap.yml), then apksigcopier copies our signature onto the unsigned build and
 # the result must verify. Needs Node 24, pnpm, JDK 21, the Android SDK and apksigcopier
 # (`pip install apksigcopier`), which calls `apksigner` from the SDK's build-tools on PATH.
 #   scripts/verify-fdroid-apk.sh v1.2.3 [SIGNED_APK ...]
-# Without APKs it downloads both F-Droid APKs of the tag from GitHub Releases. An APK whose name
-# ends in -armv7.apk is rebuilt for armeabi-v7a, any other for arm64-v8a. SOURCE (a git URL or
+# Without APKs it downloads the tag's F-Droid APK from GitHub Releases. Releases up to 0.1.4 also
+# have an -armv7.apk; check that one with the script of its own tag. SOURCE (a git URL or
 # path; default this repository's origin) and REF (a tag or branch; default the tag) rebuild from
 # elsewhere, for example a branch signed locally before it is tagged. WORK keeps the downloads and
 # builds instead of a temporary folder. `.github/workflows/verify-fdroid.yml` runs it on Ubuntu.
@@ -37,17 +37,13 @@ if [ ${#signed[@]} -eq 0 ]; then
       exit 1
     }
   fi
-  for name in "lelap-$version-fdroid.apk" "lelap-$version-fdroid-armv7.apk"; do
-    gh release download "$tag" --repo "$releases" --pattern "$name" --output "$work/$name"
-    signed+=("$work/$name")
-  done
+  name="lelap-$version-fdroid.apk"
+  gh release download "$tag" --repo "$releases" --pattern "$name" --output "$work/$name"
+  signed+=("$work/$name")
 fi
 
 for apk in "${signed[@]}"; do
-  case "$apk" in
-    *-armv7.apk) abi=armeabi-v7a ;;
-    *) abi=arm64-v8a ;;
-  esac
+  abi=arm64-v8a
   src="$work/src-$abi"
   git clone --quiet --depth 1 --branch "$ref" "$source" "$src"
   (

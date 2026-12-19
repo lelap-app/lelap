@@ -28,9 +28,6 @@ jobs:
       matrix:
         include:
           - abi: arm64-v8a
-            suffix: ''
-          - abi: armeabi-v7a
-            suffix: -armv7
     env:
       TAG: ${{ inputs.tag }}
       GH_TOKEN: ${{ github.token }}
@@ -77,11 +74,9 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes -r "$RUNNER_TEMP/requirements.txt"
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Download the signed APK
-        env:
-          SUFFIX: ${{ matrix.suffix }}
         run: |
           mkdir -p "$WORK"
-          name="lelap-${TAG#v}-fdroid$SUFFIX.apk"
+          name="lelap-${TAG#v}-fdroid.apk"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$name" --dir "$WORK"
           echo "SIGNED=$WORK/$name" >> "$GITHUB_ENV"
       - name: Rebuild and compare
