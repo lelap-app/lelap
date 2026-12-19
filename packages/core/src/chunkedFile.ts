@@ -19,6 +19,8 @@ import { utf8ToBytes } from '@noble/hashes/utils.js';
 export const CHUNK_BYTES = 256 * 1024;
 export const MANIFEST = 'manifest.json';
 const READS_AT_ONCE = 16;
+/** Chunks fingerprinted in one go, 2 MB: about 1 ms on a Mac, a few on a phone (M126). */
+export const CHUNKS_AT_ONCE = 8;
 
 /** A folder of files; `write` replaces a file in one step (OPFS `createWritable` does). */
 export type ChunkStore = {
@@ -119,6 +121,11 @@ export class ChunkedFile {
   constructor(
     private readonly store: ChunkStore,
     private readonly chunkBytes = CHUNK_BYTES,
+    /**
+     * Waited for between every few chunks of a save, so the browser can draw and take input
+     * (M126). The bytes are the caller's copy, so what happens meanwhile isn't mixed in.
+     */
+    private readonly pause?: () => Promise<void> | undefined,
   ) {}
 
   /**
@@ -166,6 +173,7 @@ export class ChunkedFile {
     let bytesWritten = 0;
     let chunksWritten = 0;
     for (const [i, chunk] of chunks.entries()) {
+      if (i > 0 && i % CHUNKS_AT_ONCE === 0) await this.pause?.();
       const old = previous?.chunks[i];
       const [a, b] = chunkPrint(chunk);
       prints[i * 2] = a;

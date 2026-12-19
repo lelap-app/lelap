@@ -161,6 +161,8 @@ function writeSavings(): void {
 const skipper = createSilenceSkipper(addSaved);
 // Counts loads of a part, so a file's tags read late don't reach the next part.
 let partLoads = 0;
+// Ends the wait for the part that loads now: a newer load must not queue behind a silent address.
+let stopWaiting: (() => void) | null = null;
 // The part whose first bytes were read; they are read only once an effect needs them. Skip
 // silence's tables (an M4B's can be megabytes) only once it is on.
 let partRead = -1;
@@ -423,6 +425,8 @@ function player(): HTMLAudioElement {
   });
   on('pause', () => {
     clearBoundaryStop();
+    // Also after an error, when no time update says so: a reload must not start by itself.
+    if (loadedIndex === index) lastPlaying = false;
     pausedAt = Date.now();
     placeChangedAt = pausedAt;
     writeJournal();
@@ -820,15 +824,19 @@ async function setPart(i: number, startMs: number, autoplay: boolean): Promise<v
   error = null;
   lastPositionMs = startMs;
   lastPlaying = autoplay;
-  partLoads++;
+  const load = ++partLoads;
+  stopWaiting?.();
   // The last part's error is gone; a copy's fallback tells its own error from that one (M155).
   emit();
   const { src, blob } = await sourceFor(file.uri);
+  if (load !== partLoads) return;
   const audio = await playerFor(src);
+  if (load !== partLoads) return;
   // Until the new file is read, it plays at the listening speed without skipping.
   skipper.attach(audio, null, null);
   // The service worker passes the stream on from the element's first request.
   if (!blob && audio.crossOrigin && skipsSilence()) await tee.watch(src);
+  if (load !== partLoads) return;
   const hls = !blob && isHls(file.uri, file.mime);
   if (!hls) {
     detachHls();
@@ -838,13 +846,16 @@ async function setPart(i: number, startMs: number, autoplay: boolean): Promise<v
   await new Promise<void>((resolve) => {
     const ready = () => {
       audio.removeEventListener('loadedmetadata', ready);
+      audio.removeEventListener('error', ready);
       resolve();
     };
+    stopWaiting = ready;
     audio.addEventListener('loadedmetadata', ready);
-    audio.addEventListener('error', ready, { once: true });
+    audio.addEventListener('error', ready);
     if (hls) attachHls(audio, src).catch(ready);
     else audio.load();
   });
+  if (load !== partLoads) return;
   if (!audio.error) {
     buffering = false;
     clearPreparing();
@@ -872,6 +883,7 @@ async function setPart(i: number, startMs: number, autoplay: boolean): Promise<v
   if (readsFile()) void readPart(audio, src, blob);
   if (autoplay) {
     await sound.resume(audio);
+    if (load !== partLoads) return;
     await audio.play().catch((e: unknown) => {
       // A live stream starts here after a pause; a refused start must not pass in silence.
       if (live() && e instanceof Error && e.name === 'NotAllowedError') {
@@ -946,6 +958,8 @@ export async function play(): Promise<void> {
     return;
   }
   if (ended) await setPart(0, book.skipIntroMs ?? 0, false);
+  // An element that failed stays failed until it loads again.
+  else if (element.error) await setPart(index, lastPositionMs, false);
   if (settings.smartRewind && pausedAt !== null) {
     const at = positionMs();
     // Not back into a skipped intro once past it, as on Android.
@@ -966,6 +980,7 @@ export async function play(): Promise<void> {
 }
 
 export async function pause(): Promise<void> {
+  lastPlaying = false;
   element?.pause();
 }
 
@@ -1021,9 +1036,41 @@ export async function updateBook(next: BookLoad): Promise<void> {
   ) {
     book = { ...book, chapters: next.chapters };
   }
+  if (await moveFiles(next)) return;
   await applyEffects();
   emit();
 }
+
+/**
+ * The same files at other addresses, such as a server's address outside the home (M146): parts
+ * not opened yet load from there, and the one playing moves at its live place, as on Android.
+ * True when it was loaded again, which applies the effects too.
+ */
+async function moveFiles(next: BookLoad): Promise<boolean> {
+  if (!book || live() || next.files.length !== book.files.length) return false;
+  if (!next.files.every((f, i) => f.location === book?.files[i]?.location)) return false;
+  const { files } = next;
+  if (files.every((f, i) => f.uri === book?.files[i]?.uri)) return false;
+  // A link signed again (S3) is the same file at the same address, so what plays goes on.
+  const moved = address(files[index]?.uri) !== address(book.files[index]?.uri);
+  const there = { ...book, files };
+  delete there.headers;
+  book = next.headers ? { ...there, headers: next.headers } : there;
+  // A receiver has the file already; a new load would restart it there (M125). A book that ended
+  // starts over with the new addresses.
+  if (!moved || ended || remoting()) return false;
+  // Still loading, perhaps from an address that stays silent: that load is given up.
+  if (loadedIndex !== index) {
+    await setPart(index, lastPositionMs, lastPlaying);
+    return true;
+  }
+  // After an error the element reports nothing; the last place heard is the one to go back to.
+  const failed = element?.error != null || error !== null;
+  await setPart(index, failed ? lastPositionMs : positionMs(), failed ? lastPlaying : playing());
+  return true;
+}
+
+const address = (uri: string | undefined) => uri?.replace(/[?#].*$/s, '');
 
 async function applyEffects(): Promise<void> {
   const audio = element;

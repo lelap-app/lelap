@@ -10,6 +10,7 @@ import {
   tryAddresses,
 } from './addresses';
 import { RemoteError } from './http';
+import { netRootUri } from './netfs';
 
 const HOME = 'http://192.168.1.5:13378';
 const AWAY = 'https://abs.example.org/abs';
@@ -34,7 +35,8 @@ describe('home and away addresses', () => {
     expect(serverAddresses({ ...abs, alsoUrl: `${HOME}/` })).toEqual([HOME]);
     expect(
       serverAddresses({ type: 'smb', url: 'smb://nas/share', username: '', password: '' }),
-    ).toEqual([]);
+    ).toEqual(['smb://nas/share']);
+    expect(serverAddresses(null)).toEqual([]);
   });
 
   it('moves an address below one address to the other, path and query kept', () => {
@@ -168,5 +170,76 @@ describe('home and away addresses', () => {
     ]);
     const portal = async () => new Response('<html>Sign in to Wi-Fi</html>');
     expect(await answersAt(portal, abs, HOME)).toBe(false);
+  });
+});
+
+describe('SMB and SFTP servers with two addresses', () => {
+  const smb = {
+    type: 'smb' as const,
+    url: 'smb://NAS.local/Media/Bøger & more',
+    alsoUrl: 'smb://100.64.0.5/Media/Bøger & more',
+    username: 'me',
+    password: 'pw',
+  };
+  const failing = (code: string) => Promise.reject(Object.assign(new Error(code), { code }));
+
+  it('moves a file as the scan named it, encoded folder and all', () => {
+    expect(serverAddresses(smb)).toEqual([smb.url, smb.alsoUrl]);
+    const own = `${netRootUri(smb)}Dune/01%20%231.mp3`;
+    expect(atAddress(own, smb, smb.alsoUrl)).toBe(
+      'smb://100.64.0.5/Media/B%C3%B8ger%20%26%20more/Dune/01%20%231.mp3',
+    );
+    expect(atAddress(own, smb, smb.url)).toBe(own);
+    expect(atAddress('smb://other/Media/x.mp3', smb, smb.alsoUrl)).toBe('smb://other/Media/x.mp3');
+  });
+
+  it('keeps ports and different folders apart', () => {
+    const sftp = {
+      type: 'sftp' as const,
+      url: 'sftp://nas.local/volume1/Books',
+      alsoUrl: 'sftp://home.example.org:2222/Books/',
+      username: 'me',
+      hostKey: 'SHA256:a',
+      secret: '{}',
+    };
+    expect(atAddress('sftp://nas.local/volume1/Books/a/1.mp3', sftp, sftp.alsoUrl)).toBe(
+      'sftp://home.example.org:2222/Books/a/1.mp3',
+    );
+  });
+
+  it('tries the other address when the server is silent or another machine answers', async () => {
+    for (const code of [
+      'ERR_NETFS_UNREACHABLE',
+      'ERR_NETFS_TIMEOUT',
+      'ERR_NETFS_HOST_KEY_CHANGED',
+    ]) {
+      const asked: string[] = [];
+      const book = new AddressBook();
+      const addresses = serverAddresses(smb);
+      const answer = await tryAddresses(book, 'r', addresses, (at) => {
+        asked.push(at);
+        return at === smb.url ? failing(code) : Promise.resolve('ok');
+      });
+      expect([code, answer, asked]).toEqual([code, 'ok', addresses]);
+      expect(book.current('r', addresses)).toBe(smb.alsoUrl);
+    }
+  });
+
+  it('keeps a refused login as the answer, and both changed keys as a changed key', async () => {
+    const at = (code: string) =>
+      tryAddresses(new AddressBook(), 'r', serverAddresses(smb), () => failing(code));
+    await expect(at('ERR_NETFS_LOGIN')).rejects.toMatchObject({ code: 'ERR_NETFS_LOGIN' });
+    await expect(at('ERR_NETFS_HOST_KEY_CHANGED')).rejects.toMatchObject({
+      code: 'ERR_NETFS_HOST_KEY_CHANGED',
+    });
+  });
+
+  it('calls a server out of reach, not changed, when only its other address is silent', async () => {
+    for (const changed of [smb.url, smb.alsoUrl]) {
+      const answer = tryAddresses(new AddressBook(), 'r', serverAddresses(smb), (at) =>
+        failing(at === changed ? 'ERR_NETFS_HOST_KEY_CHANGED' : 'ERR_NETFS_TIMEOUT'),
+      );
+      await expect(answer).rejects.toMatchObject({ code: 'ERR_NETFS_TIMEOUT' });
+    }
   });
 });

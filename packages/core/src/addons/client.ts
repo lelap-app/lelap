@@ -41,6 +41,8 @@ export type Fetcher = (
   /** The body as text, for a `426`'s note; `fetch` has it, a fake may not. */
   text?(): Promise<string>;
   headers?: { get(name: string): string | null };
+  /** How long the add-on says this answer may be used, set by `cachingFetcher`; absent when it doesn't. */
+  freshMs?: number;
 }>;
 
 export type InstalledAddon = {
