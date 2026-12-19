@@ -112,6 +112,15 @@ The app takes the meta of the first add-on that answers, so another add-on's met
 is never used. Merging metas across add-ons would let them add to each other; it changes the
 protocol's promise and needs a decision.
 
+### A finished book heard again
+
+From: test round 3 ([M81](milestones/m81.md)), 2026-12-19
+Size: S
+
+A book marked as finished keeps that mark when it is played again, so a second listen never shows
+in Continue listening, and switching profile and back loads another book. Playing it on for a
+minute or so from well before its end could take the mark away, while Stats keeps the first finish.
+
 ## Turned down
 
 ### BookBrainz
