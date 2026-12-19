@@ -1,3 +1,4 @@
+// Wakes the playback service when the bedtime window opens.
 package app.lelap.audio
 
 import android.app.AlarmManager

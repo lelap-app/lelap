@@ -1,3 +1,4 @@
+// Reads ReplayGain from a file's tags, for even loudness.
 package app.lelap.audio
 
 import androidx.annotation.OptIn

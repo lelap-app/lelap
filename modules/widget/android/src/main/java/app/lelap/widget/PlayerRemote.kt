@@ -1,3 +1,4 @@
+// Sends one command to the playback service.
 package app.lelap.widget
 
 import android.content.ComponentName

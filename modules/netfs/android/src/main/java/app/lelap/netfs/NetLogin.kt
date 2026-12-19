@@ -1,3 +1,4 @@
+// The login for an SMB or SFTP server, as JavaScript sends it.
 package app.lelap.netfs
 
 import java.security.MessageDigest

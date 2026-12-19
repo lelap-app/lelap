@@ -1,3 +1,4 @@
+// Decodes a file to look for silences in it.
 package app.lelap.library
 
 import android.content.Context

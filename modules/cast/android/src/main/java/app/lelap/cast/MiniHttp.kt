@@ -1,3 +1,4 @@
+// Plain HTTP over a socket, for UPnP on the local network.
 package app.lelap.cast
 
 import java.io.ByteArrayOutputStream

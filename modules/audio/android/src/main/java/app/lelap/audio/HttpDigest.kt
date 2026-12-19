@@ -1,3 +1,4 @@
+// HTTP Digest logins. Copied in every module that reads files with a login.
 package app.lelap.audio
 
 import java.net.HttpURLConnection

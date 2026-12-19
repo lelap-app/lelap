@@ -1,3 +1,4 @@
+// Tells the session's listeners when the skip interval changes.
 package app.lelap.audio
 
 import androidx.media3.common.Player

@@ -1,5 +1,9 @@
 package app.lelap.audio
 
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -55,5 +59,31 @@ class AddonSearchTest {
   @Test fun `nothing to ask returns at once`() {
     assertEquals(emptyList<AddonHit>(), AddonSearch.search(emptyList(), "dune"))
     assertEquals(emptyList<AddonHit>(), AddonSearch.search(listOf(catalog), " "))
+  }
+
+  @Test fun `an add-on that answered 426 is not asked again by the same app`() {
+    val asked = AtomicInteger()
+    ServerSocket(0, 5, InetAddress.getByName("127.0.0.1")).use { server ->
+      thread(isDaemon = true) {
+        runCatching {
+          while (true) {
+            server.accept().use { socket ->
+              val lines = socket.getInputStream().bufferedReader()
+              while (!lines.readLine().isNullOrEmpty()) Unit
+              asked.incrementAndGet()
+              socket.getOutputStream().write("HTTP/1.1 426 Upgrade Required\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+            }
+          }
+        }
+      }
+      val refusing = SearchCatalog("http://127.0.0.1:${server.localPort}/", "audiobook", "top", "Newer", protocol = 15)
+      assertEquals(emptyList<AddonHit>(), AddonSearch.search(listOf(refusing), "dune"))
+      assertEquals(1, asked.get())
+      assertEquals(emptyList<AddonHit>(), AddonSearch.search(listOf(refusing), "dune"))
+      assertEquals(1, asked.get())
+      // A newer app is worth another try.
+      AddonSearch.search(listOf(refusing.copy(protocol = 16)), "dune")
+      assertEquals(2, asked.get())
+    }
   }
 }

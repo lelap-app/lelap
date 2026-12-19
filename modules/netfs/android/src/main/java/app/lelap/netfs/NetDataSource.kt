@@ -1,3 +1,4 @@
+// Media3's data source for files on an SMB or SFTP server.
 package app.lelap.netfs
 
 import android.net.Uri

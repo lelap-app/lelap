@@ -1,3 +1,4 @@
+// SFTP host keys, trusted on first use.
 package app.lelap.netfs
 
 import java.security.MessageDigest

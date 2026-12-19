@@ -1,3 +1,4 @@
+// A part the phone renders for receivers: its stream, its clock, and how a speaker joins it.
 package app.lelap.cast
 
 import java.io.OutputStream

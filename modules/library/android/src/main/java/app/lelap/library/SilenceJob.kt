@@ -1,3 +1,4 @@
+// One book to scan for silences, and how far the scan is.
 package app.lelap.library
 
 import org.json.JSONArray

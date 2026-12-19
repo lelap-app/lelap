@@ -1,3 +1,4 @@
+// The bridge between JavaScript and the phone's folders, tags and chapters.
 package app.lelap.library
 
 import android.app.Activity

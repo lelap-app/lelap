@@ -1,3 +1,4 @@
+// The process's one listening log, shared by the playback service and the app's module.
 package app.lelap.audio
 
 import android.content.Context

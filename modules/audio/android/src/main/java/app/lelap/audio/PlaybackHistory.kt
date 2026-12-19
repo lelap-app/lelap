@@ -1,3 +1,4 @@
+// Notes seeks, skips and other jumps for the book's playback history.
 package app.lelap.audio
 
 import org.json.JSONArray

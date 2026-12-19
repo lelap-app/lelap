@@ -1,3 +1,4 @@
+// The bridge between JavaScript and downloads.
 package app.lelap.download
 
 import android.Manifest
