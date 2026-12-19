@@ -172,7 +172,9 @@ class TagReader(private val context: Context) {
    */
   fun imageSize(uri: Uri): Pair<Int, Int>? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+    val stream = context.contentResolver.openInputStream(uri) ?: return null
+    // Returns null by design when only the bounds are asked for; the size is in `bounds`.
+    stream.use { BitmapFactory.decodeStream(it, null, bounds) }
     return if (bounds.outWidth > 0 && bounds.outHeight > 0) bounds.outWidth to bounds.outHeight else null
   }
 
