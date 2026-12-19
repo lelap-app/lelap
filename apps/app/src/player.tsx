@@ -247,8 +247,11 @@ function savePlace(state: audio.PlayerState): boolean {
   );
 }
 
-/** Loads a book at its saved place, or resumes it when it is already loaded. */
-export async function playBook(bookId: string, autoplay = true): Promise<void> {
+/**
+ * Loads a book at its saved place, or resumes it when it is already loaded; [reload] loads it
+ * also then, for a book whose source the player couldn't open and that has another one now.
+ */
+export async function playBook(bookId: string, autoplay = true, reload = false): Promise<void> {
   userLoaded = true;
   // A book outside the list that plays, and outside Up Next, ends following the list (M112).
   const following = followedListItems(db, profileId, Date.now());
@@ -262,7 +265,7 @@ export async function playBook(bookId: string, autoplay = true): Promise<void> {
   // Android 17: a book streamed from a server at home asks for local network access first. It
   // loads either way; without access the player's error says why.
   if (streamsFromLocalNetwork(bookId)) await askLocalNetwork(true);
-  return enqueue(() => load(bookId, autoplay));
+  return enqueue(() => load(bookId, autoplay, reload));
 }
 
 /** Whether any part of a book that is not downloaded streams from the local network. */
@@ -492,7 +495,13 @@ async function load(
     playedThisSession.clear();
     force = true;
   }
-  if (!force && current.bookId === bookId && current.partIndex >= 0) {
+  // Another copy picked on the item page is the same book with other files: it loads anew (M155).
+  const loaded =
+    current.bookId === bookId &&
+    current.partIndex >= 0 &&
+    (current.fileLocation === null ||
+      getBook(db, profileId, bookId)?.files.some((f) => f.location === current.fileLocation));
+  if (!force && loaded) {
     if (autoplay) await logged('play', audio.play);
     return;
   }
