@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ChunkStore, ChunkedFile, chunkPrint, MANIFEST } from './chunkedFile';
+import { CHUNKS_AT_ONCE, type ChunkStore, ChunkedFile, chunkPrint, MANIFEST } from './chunkedFile';
 
 function memoryStore() {
   const files = new Map<string, Uint8Array>();
@@ -64,6 +64,22 @@ describe('ChunkedFile', () => {
     const bytes = (await file.load()) ?? new Uint8Array();
     bytes[0] = 99;
     expect(await file.save(bytes)).toEqual({ chunksWritten: 1, bytesWritten: 16 });
+  });
+
+  it('gives way between every few chunks, and only there', async () => {
+    const { store } = memoryStore();
+    let pauses = 0;
+    const file = new ChunkedFile(store, 16, () => {
+      pauses++;
+      return Promise.resolve();
+    });
+    const bytes = filled(16 * CHUNKS_AT_ONCE * 3, 1);
+    await file.save(bytes);
+    expect(pauses).toBe(2);
+    // Also when nothing changed: the fingerprints are the work, not the writes.
+    expect(await file.save(bytes)).toEqual({ chunksWritten: 0, bytesWritten: 0 });
+    expect(pauses).toBe(4);
+    expect(await new ChunkedFile(store, 16).load()).toEqual(bytes);
   });
 
   it('keeps the last whole save when one is cut short, and clears its strays later', async () => {
