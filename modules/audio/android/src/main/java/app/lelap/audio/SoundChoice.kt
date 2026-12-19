@@ -1,3 +1,4 @@
+// Which sound settings a book plays with: its own or the listener's defaults.
 package app.lelap.audio
 
 import org.json.JSONObject

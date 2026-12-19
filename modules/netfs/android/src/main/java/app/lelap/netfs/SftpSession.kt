@@ -1,3 +1,4 @@
+// A connection to an SFTP server.
 package app.lelap.netfs
 
 import java.io.InterruptedIOException

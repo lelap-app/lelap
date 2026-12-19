@@ -1,3 +1,4 @@
+// Keeps connections to servers open and shares them.
 package app.lelap.netfs
 
 import java.io.Closeable

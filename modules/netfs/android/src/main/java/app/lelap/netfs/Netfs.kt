@@ -1,3 +1,4 @@
+// Opens files on SMB and SFTP servers, for the player, downloads, tags and casting.
 package app.lelap.netfs
 
 import java.io.Closeable

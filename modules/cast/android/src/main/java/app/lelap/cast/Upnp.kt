@@ -1,3 +1,4 @@
+// A UPnP speaker or TV: its description, its commands and its status.
 package app.lelap.cast
 
 import app.lelap.text.NativeCatalog

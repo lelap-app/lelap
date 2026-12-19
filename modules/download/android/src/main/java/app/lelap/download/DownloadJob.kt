@@ -1,3 +1,4 @@
+// One book's download as JavaScript sends it and the phone keeps it.
 package app.lelap.download
 
 import org.json.JSONArray

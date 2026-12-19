@@ -1,3 +1,4 @@
+// Runs the sound effects inside ExoPlayer's audio output.
 package app.lelap.audio
 
 import android.content.Context

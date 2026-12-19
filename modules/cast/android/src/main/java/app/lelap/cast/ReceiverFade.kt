@@ -1,3 +1,4 @@
+// The sleep timer's fade on a receiver, whose volume goes back after.
 package app.lelap.cast
 
 import kotlin.math.abs

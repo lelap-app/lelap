@@ -1,3 +1,4 @@
+// Downloads one book's missing parts in the background, then its cover.
 package app.lelap.download
 
 import android.app.NotificationManager

@@ -1,3 +1,4 @@
+// What playback does when Android gives, takes or lowers its audio focus.
 package app.lelap.audio
 
 import android.content.Context

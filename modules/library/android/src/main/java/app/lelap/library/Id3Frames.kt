@@ -1,3 +1,4 @@
+// Reads the frames of an ID3v2 tag.
 package app.lelap.library
 
 import java.io.ByteArrayOutputStream

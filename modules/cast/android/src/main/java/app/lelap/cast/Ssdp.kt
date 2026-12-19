@@ -1,3 +1,4 @@
+// Finds UPnP speakers and TVs by SSDP.
 package app.lelap.cast
 
 import java.io.ByteArrayInputStream

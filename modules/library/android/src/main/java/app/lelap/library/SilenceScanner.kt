@@ -1,3 +1,4 @@
+// Finds the quiet stretches in decoded audio.
 package app.lelap.library
 
 import kotlin.math.log10

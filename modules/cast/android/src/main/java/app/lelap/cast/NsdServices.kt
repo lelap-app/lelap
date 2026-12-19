@@ -1,3 +1,4 @@
+// Receivers announced over mDNS, resolved to an address.
 package app.lelap.cast
 
 import java.net.Inet4Address

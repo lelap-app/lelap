@@ -56,6 +56,7 @@ import { formatClock, formatLeft } from '../format';
 import { languageName } from '../languageName';
 import * as history from '../history';
 import * as audio from '../platform/audio';
+import { useFontScale } from '../platform/fontScale';
 import { askLocalNetwork, useLocalNetworkCause } from '../localNetwork';
 import {
   playerProfile,
@@ -154,6 +155,7 @@ const TOOL_MIN_WIDTH = 76;
  */
 function ToolRow({ tools }: { tools: (ToolProps & { key: string })[] }) {
   const dims = useWindowDimensions();
+  const fontScale = useFontScale();
   const [more, setMore] = useState(false);
   // Until measured, about the screen less the page's sides.
   const [width, setWidth] = useState(dims.width - 48);
@@ -164,7 +166,7 @@ function ToolRow({ tools }: { tools: (ToolProps & { key: string })[] }) {
       ? [{ key: 'more', icon: 'more' as const, label: t('More'), onPress: () => setMore(true) }]
       : []),
   ];
-  const fit = Math.max(1, Math.floor(width / (TOOL_MIN_WIDTH * Math.max(1, dims.fontScale))));
+  const fit = Math.max(1, Math.floor(width / (TOOL_MIN_WIDTH * Math.max(1, fontScale))));
   const rows = Math.ceil(row.length / fit);
   const perRow = Math.ceil(row.length / rows);
   return (

@@ -1,3 +1,4 @@
+// Books whose files are episodes: skipping the played ones and noting those that end.
 package app.lelap.audio
 
 import org.json.JSONArray

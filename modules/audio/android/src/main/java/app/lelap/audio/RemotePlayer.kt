@@ -1,3 +1,4 @@
+// The media session's player while casting, which drives the receiver.
 package app.lelap.audio
 
 import android.os.Handler

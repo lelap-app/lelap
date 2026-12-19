@@ -1,3 +1,4 @@
+// Keeps a login from following a redirect to another server. Copied in every module that needs it.
 package app.lelap.library
 
 import java.io.IOException

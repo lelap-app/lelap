@@ -7,6 +7,7 @@ import {
   dragStarts,
   type Fold,
   foldLayout,
+  fontScaleOf,
   insetsBeside,
   isWide,
   type KeyPress,
@@ -310,5 +311,19 @@ describe('drag to a list', () => {
     expect(readDrag('{"kind":"book","id":""}')).toBeNull();
     expect(readDrag('null')).toBeNull();
     expect(readDrag('{"kind":"work","id":"x"}')).toBeNull();
+  });
+});
+
+describe('fontScaleOf', () => {
+  it('compares the page’s root text size with the usual 16 pixels', () => {
+    expect(fontScaleOf('16px')).toBe(1);
+    expect(fontScaleOf('20px')).toBe(1.25);
+    expect(fontScaleOf('24px')).toBe(1.5);
+    expect(fontScaleOf('13.6px')).toBeCloseTo(0.85);
+  });
+
+  it('is 1 when the browser gives no size', () => {
+    expect(fontScaleOf('')).toBe(1);
+    expect(fontScaleOf('0px')).toBe(1);
   });
 });
