@@ -265,7 +265,7 @@ describe('Jellyfin in the library', () => {
       },
       'app',
     );
-    expect(applyRemotePlaces(db, ME, scan.places, 10)).toBe(1);
+    expect(applyRemotePlaces(db, ME, scan.places, 10)).toHaveLength(1);
     expect(getBook(db, ME, machine?.id ?? '')?.book.bookPositionMs).toBe(5_000);
     // Part 1 was played on the server: the place moves to the start of part 2.
     const detail = getBook(db, ME, dickens?.id ?? '');
@@ -299,7 +299,7 @@ describe('Jellyfin in the library', () => {
       played: true,
       at: 100 + i,
     }));
-    expect(applyRemotePlaces(db, ME, played, 200)).toBe(1);
+    expect(applyRemotePlaces(db, ME, played, 200)).toHaveLength(1);
     expect(getBook(db, ME, dickens?.id ?? '')?.book.finishedAt).toBe(101);
   });
 });

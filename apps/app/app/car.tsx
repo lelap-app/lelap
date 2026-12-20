@@ -25,6 +25,7 @@ import * as history from '../src/history';
 import * as audio from '../src/platform/audio';
 import { useSideways } from '../src/platform/orientation';
 import {
+  playPause,
   seekToBookPosition,
   stepList,
   useFollowedList,
@@ -390,7 +391,7 @@ export default function CarMode() {
           palette={palette}
           primary
           disabled={!bookId}
-          onPress={() => void history.playPause(state.playing)}
+          onPress={() => void playPause(state.playing)}
         />
         <RoundButton
           icon="skipForward"

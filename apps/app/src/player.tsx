@@ -20,6 +20,7 @@ import {
   resumePoint,
   streamMime,
   saveProgress,
+  serverMove,
   isFinished,
   episodeMarks,
   episodeStart,
@@ -76,7 +77,7 @@ import { savedCatalogCover } from './catalogCovers';
 import { coverUri } from './components/BookCover';
 import { db, newId } from './db';
 import { logCaught } from './diagnostics';
-import { foldHistory, logged, pruneOldHistory } from './history';
+import { foldHistory, logged, playPause as logPlayPause, pruneOldHistory } from './history';
 import { subscribeLanguage } from './i18n';
 import { pickEpisodeFile } from './episodeFiles';
 import { chapterImagesRead } from './podcasting';
@@ -86,7 +87,7 @@ import { locateAddonBook, locatesFiles } from './addonLocate';
 import { prepareAudiobookshelfBook } from './audiobookshelf';
 import { askLocalNetwork } from './localNetwork';
 import { fileAccess } from './remote';
-import { onRootScanned } from './scan';
+import { onPlacesMoved, onRootScanned } from './scan';
 import { flushScrobbles, foldServiceAccounting, trackFinished, trackPlayerState } from './scrobble';
 import { checkServerAfterError } from './serverCheck';
 import { coverAtAddressInUse, watchServerAddresses } from './addresses';
@@ -273,6 +274,47 @@ export async function playBook(bookId: string, autoplay = true, reload = false):
 /** Whether any part of a book that is not downloaded streams from the local network. */
 export function streamsFromLocalNetwork(bookId: string): boolean {
   return bookLoad(bookId)?.files.some((f) => isLocalAddress(f.uri)) ?? false;
+}
+
+/**
+ * After a server brought a newer place for the book the paused player holds, moves the player
+ * there: it would play on from the old place and then send that to the server. A place the player
+ * took later itself, not folded in yet, stays and goes to the server.
+ */
+async function followServerPlace(bookId: string, profile: string): Promise<void> {
+  const current = await audio.getState();
+  if (current.bookId !== bookId || !current.fileLocation || current.partIndex < 0) return;
+  if (current.playing || current.live || playerProfile() !== profile) return;
+  // One episode from Up Next holds only the files up to it.
+  if (current.partCount !== getBook(db, profile, bookId)?.files.length) return;
+  const journal = await audio.takeJournal();
+  const movedAt = journal?.bookId === bookId ? journal.savedAt : 0;
+  const { fileLocation, positionMs } = current;
+  const to = serverMove(db, profile, { bookId, fileLocation, positionMs, movedAt });
+  if (to) await audio.seekTo(to.index, to.positionMs);
+  else await foldJournal();
+}
+
+// The book is ready to play already: a server out of reach holds Play up no longer than this.
+const LOADED_WAIT_MS = 1_500;
+
+/** The same on Play, for Audiobookshelf, which is asked without a rescan. */
+async function askServerPlace(current: audio.PlayerState): Promise<void> {
+  const { bookId, playing, partIndex } = current;
+  if (!bookId || playing || partIndex < 0) return;
+  const profile = playerProfile();
+  if (await prepareAudiobookshelfBook(bookId, profile, LOADED_WAIT_MS)) {
+    await followServerPlace(bookId, profile);
+  }
+}
+
+/** Play or pause from one of the app's buttons. */
+export async function playPause(playing: boolean): Promise<void> {
+  if (!playing) {
+    // Outside the queue of loads, so a tap never waits for one.
+    await audio.getState().then(askServerPlace).catch(logCaught);
+  }
+  await logPlayPause(playing);
 }
 
 /** Startup: the last book, paused, unless the user has already chosen one. */
@@ -504,7 +546,9 @@ async function load(
     (current.fileLocation === null ||
       getBook(db, profileId, bookId)?.files.some((f) => f.location === current.fileLocation));
   if (!force && loaded) {
-    if (autoplay) await logged('play', audio.play);
+    if (!autoplay) return;
+    await askServerPlace(current);
+    await logged('play', audio.play);
     return;
   }
   if (current.bookId && playedThisSession.has(current.bookId)) savePlace(current);
@@ -1093,6 +1137,20 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       onRootScanned(() => {
         refresh();
         void followRegrouped().catch(logCaught).finally(refresh);
+      }),
+    [refresh],
+  );
+
+  // Places a scan took from a server, for the paused book too.
+  useEffect(
+    () =>
+      onPlacesMoved(({ profile, bookIds }) => {
+        void enqueue(async () => {
+          const { bookId } = await audio.getState();
+          if (bookId && bookIds.includes(bookId)) await followServerPlace(bookId, profile);
+        })
+          .catch(logCaught)
+          .finally(refresh);
       }),
     [refresh],
   );

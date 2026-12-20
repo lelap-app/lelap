@@ -381,6 +381,8 @@ export class ScrobbleTracker {
     bookId: string;
     sessionStartMs: number;
     positionMs: number;
+    /** When the player last said so. */
+    seenAt: number;
     lastReportAt: number;
   } | null = null;
 
@@ -389,12 +391,14 @@ export class ScrobbleTracker {
     const current = this.current;
     const playing = state.playing && state.bookId !== null;
     if (current && (!playing || state.bookId !== current.bookId)) {
+      const here = state.bookId === current.bookId;
       out.push({
         event: 'pause',
         bookId: current.bookId,
-        at: now,
-        // Another book has its own position; keep the last one seen for this book.
-        positionMs: state.bookId === current.bookId ? state.positionMs : current.positionMs,
+        // Another book has its own position; keep the last one seen for this book, with its time:
+        // the service may have played on without the app, and that newer place must win.
+        at: here ? now : current.seenAt,
+        positionMs: here ? state.positionMs : current.positionMs,
         sessionStartMs: current.sessionStartMs,
       });
       this.current = null;
@@ -405,12 +409,14 @@ export class ScrobbleTracker {
         bookId: state.bookId,
         sessionStartMs: state.positionMs,
         positionMs: state.positionMs,
+        seenAt: now,
         lastReportAt: now,
       };
       out.push({ event: 'start', bookId: state.bookId, at: now, positionMs: state.positionMs });
       return out;
     }
     this.current.positionMs = state.positionMs;
+    this.current.seenAt = now;
     if (now - this.current.lastReportAt >= SCROBBLE_PROGRESS_MS) {
       this.current.lastReportAt = now;
       out.push({
