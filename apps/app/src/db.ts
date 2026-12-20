@@ -38,10 +38,29 @@ try {
 
 export const newId = createIdGenerator((n) => getRandomBytes(n));
 
+let opening: Promise<void> | null = null;
+
 /**
  * Runs pending migrations once, then switches foreign keys on (core relies on cascades when a
- * rescan regroups books). Screens wait for `ready`.
+ * rescan regroups books). The screens and a background run wait for the same one, so opening the
+ * app during a background run never migrates twice.
  */
+export function openDb(): Promise<void> {
+  opening ??= migrateSafely(db, () => migrate(expoDb, migrations)).then(
+    () => {
+      // Seals secrets older versions stored in plain text; notices ones this phone can't open.
+      if (secretsLoaded) sealStoredSecrets(db, Date.now());
+    },
+    (error: unknown) => {
+      // The next one to ask tries again.
+      opening = null;
+      throw error;
+    },
+  );
+  return opening;
+}
+
+/** Opens the database for the screens, which wait for `ready`. */
 export function useDbReady(): { ready: boolean; error: Error | null } {
   const [status, setStatus] = useState<{ ready: boolean; error: Error | null }>({
     ready: false,
@@ -49,11 +68,9 @@ export function useDbReady(): { ready: boolean; error: Error | null } {
   });
   useEffect(() => {
     startupMark('db-migrating');
-    migrateSafely(db, () => migrate(expoDb, migrations)).then(
+    openDb().then(
       () => {
         startupMark('db-migrated');
-        // Seals secrets older versions stored in plain text; notices ones this phone can't open.
-        if (secretsLoaded) sealStoredSecrets(db, Date.now());
         setStatus({ ready: true, error: null });
       },
       (error: unknown) =>

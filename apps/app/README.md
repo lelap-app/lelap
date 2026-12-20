@@ -24,6 +24,14 @@ Android: `scripts/check-web-text.mjs` guards it, and text with `maxFontSizeMulti
 the class `max-text-[…]`. Motion goes through `useReducedMotion`. TalkBack checks per screen:
 [M42](../../docs/milestones/m42.md#open-checks) and [M83](../../docs/milestones/m83.md#open-checks).
 
+## Without a screen
+
+Android starts the app without a screen for the hourly refresh and for the playback service's
+server tasks. Only the entry (`index.ts`) runs then, so it imports `src/background.ts`, which
+defines the tasks; what they do, the database included, is in `src/backgroundWork.ts` and loads when
+one runs. `scripts/check-background-entry.mjs` (part of `pnpm test`) fails when the entry no longer
+reaches the tasks.
+
 ## Wide screens
 
 A window at least 720 points wide and 480 tall (a tablet, a laptop browser) gets the tabs as a
