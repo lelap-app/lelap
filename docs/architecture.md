@@ -149,6 +149,8 @@ drizzle-kit rebuilds a table to change it, which would drop them or fail on them
   once a day, so pulls stay cheap.
 - **Unknown operations:** a version that meets operation types it doesn't know skips them and
   keeps them in the snapshots it writes, folded to the newest per row and capped at 20,000.
+- **Whose place:** every place in the playback journal names the profile that listened, so a
+  switch of profile never moves it to someone else.
 - **Journal times:** the playback journal carries when the place last moved, not when it was
   written, so a stale place loaded on one device never outranks a newer one from another.
 

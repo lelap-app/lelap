@@ -4,6 +4,8 @@ import { type EventSubscription, NativeModule, requireNativeModule } from 'expo'
 /** A book for the player. The service keeps it to resume with the app closed. */
 export type BookLoad = {
   bookId: string;
+  /** Whose book it is: its places are kept with it, also when the app is closed. */
+  profileId?: string;
   title: string;
   author: string | null;
   coverUri: string | null;
@@ -139,6 +141,8 @@ export type JournalEntry = {
   fileLocation: string;
   filePositionMs: number;
   savedAt: number;
+  /** Who listened; null in a journal from before places carried it. */
+  profileId?: string | null;
 };
 
 /**

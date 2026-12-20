@@ -73,6 +73,8 @@ data class BookPlaylist(
    * handing over with it. The whole book is another load, never an update of this one.
    */
   val alone: Boolean = false,
+  /** Whose book this is, so its places go to them; null from an app that did not say. */
+  val profileId: String? = null,
 )
 
 /**
@@ -86,6 +88,8 @@ data class JournalEntry(
   val filePositionMs: Long,
   val savedAt: Long,
   val pausedAt: Long? = null,
+  /** Who listened; null in a journal written before places carried it. */
+  val profileId: String? = null,
 ) {
   /** Where the pause before resuming from this entry began, for smart rewind. */
   val pauseStartedAt: Long
@@ -130,13 +134,19 @@ object PositionJournal {
   ): JournalEntry? {
     val file = playlist?.files?.getOrNull(index) ?: return null
     if (file.location != mediaId) return null
-    return JournalEntry(playlist.bookId, file.location, positionMs.coerceAtLeast(0L), now, pausedAt)
+    return JournalEntry(playlist.bookId, file.location, positionMs.coerceAtLeast(0L), now, pausedAt, playlist.profileId)
   }
 
-  /** Whether [load] is the book the player already holds, which must keep its live position. */
+  /**
+   * Whether [load] is the book the player already holds, which must keep its live position. The
+   * same book for another profile is another load: the live position is the last listener's.
+   */
   fun isSameBook(current: BookPlaylist?, mediaItemCount: Int, load: BookLoad): Boolean =
     current != null && mediaItemCount > 0 && current.bookId == load.playlist.bookId &&
-      current.alone == load.playlist.alone
+      current.alone == load.playlist.alone && isSameProfile(current.profileId, load.playlist.profileId)
+
+  /** A book resumed from a journal without a profile counts as whoever the app loads it for. */
+  fun isSameProfile(a: String?, b: String?): Boolean = a == null || b == null || a == b
 
   /**
    * Whether the same book comes with other files (a download finished, was removed or moved), so
@@ -187,6 +197,7 @@ object PositionJournal {
     .put("filePositionMs", entry.filePositionMs)
     .put("savedAt", entry.savedAt)
     .put("pausedAt", entry.pausedAt ?: JSONObject.NULL)
+    .put("profileId", entry.profileId ?: JSONObject.NULL)
 
   private fun decodeEntryJson(e: JSONObject) = JournalEntry(
     e.getString("bookId"),
@@ -194,11 +205,12 @@ object PositionJournal {
     e.getLong("filePositionMs"),
     e.getLong("savedAt"),
     if (!e.has("pausedAt") || e.isNull("pausedAt")) null else e.getLong("pausedAt"),
+    e.optStringOrNull("profileId"),
   )
 
   /** Keeps the last [max] places, so the app can fold each in when it next starts. */
   fun appendEarlier(json: String?, entry: JournalEntry, max: Int = 20): String =
-    encodeEntries((decodeEntries(json).filter { it.bookId != entry.bookId } + entry).takeLast(max))
+    encodeEntries((decodeEntries(json).filter { it.bookId != entry.bookId || it.profileId != entry.profileId } + entry).takeLast(max))
 
   fun encodeEntries(list: List<JournalEntry>): String = JSONArray(list.map(::entryJson)).toString()
 
@@ -265,6 +277,7 @@ object PositionJournal {
     .put("skipsPlayed", p.skipsPlayed)
     .put("marksFiles", p.marksFiles)
     .put("alone", p.alone)
+    .put("profileId", p.profileId ?: JSONObject.NULL)
 
   private fun decodePlaylist(o: JSONObject): BookPlaylist {
     val files = o.getJSONArray("files")
@@ -311,6 +324,7 @@ object PositionJournal {
       skipsPlayed = o.optBoolean("skipsPlayed", false),
       marksFiles = o.optBoolean("marksFiles", false),
       alone = o.optBoolean("alone", false),
+      profileId = o.optStringOrNull("profileId"),
     )
   }
 
