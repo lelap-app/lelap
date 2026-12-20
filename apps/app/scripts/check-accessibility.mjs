@@ -566,3 +566,4 @@ console.log(
 // Run from here, not from `package.json`: its scripts are part of the app's fingerprint, and a
 // change there would keep an over-the-air update from older APKs.
 await import('./check-routes.mjs');
+await import('./check-background-entry.mjs');
