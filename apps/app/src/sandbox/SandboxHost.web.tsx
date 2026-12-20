@@ -2,9 +2,11 @@
 import { createElement, useEffect, useRef, useSyncExternalStore } from 'react';
 
 import { attachSandbox, type Box, currentBoxes, sandboxMessage, subscribeBoxes } from './index';
+import { webSandboxPage } from './page';
 
 // Web: one hidden iframe per running in-app add-on, sandboxed to scripts only, so it has its own
-// opaque origin: no cookies, storage or access to the app's page.
+// opaque origin: no cookies, storage or access to the app's page. The frame inherits the app's
+// content policy, so its page is the same for every add-on and the code goes in as a message.
 
 function Sandbox({ box }: { box: Box }) {
   const ref = useRef<HTMLIFrameElement | null>(null);
@@ -23,7 +25,8 @@ function Sandbox({ box }: { box: Box }) {
   return createElement('iframe', {
     ref,
     sandbox: 'allow-scripts',
-    srcDoc: box.html,
+    srcDoc: webSandboxPage,
+    onLoad: () => ref.current?.contentWindow?.postMessage(box.code, '*'),
     title: 'Add-on sandbox',
     'aria-hidden': true,
     style: {

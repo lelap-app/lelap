@@ -16,7 +16,8 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
-import { defaultAddons, downloadsBase, proxyBase, syncBase } from '../src/config.ts';
+import { syncBase } from '../src/config.ts';
+import { origin, securityHeaders } from './web-headers.mjs';
 
 const root = process.argv[2] ?? 'dist-web';
 // `.pnpm` too: the deploy passes the build as a GitHub artifact, which leaves out hidden folders.
@@ -68,51 +69,6 @@ function addInstallLinks(dir) {
   const html = readFileSync(index, 'utf8');
   if (!html.includes('rel="manifest"'))
     writeFileSync(index, html.replace('</head>', `${HEAD}</head>`));
-}
-
-const origin = (url) => {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return null;
-  }
-};
-
-/**
- * Add-ons, WebDAV servers, S3 buckets, covers and audio can be on any https host the user picks,
- * so those directives allow `https:`; the configured hosts are listed too, for plain-http ones
- * during development. The policy's real work is scripts: only this origin's files, no inline
- * code, no eval (WebAssembly for sql.js excepted), no plugins, no framing.
- */
-function securityHeaders() {
-  const hosts = [
-    ...new Set([proxyBase, syncBase, downloadsBase, ...defaultAddons].map(origin).filter(Boolean)),
-  ];
-  const csp = [
-    "default-src 'self'",
-    "script-src 'self' 'wasm-unsafe-eval'",
-    // react-native-web adds its styles as <style> elements at run time.
-    "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: https: ${origin(proxyBase)}`,
-    "media-src 'self' blob: https:",
-    "font-src 'self' data:",
-    `connect-src 'self' ${hosts.join(' ')} https:`,
-    "worker-src 'self' blob:",
-    "manifest-src 'self'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join('; ');
-  return {
-    'Content-Security-Policy': csp,
-    'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'DENY',
-    'Referrer-Policy': 'no-referrer',
-    'Permissions-Policy':
-      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
-    'Cross-Origin-Opener-Policy': 'same-origin',
-  };
 }
 
 function writeHeaders(dir) {
