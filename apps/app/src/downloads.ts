@@ -181,9 +181,10 @@ async function syncDownloads(onChange: () => void): Promise<Map<string, native.D
   for (const bookId of fold.changed) {
     const row = getDownload(db, bookId);
     if (row?.state === 'failed') logDiagnostic(downloadFailureEvent(bookId, row.error));
+    // A paused book picks up its new files now, or streams when they are gone; a playing one at
+    // its next load.
+    if (row?.state !== 'queued') await reloadBook(bookId, false).catch(() => {});
     if (row?.state === 'done') {
-      // A paused book picks up its new files now; a playing one at its next load.
-      await reloadBook(bookId, false).catch(() => {});
       // Transcripts that couldn't be fetched when it was queued (M159).
       void keepTranscripts(bookId);
     }
