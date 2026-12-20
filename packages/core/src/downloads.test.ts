@@ -1,4 +1,5 @@
 import type { Meta, Stream } from '@lelap/sdk';
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../test/db';
@@ -22,6 +23,7 @@ import {
 } from './downloads';
 import { getBook, listBooks } from './library/queries';
 import { DEFAULT_PROFILE_ID as ME } from './profiles';
+import { bookFiles, books, libraryRoots } from './schema';
 
 let n = 0;
 const newId = () => `id-${String(++n).padStart(6, '0')}`;
@@ -127,7 +129,7 @@ describe('downloads', () => {
     // So the book's menu offers no Download for it (M140).
     expect(downloadAllowed(db, locked)).toBe(false);
     expect(downloadAllowed(db, add(db, stream({ sourceKey: 'open' })))).toBe(true);
-    expect(downloadAllowed(db, local)).toBe(true);
+    expect(downloadAllowed(db, local)).toBe(false);
   });
 
   it('plays finished parts from the phone and keeps the cover and snapshot', () => {
@@ -294,5 +296,116 @@ describe('downloads', () => {
     removeStreamedBook(db, bookId);
     expect(listDownloads(db)).toEqual([]);
     expect(listBooks(db, ME, 'recent')).toEqual([]);
+  });
+
+  it('asks for a finished download again when its files are gone, as after a restored backup', () => {
+    const bookId = add(db);
+    requestDownload(db, planDownload(db, bookId), meta, 10);
+    const done = status(bookId, {
+      state: 'done',
+      files: ['001.mp3', '002.mp3'],
+      cover: 'cover.jpg',
+    });
+    applyDownloadStatuses(db, DIR, [done], 20);
+
+    expect(applyDownloadStatuses(db, DIR, [], 70_000).changed).toEqual([bookId]);
+    const detail = getBook(db, ME, bookId);
+    expect(detail?.files.map((f) => f.downloadPath)).toEqual([null, null]);
+    expect(detail?.book).toMatchObject({ downloaded: false, coverPath: null });
+    expect(getDownload(db, bookId)).toMatchObject({
+      state: 'failed',
+      error: 'The downloaded files are no longer here. Download the book again.',
+    });
+    expect(applyDownloadStatuses(db, DIR, [], 140_000).changed).toEqual([]);
+    // Seen again after all, such as a listing that failed once: it is whole again.
+    applyDownloadStatuses(db, DIR, [done], 150_000);
+    expect(getBook(db, ME, bookId)?.book.downloaded).toBe(true);
+    expect(getBook(db, ME, bookId)?.files[0]?.downloadPath).toBe(`${DIR}/${bookId}/001.mp3`);
+  });
+});
+
+describe('downloads from a server of the listener’s own', () => {
+  let db: Db;
+  let bookId: string;
+  const paths = () => getBook(db, ME, bookId)?.files.map((f) => f.downloadPath);
+  const at = (...names: (string | null)[]) => names.map((n) => n && `${DIR}/${bookId}/${n}`);
+  /** Gives the book's files a server's addresses and names. */
+  const onServer = (files: { uri: string; name: string }[]) => {
+    db.update(libraryRoots)
+      .set({ remote: { type: 'webdav', url: 'https://dav.example', username: '', password: '' } })
+      .run();
+    for (const [idx, file] of files.entries()) {
+      db.update(bookFiles).set(file).where(eq(bookFiles.idx, idx)).run();
+    }
+  };
+  beforeEach(() => {
+    db = createTestDb();
+    bookId = seedBook(db, 'webdav:Road', [
+      { location: 'a', durationMs: 1 },
+      { location: 'b', durationMs: 1 },
+    ]);
+    // Jellyfin, Audiobookshelf, Emby and Subsonic: no extension in the address.
+    onServer([
+      { uri: 'https://media.example/Items/7/Download', name: 'Road/01.mp3' },
+      { uri: 'https://media.example/rest/stream?id=8', name: 'Road/02.MP3' },
+    ]);
+  });
+
+  it('can be downloaded until the book is gone from the server', () => {
+    expect(downloadAllowed(db, bookId)).toBe(true);
+    db.update(books).set({ missingSince: 5 }).run();
+    expect(downloadAllowed(db, bookId)).toBe(false);
+  });
+
+  it('plays finished files whose address has no extension', () => {
+    const plan = planDownload(db, bookId);
+    const files = plan.files.map((f) => f.name);
+    expect(files).toEqual(['001.mp3', '002.mp3']);
+    requestDownload(db, plan, null, 10);
+    applyDownloadStatuses(db, DIR, [status(bookId, { state: 'done', files })], 20);
+    expect(paths()).toEqual(at('001.mp3', '002.mp3'));
+    removeDownload(db, bookId, 30);
+    expect(paths()).toEqual([null, null]);
+    expect(getDownload(db, bookId)).toBeNull();
+  });
+
+  it('finds files an older version finished but never used, whatever it called them', () => {
+    requestDownload(db, planDownload(db, bookId), null, 10);
+    applyDownloadStatuses(db, DIR, [status(bookId, { state: 'done', files: [] })], 20);
+    expect(paths()).toEqual([null, null]);
+    const files = ['001.mp3', '002.audio'];
+    const fold = applyDownloadStatuses(db, DIR, [status(bookId, { state: 'done', files })], 30);
+    expect(fold.changed).toEqual([bookId]);
+    expect(paths()).toEqual(at('001.mp3', '002.audio'));
+  });
+
+  it('never gives a part another part’s file after the server’s book changed', () => {
+    requestDownload(db, planDownload(db, bookId), null, 10);
+    const done = status(bookId, { state: 'done', files: ['001.mp3', '002.mp3'] });
+    applyDownloadStatuses(db, DIR, [done], 20);
+    // A rescan found a new first file.
+    const old = db.select().from(bookFiles).all();
+    for (const file of old) {
+      db.update(bookFiles)
+        .set({ idx: file.idx + 1 })
+        .where(eq(bookFiles.id, file.id))
+        .run();
+    }
+    const [first] = old;
+    if (!first) throw new Error('no file');
+    db.insert(bookFiles)
+      .values({ ...first, id: 'new', location: 'new', idx: 0, downloadPath: null })
+      .run();
+    expect(applyDownloadStatuses(db, DIR, [done], 30).changed).toEqual([]);
+    expect(paths()).toEqual(at(null, '001.mp3', '002.mp3'));
+    // The parts that have a file still follow it to another folder.
+    const moved = { '001.mp3': 'content://sd/x%2F001.mp3', '002.mp3': 'content://sd/x%2F002.mp3' };
+    applyDownloadStatuses(db, DIR, [{ ...done, paths: moved }], 40);
+    expect(paths()).toEqual([null, moved['001.mp3'], moved['002.mp3']]);
+  });
+
+  it('leaves out a file that is gone from the server', () => {
+    db.update(bookFiles).set({ missingSince: 5 }).where(eq(bookFiles.idx, 1)).run();
+    expect(planDownload(db, bookId).files.map((f) => f.name)).toEqual(['001.mp3']);
   });
 });

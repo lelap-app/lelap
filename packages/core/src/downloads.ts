@@ -1,6 +1,6 @@
 // Planning downloads for the native worker and folding its statuses into the database.
 import type { Meta } from '@lelap/sdk';
-import { and, asc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
 
 import type { Db } from './db';
 import { episodeFileIntegrity } from './podcasts/alternates';
@@ -64,9 +64,17 @@ function extensionOf(url: string, fallback: string): string {
 /**
  * `001.mp3`: numbered, so the folder lists in play order and names never collide. The extension
  * comes from the address, else from the file's own name (a Subsonic stream address has none).
+ * Only a new download is named here; what is on disk is found by its number (`partsOnDisk`).
  */
 export const partFileName = (idx: number, url: string, name?: string) =>
   `${String(idx + 1).padStart(3, '0')}${extensionOf(url, name ? extensionOf(name, '.audio') : '.audio')}`;
+
+/** Finished files by part index, whatever extension the version that saved them chose. */
+const partsOnDisk = (files: string[]) =>
+  new Map(files.map((name) => [Number.parseInt(name, 10) - 1, name]));
+
+/** The file name a stored download path ends in, also inside a picked folder's content URI. */
+const savedName = (path: string) => /\d+\.[a-z0-9]+$/i.exec(path)?.[0];
 
 export const coverFileName = (url: string) => `cover${extensionOf(url, '.jpg')}`;
 
@@ -82,28 +90,43 @@ export function hasRoomFor(bytesNeeded: number, freeBytes: number): boolean {
   return bytesNeeded + Math.max(ROOM_MARGIN_BYTES, bytesNeeded * 0.02) <= freeBytes;
 }
 
-/** False for a streamed book whose add-on says its source does not allow downloads. */
+/** Whether a book's files are on a server of the listener's; such a book is `local` too. */
+function isOnServer(db: Db, rootId: string | null): boolean {
+  if (rootId === null) return false;
+  const root = db
+    .select({ remote: libraryRoots.remote })
+    .from(libraryRoots)
+    .where(eq(libraryRoots.id, rootId))
+    .get();
+  return root?.remote != null;
+}
+
+/**
+ * Whether a book can be downloaded: not one whose files are on the phone already, one gone from
+ * its server, or a streamed one whose add-on says its source does not allow it.
+ */
 export function downloadAllowed(db: Db, bookId: string): boolean {
   const book = db
-    .select({ addonItem: books.addonItem })
+    .select({
+      source: books.source,
+      rootId: books.rootId,
+      missingSince: books.missingSince,
+      addonItem: books.addonItem,
+    })
     .from(books)
     .where(eq(books.id, bookId))
     .get();
+  if (book?.source === 'local') {
+    return book.missingSince === null && isOnServer(db, book.rootId);
+  }
   return book?.addonItem?.downloadable !== false && book?.addonItem?.live !== true;
 }
 
-/** The parts and cover to download for a streamed book. */
+/** The parts and cover to download for a streamed book or one on a server. */
 export function planDownload(db: Db, bookId: string): DownloadPlan {
   const book = db.select().from(books).where(eq(books.id, bookId)).get();
   if (!book) throw new DownloadError('This book is not in the library.');
-  const onServer =
-    book.rootId !== null &&
-    db
-      .select({ remote: libraryRoots.remote })
-      .from(libraryRoots)
-      .where(eq(libraryRoots.id, book.rootId))
-      .get()?.remote != null;
-  if (book.source === 'local' && !onServer) {
+  if (book.source === 'local' && !isOnServer(db, book.rootId)) {
     throw new DownloadError('This book is already on the phone.');
   }
   if (book.addonItem?.downloadable === false || book.addonItem?.live === true)
@@ -118,7 +141,8 @@ export function planDownload(db: Db, bookId: string): DownloadPlan {
       rootId: bookFiles.rootId,
     })
     .from(bookFiles)
-    .where(eq(bookFiles.bookId, bookId))
+    // A file gone from its server would fail the whole download.
+    .where(and(eq(bookFiles.bookId, bookId), isNull(bookFiles.missingSince)))
     .orderBy(asc(bookFiles.idx))
     .all();
   if (parts.length === 0) throw new DownloadError('This book has no files to download.');
@@ -189,11 +213,7 @@ export function applyDownloadStatuses(
         // Until the folder is back the book streams, where it can, and keeps its download.
         const onDisk = and(eq(bookFiles.bookId, status.bookId), isNotNull(bookFiles.downloadPath));
         if (!tx.select({ id: bookFiles.id }).from(bookFiles).where(onDisk).get()) continue;
-        tx.update(bookFiles).set({ downloadPath: null, updatedAt: now }).where(onDisk).run();
-        tx.update(books)
-          .set({ coverPath: null, updatedAt: now })
-          .where(and(eq(books.id, status.bookId), ne(books.source, 'local')))
-          .run();
+        forgetFiles(tx, status.bookId, now);
         changed.push(status.bookId);
         continue;
       }
@@ -206,16 +226,24 @@ export function applyDownloadStatuses(
           .select({
             id: bookFiles.id,
             idx: bookFiles.idx,
-            uri: bookFiles.uri,
             downloadPath: bookFiles.downloadPath,
+            missingSince: bookFiles.missingSince,
           })
           .from(bookFiles)
           .where(eq(bookFiles.bookId, status.bookId))
           .all();
+        const onDisk = partsOnDisk(status.files);
+        const present = parts.filter((p) => p.missingSince === null);
+        // Once a server's book gained or lost files, the numbers on disk no longer say which part
+        // is which; parts matched before keep their file.
+        const sameParts = row.state !== 'done' || present.length === onDisk.size;
         // A finished book is folded again when its files moved to another folder or came back.
         for (const part of parts) {
-          const name = partFileName(part.idx, part.uri);
-          if (!done.has(name) || part.downloadPath === pathOf(name)) continue;
+          const saved = part.downloadPath === null ? undefined : savedName(part.downloadPath);
+          const numbered =
+            sameParts && part.missingSince === null ? onDisk.get(part.idx) : undefined;
+          const name = saved && done.has(saved) ? saved : numbered;
+          if (!name || part.downloadPath === pathOf(name)) continue;
           tx.update(bookFiles)
             .set({ downloadPath: pathOf(name), updatedAt: now })
             .where(eq(bookFiles.id, part.id))
@@ -269,13 +297,20 @@ export function applyDownloadStatuses(
         changed.push(status.bookId);
       }
     }
-    // A queued download whose job folder is gone would wait for ever. A minute's grace covers a
-    // download asked for while the worker was still writing its job.
+    // A queued download whose job folder is gone would wait for ever, and a finished one would
+    // play files that are not there: a backup restored on a new phone or a browser that cleared
+    // its storage brings the database without them. A minute's grace covers a download asked for
+    // while the worker was still writing its job.
     const seen = new Set(statuses.map((s) => s.bookId));
-    for (const row of tx.select().from(downloads).where(eq(downloads.state, 'queued')).all()) {
+    for (const row of tx.select().from(downloads).where(ne(downloads.state, 'failed')).all()) {
       if (seen.has(row.bookId) || now - row.updatedAt < LOST_JOB_GRACE_MS) continue;
+      const lost = row.state === 'done';
+      if (lost) forgetFiles(tx, row.bookId, now);
+      const error = lost
+        ? 'The downloaded files are no longer here. Download the book again.'
+        : 'The download stopped.';
       tx.update(downloads)
-        .set({ state: 'failed', error: 'The download stopped.', updatedAt: now })
+        .set({ state: 'failed', error, updatedAt: now })
         .where(eq(downloads.bookId, row.bookId))
         .run();
       changed.push(row.bookId);
@@ -286,17 +321,22 @@ export function applyDownloadStatuses(
 
 const LOST_JOB_GRACE_MS = 60_000;
 
-/** Forgets a download: parts stream again and the add-on's cover comes back. */
+/** Parts stream again and the add-on's cover comes back; a server book's cover stays. */
+function forgetFiles(db: Db, bookId: string, now: number): void {
+  db.update(bookFiles)
+    .set({ downloadPath: null, updatedAt: now })
+    .where(eq(bookFiles.bookId, bookId))
+    .run();
+  db.update(books)
+    .set({ coverPath: null, updatedAt: now })
+    .where(and(eq(books.id, bookId), ne(books.source, 'local')))
+    .run();
+}
+
+/** Forgets a download: the book streams again. */
 export function removeDownload(db: Db, bookId: string, now: number): void {
   db.transaction((tx) => {
-    tx.update(bookFiles)
-      .set({ downloadPath: null, updatedAt: now })
-      .where(eq(bookFiles.bookId, bookId))
-      .run();
-    tx.update(books)
-      .set({ coverPath: null, updatedAt: now })
-      .where(and(eq(books.id, bookId), ne(books.source, 'local')))
-      .run();
+    forgetFiles(tx, bookId, now);
     tx.delete(downloads).where(eq(downloads.bookId, bookId)).run();
   });
 }
