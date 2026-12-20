@@ -117,6 +117,34 @@ export function resumePoint(db: Db, profileId: string, bookId: string): FilePosi
   return toFilePosition(files, stored.bookPositionMs);
 }
 
+// The app's save of a pause is dated a moment after the player's own, and up to 1.7 s of listening
+// short of it (at up to 3×): that is the same place, not a move.
+const SAME_PLACE_MS = 5_000;
+
+/**
+ * Where a paused player holding a book must go after the book's server brought a newer place; null
+ * when it stands there already, or when its own place ([movedAt], the time it last moved) is the
+ * newer one.
+ */
+export function serverMove(
+  db: Db,
+  profileId: string,
+  player: { bookId: string; fileLocation: string; positionMs: number; movedAt: number },
+): FilePosition | null {
+  const stored = db
+    .select({ updatedAt: progress.updatedAt })
+    .from(progress)
+    .where(and(eq(progress.profileId, profileId), eq(progress.bookId, player.bookId)))
+    .get();
+  if (!stored || stored.updatedAt <= player.movedAt) return null;
+  const to = resumePoint(db, profileId, player.bookId);
+  if (!to) return null;
+  const same =
+    to.location === player.fileLocation &&
+    Math.abs(to.positionMs - player.positionMs) < SAME_PLACE_MS;
+  return same ? null : to;
+}
+
 /**
  * Mark as not started: the place goes back to the start and the book was never played, so it
  * moves to Not started. The place is rewritten rather than deleted, so sync carries it.

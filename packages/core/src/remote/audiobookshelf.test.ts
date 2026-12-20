@@ -327,7 +327,7 @@ describe('Audiobookshelf in the library', () => {
       },
       'app',
     );
-    expect(applyRemotePlaces(db, ME, scan.places, 10)).toBe(1);
+    expect(applyRemotePlaces(db, ME, scan.places, 10)).toHaveLength(1);
     expect(getBook(db, ME, machine?.id ?? '')?.book.bookPositionMs).toBe(5_000);
     expect(getBook(db, ME, carol?.id ?? '')?.book.bookPositionMs).toBe(1_500_500);
   });
@@ -347,7 +347,7 @@ describe('Audiobookshelf in the library', () => {
     ]);
     expect(scan.places).toHaveLength(2);
     const carol = listBooks(db, ME, 'title')[0];
-    expect(applyRemotePlaces(db, ME, scan.places, 600)).toBe(1);
+    expect(applyRemotePlaces(db, ME, scan.places, 600)).toHaveLength(1);
     expect(getBook(db, ME, carol?.id ?? '')?.book.finishedAt).toBe(400);
   });
 

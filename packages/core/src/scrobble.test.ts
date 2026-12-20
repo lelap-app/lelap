@@ -263,8 +263,18 @@ describe('ScrobbleTracker', () => {
     tracker.update({ playing: true, bookId: 'a', positionMs: 20 }, 1);
     const events = tracker.update({ playing: true, bookId: 'b', positionMs: 5 }, 2);
     expect(events).toEqual([
-      { event: 'pause', bookId: 'a', at: 2, positionMs: 20, sessionStartMs: 10 },
+      { event: 'pause', bookId: 'a', at: 1, positionMs: 20, sessionStartMs: 10 },
       { event: 'start', bookId: 'b', at: 2, positionMs: 5 },
+    ]);
+  });
+
+  it('dates the last place seen when the player is gone with the time it was seen', () => {
+    const tracker = new ScrobbleTracker();
+    tracker.update({ playing: true, bookId: 'a', positionMs: 10 }, 0);
+    tracker.update({ playing: true, bookId: 'a', positionMs: 20 }, 1_000);
+    // The app was swiped away while the service played on; opened again, it knows nothing yet.
+    expect(tracker.update({ playing: false, bookId: null, positionMs: 0 }, 30_000)).toEqual([
+      { event: 'pause', bookId: 'a', at: 1_000, positionMs: 20, sessionStartMs: 10 },
     ]);
   });
 
