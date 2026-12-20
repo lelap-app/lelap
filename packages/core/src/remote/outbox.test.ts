@@ -17,6 +17,7 @@ import {
   queueSavedPlace,
   startsBeforePlace,
 } from './outbox';
+import { ScrobbleTracker } from '../scrobble';
 
 const ROOT = 'audiobookshelf:abs.example';
 const DAY = 24 * 60 * 60 * 1000;
@@ -119,6 +120,19 @@ describe('the place outbox', () => {
     expect(duePlaces(db, 3_000)).toMatchObject([{ event: 'progress', positionMs: 9_000 }]);
     queueSavedPlace(db, rootId, { bookId, positionMs: 12_000, at: 4_000 });
     expect(duePlaces(db, 4_000)).toMatchObject([{ event: 'pause', positionMs: 12_000 }]);
+  });
+
+  it('sends the place of a pause made after the app was swiped away, not the last one it saw', () => {
+    const { db, rootId, bookId } = library();
+    const tracker = new ScrobbleTracker();
+    tracker.update({ playing: true, bookId, positionMs: 1_000 }, 1_000);
+    tracker.update({ playing: true, bookId, positionMs: 9_000 }, 9_000);
+    // The service plays on to 33 s and pauses there; the app opens 2 s later.
+    for (const event of tracker.update({ playing: false, bookId: null, positionMs: 0 }, 35_000)) {
+      queuePlace(db, rootId, event);
+    }
+    queueSavedPlace(db, rootId, { bookId, positionMs: 33_000, at: 33_000 });
+    expect(duePlaces(db, 35_000)).toMatchObject([{ event: 'pause', positionMs: 33_000 }]);
   });
 
   it('drops places a month old, and those of a removed server', () => {

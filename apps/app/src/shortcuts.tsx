@@ -24,7 +24,7 @@ import { formatClock } from './format';
 import { t } from './i18n';
 import * as history from './history';
 import * as audio from './platform/audio';
-import { seekToBookPosition, useLibrary } from './player';
+import { playPause, seekToBookPosition, useLibrary } from './player';
 import { profileId } from './profile';
 
 // Keyboard shortcuts for the web app. Android has its media keys through the media session.
@@ -143,9 +143,9 @@ async function stepAudioSpeed(faster: boolean): Promise<void> {
   setSpeed(db, profileId, state.bookId, speed, Date.now());
 }
 
-async function playPause(): Promise<void> {
+async function togglePlay(): Promise<void> {
   const state = await audio.getState();
-  await history.playPause(state.playing);
+  await playPause(state.playing);
 }
 
 /** The book playing and where in it, on the whole-book timeline. */
@@ -221,7 +221,7 @@ export function ShortcutsHost() {
       event.preventDefault();
       switch (action) {
         case 'playPause':
-          void playPause();
+          void togglePlay();
           break;
         case 'back':
           void history.skip(false);

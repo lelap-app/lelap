@@ -91,6 +91,23 @@ const rootScanned = () => {
   for (const listener of rootListeners) listener();
 };
 
+type Moved = { profile: string; bookIds: string[] };
+const moveListeners = new Set<(moved: Moved) => void>();
+
+/** Calls `listener` after a server brought newer places; returns the unsubscribe. */
+export function onPlacesMoved(listener: (moved: Moved) => void): () => void {
+  moveListeners.add(listener);
+  return () => {
+    moveListeners.delete(listener);
+  };
+}
+
+function takePlaces(profile: string, places: Parameters<typeof applyRemotePlaces>[2], now: number) {
+  const bookIds = applyRemotePlaces(db, profile, places, now);
+  if (bookIds.length === 0) return;
+  for (const listener of moveListeners) listener({ profile, bookIds });
+}
+
 /**
  * Brings the library in line with the phone's folder and every server. Reads tags only for new or
  * changed files. A root that cannot be read changes nothing, so its books are never marked missing
@@ -358,7 +375,7 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
       setRemoteCovers(db, root.id, fromAddon.covers, Date.now());
       // A server's places (revision 6), for the profile that added it; the newest place wins.
       const remote = root.remote?.type === 'addon' ? root.remote : null;
-      applyRemotePlaces(db, placeOwner(db, remote?.profileId), fromAddon.places, Date.now());
+      takePlaces(placeOwner(db, remote?.profileId), fromAddon.places, Date.now());
       forgetServerPlaceParts();
     }
     added += result.added;
@@ -394,7 +411,7 @@ async function scanJellyfin(
   });
   setRemoteCovers(db, root.id, scan.covers, now);
   // The profile that added the server; the first one if it has since been deleted.
-  applyRemotePlaces(db, placeOwner(db, remote.profileId), scan.places, now);
+  takePlaces(placeOwner(db, remote.profileId), scan.places, now);
   forgetServerPlaceParts();
   return result;
 }
@@ -431,7 +448,7 @@ async function scanAudiobookshelf(
   });
   setRemoteCovers(db, root.id, scan.covers, now);
   setServerChapters(db, root.id, scan.chapters, now, newId);
-  applyRemotePlaces(db, placeOwner(db, remote.profileId), scan.places, now);
+  takePlaces(placeOwner(db, remote.profileId), scan.places, now);
   forgetServerPlaceParts();
   return result;
 }

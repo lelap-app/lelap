@@ -59,6 +59,7 @@ import * as audio from '../platform/audio';
 import { useFontScale } from '../platform/fontScale';
 import { askLocalNetwork, useLocalNetworkCause } from '../localNetwork';
 import {
+  playPause,
   playerProfile,
   reloadBook,
   seekToBookPosition,
@@ -640,7 +641,7 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
           <View className={compact ? 'w-12' : 'w-14'} />
         )}
         <PressScale
-          onPress={() => void history.playPause(state.playing)}
+          onPress={() => void playPause(state.playing)}
           accessibilityRole="button"
           accessibilityLabel={state.playing ? t('Pause') : t('Play')}
           style={{

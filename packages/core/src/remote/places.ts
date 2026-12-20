@@ -94,16 +94,16 @@ export function setServerChapters(
 /**
  * Takes places from a server into the library; the newest change wins against Lelap's own place.
  * Per book, the most recently played part decides: a part played to its end puts the place at
- * the start of the next one, and a book whose parts are all played is finished. Returns how many
- * books changed.
+ * the start of the next one, and a book whose parts are all played is finished. Returns the books
+ * that changed.
  */
 export function applyRemotePlaces(
   db: Db,
   profileId: string,
   places: RemotePlace[],
   now: number,
-): number {
-  if (places.length === 0) return 0;
+): string[] {
+  if (places.length === 0) return [];
   const located = db
     .select({
       location: bookFiles.location,
@@ -127,7 +127,7 @@ export function applyRemotePlaces(
     if (bookId) byBook.set(bookId, [...(byBook.get(bookId) ?? []), place]);
   }
 
-  let changed = 0;
+  const changed: string[] = [];
   for (const [bookId, bookPlaces] of byBook) {
     const files = presentFiles(db, bookId);
     const index = new Map(files.map((f, i) => [f.location, i]));
@@ -150,7 +150,7 @@ export function applyRemotePlaces(
     if (files.length > 0 && files.every((f) => played.has(f.location))) {
       if (entry?.finishedAt == null && latest.at > (stored?.updatedAt ?? -1)) {
         setFinished(db, profileId, bookId, true, now, latest.at || now);
-        changed++;
+        changed.push(bookId);
       }
       continue;
     }
@@ -165,7 +165,7 @@ export function applyRemotePlaces(
     }
     if (!target) continue;
     if (saveProgress(db, profileId, { bookId, ...target, savedAt: latest.at }, 'journal')) {
-      changed++;
+      changed.push(bookId);
     }
   }
   return changed;

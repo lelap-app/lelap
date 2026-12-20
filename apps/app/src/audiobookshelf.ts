@@ -46,19 +46,25 @@ export async function withKey<T>(rootId: string, request: Promise<T>): Promise<T
 
 /**
  * Before a book plays: takes the place from Audiobookshelf when it is newer, so a book left in
- * Audiobookshelf's own player continues there without a rescan. Gives up after 5 s. Places are
- * sent back by `serverPlaces`.
+ * Audiobookshelf's own player continues there without a rescan. Gives up after `timeoutMs`. Places
+ * are sent back by `serverPlaces`. Whether the book's place changed.
  */
-export async function prepareAudiobookshelfBook(bookId: string, profile: string): Promise<void> {
+export async function prepareAudiobookshelfBook(
+  bookId: string,
+  profile: string,
+  timeoutMs = 5_000,
+): Promise<boolean> {
   const files = getBook(db, profile, bookId)?.files ?? [];
   const server = serverById(files[0]?.rootId);
   const itemId = audiobookshelfItemId(files[0]?.location ?? '');
-  if (!server || !itemId || placeOwner(db, server.profileId) !== profile) return;
+  if (!server || !itemId || placeOwner(db, server.profileId) !== profile) return false;
   const progress = await withKey(
     server.rootId,
     atServer(server.rootId, { type: 'audiobookshelf', ...server }, (at) =>
-      audiobookshelfItemProgress(send, at.url, at.token, itemId),
+      audiobookshelfItemProgress(send, at.url, at.token, itemId, timeoutMs),
     ),
   ).catch(() => null);
-  if (progress) applyRemotePlaces(db, profile, audiobookshelfPlaces(progress, files), Date.now());
+  if (!progress) return false;
+  const changed = applyRemotePlaces(db, profile, audiobookshelfPlaces(progress, files), Date.now());
+  return changed.includes(bookId);
 }
