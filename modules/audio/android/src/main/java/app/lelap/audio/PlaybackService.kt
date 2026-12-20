@@ -780,6 +780,8 @@ class PlaybackService : MediaLibraryService() {
         switchFiles(load, autoplay)
         return
       }
+      // Resumed from a journal without a profile: the app says now whose book it is.
+      if (loaded.profileId == null) current = (current ?: loaded).copy(profileId = playlist.profileId)
       // The same picked files with other addresses or another automatic pair (M121): kept for the
       // next rebuild of the items, which picks by the connection then.
       if (loaded.files != playlist.files) current = (current ?: loaded).copy(files = playlist.files)
@@ -816,7 +818,7 @@ class PlaybackService : MediaLibraryService() {
     if (load.onlyIfLoaded) return
     currentHandsOver = load.handsOver
     if (!autoplay) player.pause()
-    keepEarlierPlace(playlist.bookId)
+    keepEarlierPlace(playlist)
     account()
     current = playlist
     nowPlaying = null
@@ -890,9 +892,9 @@ class PlaybackService : MediaLibraryService() {
    * Before the service replaces the book by itself (Up Next, Android Auto), keeps its place in a
    * list the app folds in, since the journal only holds the book that plays now.
    */
-  private fun keepEarlierPlace(nextBookId: String) {
+  private fun keepEarlierPlace(next: BookPlaylist) {
     val playing = current ?: return
-    if (playing.bookId == nextBookId) return
+    if (playing.bookId == next.bookId && PositionJournal.isSameProfile(playing.profileId, next.profileId)) return
     writeJournal(PositionJournal.Event.ITEM_CHANGE)
     val entry = PositionJournal.decodeEntry(journalPrefs.getString(Commands.JOURNAL_KEY, null)) ?: return
     if (entry.bookId != playing.bookId) return
@@ -948,7 +950,7 @@ class PlaybackService : MediaLibraryService() {
         active.currentPosition,
       )
     }
-    keepEarlierPlace(playlist.bookId)
+    keepEarlierPlace(playlist)
     account()
     current = playlist
     currentHandsOver = load.handsOver

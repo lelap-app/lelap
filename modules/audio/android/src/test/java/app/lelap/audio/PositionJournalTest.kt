@@ -192,4 +192,33 @@ class PositionJournalTest {
     assertFalse(PositionJournal.isSameBook(null, 2, load))
     assertFalse(PositionJournal.isSameBook(playlist.copy(bookId = "other"), 2, load))
   }
+
+  @Test
+  fun `a place names who listened, also after a restart`() {
+    val mine = playlist.copy(profileId = "me")
+    val entry = PositionJournal.entryFor(mine, 0, mine.files[0].location, 500, 9)!!
+    assertEquals("me", entry.profileId)
+    val (kept, book) = PositionJournal.decode(PositionJournal.encodeEntry(entry), PositionJournal.encodePlaylist(mine))!!
+    assertEquals("me", kept.profileId)
+    assertEquals("me", book.profileId)
+    // A journal from before names nobody.
+    val old = """{"bookId":"b","fileLocation":"f","filePositionMs":1,"savedAt":2,"pausedAt":null}"""
+    assertNull(PositionJournal.decodeEntry(old)!!.profileId)
+  }
+
+  @Test
+  fun `the same book for another profile does not keep the live place`() {
+    val mine = playlist.copy(profileId = "me")
+    assertTrue(PositionJournal.isSameBook(mine, 2, BookLoad(mine, 0, 0L)))
+    assertFalse(PositionJournal.isSameBook(mine, 2, BookLoad(playlist.copy(profileId = "siti"), 0, 0L)))
+    // Resumed from a journal without a profile: the app's load must not restart it.
+    assertTrue(PositionJournal.isSameBook(playlist, 2, BookLoad(mine, 0, 0L)))
+  }
+
+  @Test
+  fun `two profiles' earlier places in one book are both kept`() {
+    var json = PositionJournal.appendEarlier(null, JournalEntry("b", "f", 1, 1, profileId = "me"))
+    json = PositionJournal.appendEarlier(json, JournalEntry("b", "f", 2, 2, profileId = "siti"))
+    assertEquals(listOf("me", "siti"), PositionJournal.decodeEntries(json).map { it.profileId })
+  }
 }

@@ -7,7 +7,8 @@ import { t } from '../i18n';
 import { openPlayer } from '../navigation';
 import { formatClock } from '../format';
 import * as audio from '../platform/audio';
-import { playBook, seekToBookPosition } from '../player';
+import { playBook, seekToBookPosition, useLibrary } from '../player';
+import { profileId } from '../profile';
 import { useHandoffOffer } from '../sync';
 import { TextButton } from './TextButton';
 
@@ -16,7 +17,9 @@ export function HandoffBanner() {
   const [offer, dismiss] = useHandoffOffer();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  if (!offer) return null;
+  // Draws again when the listener changes.
+  useLibrary();
+  if (!offer || offer.profileId !== profileId) return null;
 
   const accept = async () => {
     dismiss();
