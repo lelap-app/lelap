@@ -742,9 +742,11 @@ export const LibraryResponse = z.object({
   webQuery: QueryParams.optional(),
   /**
    * Since revision 9: there are more files. The app asks `library` again with this value as
-   * `args.library.cursor` and adds the next page's files to these, up to 1,000 pages. `headers`,
-   * `query` and `webQuery` come from the first page. An app before revision 9 ignores it and
-   * keeps the first page, so put the most useful files there.
+   * `args.library.cursor` and adds the next page's files to these, up to 1,000 pages. Each page
+   * needs a value of its own: a list that repeats one, or goes past the limit, is not used at
+   * all, so books are never taken for gone. `headers`, `query` and `webQuery` come from the first
+   * page. An app before revision 9 ignores it and keeps the first page, so put the most useful
+   * files there.
    */
   next: z.string().min(1).max(1024).optional(),
   /**

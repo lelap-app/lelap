@@ -6,6 +6,7 @@ export * from './answers';
 export * from './repository';
 export * from './streamed';
 export * from './sources';
+export * from './libraryPages';
 export * from './local';
 export * from './streamHeaders';
 export * from './bundled';

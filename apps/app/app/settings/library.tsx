@@ -22,7 +22,7 @@ import { LOCAL_FOLDERS } from '../../src/platform/library';
 import { useLibrary } from '../../src/player';
 import { activeProfile } from '../../src/profile';
 import { closeSandbox } from '../../src/sandbox';
-import { chooseFolder, scanLibrary } from '../../src/scan';
+import { chooseFolder, scanLibrary, scanProblem } from '../../src/scan';
 import { LinkRow, Row, SectionHeader, SettingsPage } from '../../src/settings/rows';
 import { useSettingsState } from '../../src/settings/state';
 
@@ -123,7 +123,7 @@ export default function LibrarySettings() {
                                     : s.remote?.type === 'audiobookshelf'
                                       ? 'Audiobookshelf'
                                       : s.remote?.type === 'addon'
-                                        ? t('Add-on on this device')
+                                        ? (scanProblem(s.id) ?? t('Add-on on this device'))
                                         : 'WebDAV'
               }
             >

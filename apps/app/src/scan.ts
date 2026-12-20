@@ -87,6 +87,13 @@ export function onRootScanned(listener: () => void): () => void {
   };
 }
 
+// Why an add-on server's last listing failed, such as a catalog that is too large. Kept in memory
+// only: an add-on's message may name an address, which has no place in a backup.
+const problems = new Map<string, string>();
+
+/** What an add-on server's last scan failed with, for Settings; null when it went well. */
+export const scanProblem = (rootId: string): string | null => problems.get(rootId) ?? null;
+
 const rootScanned = () => {
   for (const listener of rootListeners) listener();
 };
@@ -296,6 +303,7 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
     let listed: ListedFile[];
     try {
       if (root.remote?.type === 'addon') {
+        problems.delete(root.id);
         fromAddon = await scanAddonSource(root, root.remote);
         listed = fromAddon.listed;
       } else {
@@ -304,6 +312,9 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
     } catch (error) {
       const lost = !root.remote && isCode(error, FOLDER_UNAVAILABLE);
       if (lost) lostLocal = true;
+      if (root.remote?.type === 'addon') {
+        problems.set(root.id, error instanceof Error ? error.message : String(error));
+      }
       // A refused login or a changed host key shows in Settings until a scan works again.
       if (isCode(error, NETFS_ERRORS.login)) setNetServerRefused(db, root.id, 'login', Date.now());
       if (isCode(error, NETFS_ERRORS.hostKeyChanged)) {
