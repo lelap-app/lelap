@@ -211,7 +211,8 @@ export async function foldJournal(send = true): Promise<void> {
     new Promise<null>((resolve) => setTimeout(() => resolve(null), JOURNAL_WAIT_MS)),
   ]);
   for (const { place, profile: listener } of saved) {
-    if (playing?.playing && playing.bookId === place.bookId) continue;
+    // Someone else may be playing the same book now.
+    if (playing?.playing && playing.bookId === place.bookId && listener === profile) continue;
     queueJournalPlace(place, listener);
   }
   if (send) void flushServerPlaces();
