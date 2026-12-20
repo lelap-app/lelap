@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { LibraryResponse, type PlaceReport, readSettings, settingHosts } from '@lelap/sdk';
 import { describe, expect, it } from 'vitest';
 
+import { joinLibraryPages } from '../libraryPages';
 import { hostAllowed } from '../local';
 import { bundledAddon } from './index';
 
@@ -367,6 +368,8 @@ describe('OPDS', () => {
     const all = await list();
     expect(all.files).toHaveLength(100);
     expect(all.calls).toBe(4);
+    // The app stops at a cursor it has seen, so each call hands out a new one.
+    expect((await joinLibraryPages(call)).files).toHaveLength(100);
     await expect(call('scan-unknown')).rejects.toThrow('The scan was interrupted.');
   });
 

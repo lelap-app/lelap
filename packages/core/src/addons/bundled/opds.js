@@ -837,6 +837,7 @@ function newScan(s) {
     // Books whose places are still to read from their progression service.
     places: [],
     pages: 0,
+    calls: 0,
     count: 0,
   };
 }
@@ -1043,7 +1044,7 @@ async function savePlace(settings, report) {
 }
 
 async function library(settings, cursor) {
-  let id = cursor;
+  let id = cursor && cursor.split(':')[0];
   let scan = id ? scans.get(id) : null;
   if (id && !scan) throw new Error('The scan was interrupted. Scan the server again.');
   if (!scan) {
@@ -1088,14 +1089,15 @@ async function library(settings, cursor) {
       : scan.s.auth
         ? { headers: { Authorization: scan.s.auth } }
         : {}),
-    ...(done ? {} : { next: id }),
+    // New on every call: the app takes a cursor it has seen for a list that goes in circles.
+    ...(done ? {} : { next: `${id}:${++scan.calls}` }),
   };
 }
 
 addon({
   manifest: {
     id: 'app.lelap.opds',
-    version: '1.1.0',
+    version: '1.1.1',
     protocol: 1,
     protocolVersion: 13,
     name: 'OPDS',
