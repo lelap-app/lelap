@@ -99,10 +99,10 @@ export const BUNDLED_FILES: { file: string; sha256: string; manifest: unknown }[
   },
   {
     file: 'opds.js',
-    sha256: '7ce5760f79389305888420ced97a1eb1a5688819893800376620df7a48b6e0da',
+    sha256: '302b6e0692bdc3e17072962f4bc21cc0fa7f68402b9b596c8db8401154380d16',
     manifest: {
       id: 'app.lelap.opds',
-      version: '1.1.0',
+      version: '1.1.1',
       protocol: 1,
       protocolVersion: 13,
       name: 'OPDS',
