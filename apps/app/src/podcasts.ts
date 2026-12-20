@@ -110,17 +110,27 @@ export async function runAutoDownload(): Promise<void> {
 }
 
 let lastRefresh = 0;
+let refreshing: Promise<void> | null = null;
 
 /**
  * Refreshes every subscribed feed; one failing feed never stops the others. `background` marks a
- * run Android started without the UI, for the diagnostics log.
+ * run Android started without the UI, for the diagnostics log. An app opened during such a run
+ * waits for it instead of asking every feed again.
  */
 export async function refreshPodcasts(force = false, background = false): Promise<void> {
-  if (!force && Date.now() - lastRefresh < REFRESH_EVERY_MS) return;
+  if (!force && Date.now() - lastRefresh < REFRESH_EVERY_MS) return refreshing ?? undefined;
   lastRefresh = Date.now();
-  const result = await refreshFeeds(db, profileId, fetchFeed);
-  for (const event of feedRefreshEvents(result, background)) logDiagnostic(event);
-  await runAutoDownload();
+  const run = (async () => {
+    const result = await refreshFeeds(db, profileId, fetchFeed);
+    for (const event of feedRefreshEvents(result, background)) logDiagnostic(event);
+    await runAutoDownload();
+  })();
+  refreshing = run;
+  try {
+    await run;
+  } finally {
+    if (refreshing === run) refreshing = null;
+  }
 }
 
 // How long playing an episode waits for its chapters file, so the player starts with chapters.
