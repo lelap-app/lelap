@@ -128,7 +128,8 @@ export function BookActions({
   );
   const linked = useMemo(() => (book ? bookLinks(db, book.id).length > 0 : false), [book]);
   const hidden = useMemo(() => (book ? isHidden(db, profileId, book.id) : false), [book]);
-  // A source that forbids downloads gets no Download row rather than one that only says no.
+  // A book on the phone already, or whose source forbids downloads, gets no Download row rather
+  // than one that only says no. A book on a server is `local` too, but does get one.
   const downloadable = useMemo(() => (book ? downloadAllowed(db, book.id) : false), [book]);
   // A download waiting or under way is cancelled here, not offered again (M4).
   const queued = useMemo(
@@ -339,33 +340,32 @@ export function BookActions({
               }}
             />
           )}
-          {book.source !== 'local' &&
-            (book.downloaded || queued ? (
-              <Row
-                icon="close"
-                label={queued ? t('Cancel download') : t('Remove download')}
-                onPress={() => {
-                  void deleteDownload(book.id).finally(onChanged);
-                  onClose();
-                }}
-              />
-            ) : downloadable ? (
-              <Row
-                icon="download"
-                label={t('Download')}
-                onPress={() => {
-                  void startDownload(book.id, null)
-                    .catch((error: unknown) =>
-                      showAlert(
-                        t('Download'),
-                        error instanceof Error ? error.message : String(error),
-                      ),
-                    )
-                    .finally(onChanged);
-                  onClose();
-                }}
-              />
-            ) : null)}
+          {book.downloaded || queued ? (
+            <Row
+              icon="close"
+              label={queued ? t('Cancel download') : t('Remove download')}
+              onPress={() => {
+                void deleteDownload(book.id).finally(onChanged);
+                onClose();
+              }}
+            />
+          ) : downloadable ? (
+            <Row
+              icon="download"
+              label={t('Download')}
+              onPress={() => {
+                void startDownload(book.id, null)
+                  .catch((error: unknown) =>
+                    showAlert(
+                      t('Download'),
+                      error instanceof Error ? error.message : String(error),
+                    ),
+                  )
+                  .finally(onChanged);
+                onClose();
+              }}
+            />
+          ) : null}
           {book.source === 'addon' && (
             <Row
               icon="close"

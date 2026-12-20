@@ -95,16 +95,16 @@ export const BookRow = memo(function BookRow({
               <Text numberOfLines={2} className={`text-body ${dim ? 'text-muted' : 'text-paper'}`}>
                 {book.title}
               </Text>
-              {(book.author !== null || book.source === 'addon' || note) && (
+              {(book.author !== null || book.source === 'addon' || book.downloaded || note) && (
                 <Text numberOfLines={1} className="text-detail text-muted">
                   {[
                     note,
                     book.author,
-                    book.source === 'addon'
-                      ? book.downloaded
-                        ? t('Downloaded')
-                        : t('Streaming')
-                      : null,
+                    book.source !== 'feed' && book.downloaded
+                      ? t('Downloaded')
+                      : book.source === 'addon'
+                        ? t('Streaming')
+                        : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')}
