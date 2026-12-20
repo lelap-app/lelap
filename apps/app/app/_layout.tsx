@@ -30,6 +30,7 @@ import { WebUpdateBanner } from '../src/components/WebUpdateBanner';
 import { DetailPane } from '../src/components/DetailPane';
 import { DragHost } from '../src/drag';
 import { HingeSide } from '../src/components/HingeSide';
+import { KidsGate } from '../src/components/KidsGate';
 import { PlayerBelow, PlayerPane } from '../src/components/PlayerPane';
 import { InstalledAppHost } from '../src/installed';
 import { ShortcutsHost } from '../src/shortcuts';
@@ -66,17 +67,6 @@ function CatalogCoverSync() {
   return null;
 }
 
-/** “Who's listening?” over the app at launch, only when there is more than one profile. */
-function ProfileGate() {
-  const [picked, setPicked] = useState(() => listProfiles(db).length <= 1);
-  if (picked) return null;
-  return (
-    <View className="absolute inset-0">
-      <ProfilePicker atLaunch onPicked={() => setPicked(true)} />
-    </View>
-  );
-}
-
 const FLAT = { kind: 'none' } as const;
 
 function screenOptions(name: (typeof SCREENS)[number], reduced: boolean) {
@@ -105,6 +95,12 @@ export default function RootLayout() {
     if (ready) loadActiveProfile();
     return ready;
   }, [ready]);
+  // “Who's listening?” at launch, only when there is more than one profile. Until it is answered
+  // no screen is drawn, so nothing under it can be read, reached or opened by a link as whoever
+  // listened last; the screen a link asked for opens after the choice.
+  const asks = useMemo(() => profileLoaded && listProfiles(db).length > 1, [profileLoaded]);
+  const [picked, setPicked] = useState(false);
+  const choosing = asks && !picked;
   useEffect(() => {
     if (!ready) return;
     startupMark('root-ready');
@@ -154,7 +150,7 @@ export default function RootLayout() {
                 }
               >
                 <View className="flex-1 flex-row">
-                  {wide && <Rail key={look} />}
+                  {wide && !choosing && <Rail key={look} />}
                   <View className="flex-1">
                     <HingeSide fold={fold} side="first">
                       <Stack
@@ -162,7 +158,15 @@ export default function RootLayout() {
                         // A browser moves a page that is open already; Android opens it anew.
                         {...(Platform.OS === 'web' ? {} : { UNSTABLE_router: reopenOnTop })}
                         // A screen under a pushed one holds still (M151); a timed move ends here.
-                        screenLayout={({ children }) => <StillScreen>{children}</StillScreen>}
+                        screenLayout={({ children, route }) =>
+                          choosing ? (
+                            <View className="flex-1 bg-night" />
+                          ) : (
+                            <KidsGate name={route.name}>
+                              <StillScreen>{children}</StillScreen>
+                            </KidsGate>
+                          )
+                        }
                         screenListeners={({ route }) => ({ focus: () => endNav(route.name) })}
                         screenOptions={{
                           headerShown: false,
@@ -195,9 +199,9 @@ export default function RootLayout() {
                   }
                 />
               )}
-              <DetailPane key={`detail ${look}`} />
+              {!choosing && <DetailPane key={`detail ${look}`} />}
               <HingeSide fold={fold} side="second">
-                {fold.kind === 'tabletop' ? (
+                {choosing ? null : fold.kind === 'tabletop' ? (
                   <PlayerBelow key={look} height={fold.height - fold.end} />
                 ) : (
                   <PlayerPane key={look} />
@@ -205,14 +209,18 @@ export default function RootLayout() {
               </HingeSide>
             </View>
           </BadgeSourceProvider>
-          <ShortcutsHost key={look} />
+          {!choosing && <ShortcutsHost key={look} />}
           <InstalledAppHost />
           <WebUpdateBanner />
-          <HandoffBanner />
+          {!choosing && <HandoffBanner />}
           <DialogHost />
           <AddonReviewHost />
           <SandboxHost />
-          <ProfileGate />
+          {choosing && (
+            <View className="absolute inset-0">
+              <ProfilePicker atLaunch onPicked={() => setPicked(true)} />
+            </View>
+          )}
           <DragHost />
           <StatusBar style={theme.dark ? 'light' : 'dark'} />
         </PlayerProvider>

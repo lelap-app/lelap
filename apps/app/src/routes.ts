@@ -47,6 +47,20 @@ export const SCREENS = [
 ] as const;
 
 /**
+ * Screens for grown-ups: profiles (a PIN can be removed there), servers, sync and the settings a
+ * kids profile's Settings leaves out. Any of them can be opened by a link, so the root layout
+ * closes them, not only the rows that lead there. `addon`, `addons`, `scrobbler`, `diagnostics`
+ * and `welcome` answer a kids profile themselves.
+ */
+export const CLOSED_TO_KIDS: ReadonlySet<string> = new Set<(typeof SCREENS)[number]>([
+  'profile',
+  'profiles',
+  'server',
+  'settings/streams',
+  'sync',
+]);
+
+/**
  * A screen and its params are open at most once: a quick second tap, or a way back to a page
  * already further down, brings that one forward instead of stacking a copy.
  */

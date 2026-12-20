@@ -47,7 +47,14 @@ export const removal = () => removedFromSync(db);
 export const membership = () => getMembership(db);
 
 /** The newest place from another device worth offering. */
-export type Offer = { bookId: string; title: string; positionMs: number; deviceName: string };
+export type Offer = {
+  /** Whose place it is: only they are asked. */
+  profileId: string;
+  bookId: string;
+  title: string;
+  positionMs: number;
+  deviceName: string;
+};
 
 let offer: Offer | null = null;
 const listeners = new Set<() => void>();
@@ -86,6 +93,7 @@ async function pickOffer(result: SyncResult): Promise<void> {
   }
   const title = getBook(db, profileId, latest.bookId)?.book.title ?? '';
   setOffer({
+    profileId: latest.profileId,
     bookId: latest.bookId,
     title,
     positionMs: latest.bookPositionMs,

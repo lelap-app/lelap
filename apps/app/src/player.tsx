@@ -10,6 +10,7 @@ import {
   playerProfileOf,
   setDeviceValue,
   finishFromPlayer,
+  foldPlaces,
   listUpNext,
   getBook,
   learnFileDuration,
@@ -202,16 +203,16 @@ export async function foldJournal(send = true): Promise<void> {
   const entry = await audio.takeJournal();
   const places = entry ? [...earlier, entry] : earlier;
   if (places.length === 0) return;
-  const saved = places.filter((place) => saveProgress(db, profile, place, 'journal'));
+  const saved = foldPlaces(db, profile, places);
   if (saved.length === 0) return;
   // Asking the player starts its service, so only when there is a place to send.
   const playing = await Promise.race([
     audio.getState().catch(() => null),
     new Promise<null>((resolve) => setTimeout(() => resolve(null), JOURNAL_WAIT_MS)),
   ]);
-  for (const place of saved) {
+  for (const { place, profile: listener } of saved) {
     if (playing?.playing && playing.bookId === place.bookId) continue;
-    queueJournalPlace(place, profile);
+    queueJournalPlace(place, listener);
   }
   if (send) void flushServerPlaces();
 }
@@ -519,6 +520,9 @@ async function load(
   if (playerProfile() !== profileId) {
     await audio.settleAccounting().catch(() => {});
     await foldServiceAccounting(playerProfile());
+    // The same for what it finished and played to the end.
+    await foldJournal().catch(logCaught);
+    await foldFinished();
   }
   setDeviceValue(db, PLAYER_PROFILE_KEY, profileId, Date.now());
   await audio.load(book, autoplay);
@@ -563,6 +567,7 @@ export function bookLoad(
   const marks = episodeMarks(db, profileId, bookId);
   return {
     bookId,
+    profileId,
     title: detail.book.title,
     author: detail.book.author,
     // The web's saved covers are in OPFS; the web player turns `opfs:` into a blob URL.

@@ -88,6 +88,7 @@ class AudioModule : Module() {
         "fileLocation" to entry.fileLocation,
         "filePositionMs" to entry.filePositionMs.toDouble(),
         "savedAt" to entry.savedAt.toDouble(),
+        "profileId" to entry.profileId,
       )
     }
 
@@ -205,6 +206,7 @@ class AudioModule : Module() {
           "fileLocation" to it.fileLocation,
           "filePositionMs" to it.filePositionMs.toDouble(),
           "savedAt" to it.savedAt.toDouble(),
+          "profileId" to it.profileId,
         )
       }
     }

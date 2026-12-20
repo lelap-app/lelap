@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb } from '../test/db';
 import { seedBook } from '../test/seed';
 import type { Db } from './db';
-import { DEFAULT_PROFILE_ID as ME } from './profiles';
-import { markNotStarted, resumePoint, saveProgress } from './progress';
+import { createProfile, deleteProfile, DEFAULT_PROFILE_ID as ME } from './profiles';
+import { foldPlaces, markNotStarted, resumePoint, saveProgress } from './progress';
 import { listeningStatus } from './library/byProgress';
 import { continueListening, getBook, setAbandoned, setFinished } from './library/queries';
 import { bookFiles, libraryEntries, progress } from './schema';
@@ -60,6 +60,24 @@ describe('progress', () => {
     saveProgress(db, ME, { bookId, fileLocation: 'b', filePositionMs: 700, savedAt: 10 });
     db.update(bookFiles).set({ missingSince: 11 }).where(eq(bookFiles.location, 'b')).run();
     expect(resumePoint(db, ME, bookId)).toEqual({ index: 1, location: 'c', positionMs: 700 });
+  });
+
+  it('folds the player’s places into the profile each was played under', () => {
+    const siti = createProfile(db, { name: 'Siti', avatar: null, kids: false }, 1, () => 'siti');
+    const mine = { bookId, fileLocation: 'b', filePositionMs: 500, savedAt: 10, profileId: ME };
+    // The listener switched to Siti, whose book the player holds by the time this is folded.
+    expect(foldPlaces(db, siti, [mine])).toEqual([{ place: mine, profile: ME }]);
+    expect(resumePoint(db, ME, bookId)?.positionMs).toBe(500);
+    expect(resumePoint(db, siti, bookId)).toEqual({ index: 0, location: 'a', positionMs: 0 });
+
+    // A place from before places named a listener goes to the one the player plays for.
+    const unnamed = { bookId, fileLocation: 'c', filePositionMs: 7, savedAt: 20 };
+    expect(foldPlaces(db, siti, [unnamed])).toEqual([{ place: unnamed, profile: siti }]);
+
+    // Nobody's once the listener is deleted.
+    deleteProfile(db, siti, 30);
+    expect(foldPlaces(db, ME, [{ ...mine, savedAt: 40, profileId: siti }])).toEqual([]);
+    expect(resumePoint(db, ME, bookId)?.positionMs).toBe(500);
   });
 
   it('lets a save from the app win over a later clock reading', () => {

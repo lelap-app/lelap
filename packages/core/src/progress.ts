@@ -6,6 +6,7 @@ import { presentFiles } from './library/bookFiles';
 import { noteFileChange } from './library/folderPodcast';
 import { isLiveBook } from './live';
 import { type FilePosition, toBookPosition, toFilePosition } from './library/timeline';
+import { getProfile } from './profiles';
 import { bookFiles, books, libraryEntries, progress } from './schema';
 
 /** A saved place, from the app or from the playback service's journal. */
@@ -14,6 +15,8 @@ export type JournalEntry = {
   fileLocation: string;
   filePositionMs: number;
   savedAt: number;
+  /** Who listened, on the player's own places; null from a player that did not say. */
+  profileId?: string | null;
 };
 
 /**
@@ -94,6 +97,24 @@ export function saveProgress(
       })
       .run();
     return true;
+  });
+}
+
+/**
+ * Folds the places the player kept by itself into the database, each for the profile it was
+ * played under, which may not be the one the player has a book for now ([playerProfile]): that one
+ * gets only places that name nobody. Returns what was written, with whose it is.
+ */
+export function foldPlaces(
+  db: Db,
+  playerProfile: string,
+  places: JournalEntry[],
+): { place: JournalEntry; profile: string }[] {
+  return places.flatMap((place) => {
+    // The listener may have been deleted since.
+    if (place.profileId && !getProfile(db, place.profileId)) return [];
+    const profile = place.profileId ?? playerProfile;
+    return saveProgress(db, profile, place, 'journal') ? [{ place, profile }] : [];
   });
 }
 

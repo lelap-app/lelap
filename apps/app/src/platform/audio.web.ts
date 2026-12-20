@@ -339,6 +339,7 @@ function writeJournal(): void {
   if (!book || !file || !element || element.readyState === 0 || element.error) return;
   const entry: JournalEntry = {
     bookId: book.bookId,
+    profileId: book.profileId ?? null,
     fileLocation: file.location,
     filePositionMs: positionMs(),
     // The time the place moved, not the write time: a stale place loaded here must not outrank
