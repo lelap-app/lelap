@@ -19,7 +19,7 @@ import { openPlayer } from '../src/navigation';
 import { playClip } from '../src/clips';
 import { playAt, useLibrary } from '../src/player';
 import { playSharedEpisode } from '../src/podcasts';
-import { activeProfile, profileId } from '../src/profile';
+import { profileId } from '../src/profile';
 
 // Only a browser on an Android phone may have the app to hand the link to.
 const androidBrowser =
@@ -148,14 +148,7 @@ export default function PlaceScreen() {
                         'You are not subscribed to this podcast. Lelap can subscribe from its feed and play the episode; the audio comes from the podcast, not from the link.',
                       )}
                     </Text>
-                    {/* As on the Podcasts tab: kids subscribe from their catalogs, not by address. */}
-                    {activeProfile()?.kids ? (
-                      <Text className="text-soft">
-                        {t('Ask a grown-up to subscribe to this podcast.')}
-                      </Text>
-                    ) : (
-                      playButton(t('Subscribe and play'))
-                    )}
+                    {playButton(t('Subscribe and play'))}
                   </>
                 ) : (
                   <Text className="text-soft">{t('This episode is not on your shelf.')}</Text>
