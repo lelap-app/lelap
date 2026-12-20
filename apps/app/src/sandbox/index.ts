@@ -66,7 +66,8 @@ export type Box = {
   /** Changes when the sandbox is restarted, so the host mounts a fresh one. */
   key: string;
   id: string;
-  html: string;
+  /** The add-on's JavaScript; the host puts it in the page (`page.ts`). */
+  code: string;
   hosts: string[];
   /** The hosts among `hosts` the listener typed, which may be on the home network. */
   typed: string[];
@@ -116,7 +117,7 @@ function open(id: string, code: string, hosts: string[], declared: string[] = ho
   const box: Box = {
     key: `${id}#${++seq}`,
     id,
-    html: sandboxPage(code),
+    code,
     hosts,
     typed: hosts.filter((h) => !declared.includes(h)),
     post: null,
@@ -134,7 +135,7 @@ function open(id: string, code: string, hosts: string[], declared: string[] = ho
     }
     box.screenless = true;
     box.post = (message) => screenless.post(box.key, message);
-    screenless.open(box.key, box.html);
+    screenless.open(box.key, sandboxPage(code));
   }
   boxes.set(id, box);
   changed();
