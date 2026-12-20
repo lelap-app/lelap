@@ -492,7 +492,7 @@ export default function ServerScreen() {
         sandboxId,
         settings: read.settings,
         // The first page is enough to check the login; the scan lists the rest.
-        maxPages: 1,
+        firstOnly: true,
       });
       const remote = addonSource({
         addonUrl: chosen.url,
