@@ -87,3 +87,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log('Web text: it follows the browser’s default size, and nothing else does.');
+// Run from here, not from `package.json`: see check-accessibility.mjs.
+await import('./check-web-sandbox.mjs');

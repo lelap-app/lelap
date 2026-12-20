@@ -1,5 +1,12 @@
 // The hidden WebView that runs in-app add-ons on Android; mounted once at the root.
-import { type ComponentType, type Ref, useEffect, useRef, useSyncExternalStore } from 'react';
+import {
+  type ComponentType,
+  type Ref,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import { View } from 'react-native';
 import { WebView, type WebViewProps } from 'react-native-webview';
 
@@ -11,6 +18,7 @@ import {
   screenMounted,
   subscribeBoxes,
 } from './index';
+import { sandboxPage } from './page';
 
 // Android: one hidden WebView per running in-app add-on. It loads only the inline page; any
 // navigation is refused, and it has no file or content access and keeps nothing between runs.
@@ -21,13 +29,14 @@ const Web = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebVi
 
 function Sandbox({ box }: { box: Box }) {
   const ref = useRef<WebView>(null);
+  const html = useMemo(() => sandboxPage(box.code), [box.code]);
   useEffect(() => {
     attachSandbox(box.key, (message) => ref.current?.postMessage(message));
   }, [box.key]);
   return (
     <Web
       ref={ref}
-      source={{ html: box.html, baseUrl: 'about:blank' }}
+      source={{ html, baseUrl: 'about:blank' }}
       // Every address passes the list so the check below decides: one that fails the list is
       // handed to the phone's browser instead, address and all.
       originWhitelist={['*']}

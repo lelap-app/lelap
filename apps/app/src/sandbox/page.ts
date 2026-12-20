@@ -7,7 +7,9 @@
 // window or add an element, so a server's settings, which reach `library`, `place`, `signin` and
 // `locate` calls (since M61 a scrobbler's `scrobble` calls, and since M66 every call of an add-on set up
 // with settings) as `settings`, can't leave in an address either. Where a worker can't start, the code runs in the
-// page as before and the app never hands it settings (`isolated: false`).
+// page as before and the app never hands it settings (`isolated: false`). On the web it never runs
+// in the page: there the frame inherits the app's own content policy, which allows exactly this
+// script, by its hash, and no other (see webSandboxPage).
 
 const ADDON_SIDE = `
 (function (post) {
@@ -121,21 +123,27 @@ const LOCKDOWN = `
 })();
 `;
 
-// The page's own script: starts the worker and passes messages both ways. `LOCKDOWN_TEXT`,
-// `ADDON_SIDE_TEXT` and `ADDON_CODE` are replaced with string literals.
+// The page's own script, a function of the add-on's code: starts the worker and passes messages both
+// ways. `LOCKDOWN_TEXT` and `ADDON_SIDE_TEXT` are replaced with string literals. With `workerOnly`,
+// code that doesn't start in a worker doesn't run at all, and every call is told why.
 const PAGE_SIDE = `
-(function () {
+(function (code, workerOnly) {
   var toApp = function (text) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(text);
     else window.parent.postMessage(text, '*');
   };
   var ready = function (isolated) { toApp(JSON.stringify({ t: 'ready', isolated: isolated })); };
   var addonSide = ADDON_SIDE_TEXT;
-  var code = ADDON_CODE;
   var worker = null;
-  var inPage = function () {
+  var refused = null;
+  var inPage = function (why) {
     // No worker here: the add-on runs in the page, as before M57, and the app hands it no settings.
     worker = null;
+    if (workerOnly) {
+      refused = String(why || 'The add-on did not start.');
+      ready(true);
+      return;
+    }
     window.__lelapToApp = function (m) { toApp(JSON.stringify(m)); };
     var run = function (text) {
       var s = document.createElement('script');
@@ -176,11 +184,11 @@ const PAGE_SIDE = `
       toApp(e.data);
     };
     // A worker refused later, or code that doesn't load in it: fail fast, in the page.
-    worker.onerror = function () {
+    worker.onerror = function (e) {
       if (started || !worker) return;
       early = [];
       worker.terminate();
-      inPage();
+      inPage(e && e.message);
     };
   } else {
     inPage();
@@ -190,24 +198,54 @@ const PAGE_SIDE = `
     // On the web only the app's page may talk to this one.
     if (!window.ReactNativeWebView && e.source !== window.parent) return;
     if (worker) worker.postMessage(e.data);
+    else if (refused !== null) {
+      var m;
+      try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (m.t === 'call') toApp(JSON.stringify({ t: 'result', id: m.id, status: 500, body: { error: refused } }));
+    }
     else if (window.__lelapReceive) window.__lelapReceive(e.data);
   };
   window.addEventListener('message', fromApp);
   document.addEventListener('message', fromApp);
-})();
+})
 `;
 
 // A JavaScript string inside an inline script: `<` is escaped so nothing closes the element.
 const literal = (text: string) => JSON.stringify(text).replace(/</g, '\\u003c');
 
-/** The add-on's code inside a closed page. */
-export function sandboxPage(code: string): string {
-  // Functions as replacements, so `$&` and friends in the code stay as they are.
-  const page = PAGE_SIDE.replace('LOCKDOWN_TEXT', () => literal(LOCKDOWN))
-    .replace('ADDON_SIDE_TEXT', () => literal(ADDON_SIDE))
-    .replace('ADDON_CODE', () => literal(code));
-  return `<!doctype html><html><head><meta charset="utf-8">
+// Functions as replacements, so `$&` and friends in the code stay as they are.
+const pageSide = PAGE_SIDE.replace('LOCKDOWN_TEXT', () => literal(LOCKDOWN)).replace(
+  'ADDON_SIDE_TEXT',
+  () => literal(ADDON_SIDE),
+);
+
+const closedPage = (script: string) => `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; worker-src blob:; form-action 'none'; base-uri 'none'">
-</head><body><script>${page}</script>
+</head><body><script>${script}</script>
 </body></html>`;
-}
+
+/** The add-on's code inside a closed page, for Android's WebViews. */
+export const sandboxPage = (code: string): string =>
+  closedPage(`${pageSide}(${literal(code)}, false);`);
+
+/**
+ * The web's page script. It is the same for every add-on, whose code comes as the first message, so
+ * the app's content policy can allow it by its hash (`scripts/web-headers.mjs`): a `srcdoc` frame
+ * inherits the policy of the page around it. It does nothing outside a frame with an origin of its
+ * own, so the hash lets nothing run in the app's page.
+ */
+export const WEB_SANDBOX_SCRIPT = `
+(function () {
+  if (self.origin !== 'null' || window.parent === window) return;
+  var first = function (e) {
+    if (e.source !== window.parent || typeof e.data !== 'string') return;
+    window.removeEventListener('message', first);
+    start(e.data, true);
+  };
+  var start = ${pageSide.trim()};
+  window.addEventListener('message', first);
+})();
+`;
+
+/** The web's page: the host sends it the add-on's code once it has loaded. */
+export const webSandboxPage = closedPage(WEB_SANDBOX_SCRIPT);
