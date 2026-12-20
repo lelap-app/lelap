@@ -314,7 +314,8 @@ would expose them. Pages served no CSP and no other security headers.
 `src/config.ts` as the app. The Docker image gets the same headers as a Caddy snippet. Policy:
 
 - `script-src 'self' 'wasm-unsafe-eval'`: the export's own files and sql.js's WebAssembly; no inline
-  script, no `eval`.
+  script, no `eval`. Since 20 December 2026 also the add-on sandbox's one script, by its hash (see
+  23).
 - `style-src 'self' 'unsafe-inline'`: react-native-web inserts `<style>` elements at run time.
 - `worker-src 'self' blob:`: the service worker (`/sw.js`, registered by `/sw-register.js`) and
   the add-on sandbox's worker (finding 23).
@@ -407,6 +408,16 @@ Android's WebView doesn't ask about POST navigations) or WebRTC.
 the code falls back to the page. The page CSP adds `form-action 'none'; base-uri 'none'`. Checked
 with a simulated worker: the hostile code now yields only `isolated: false`, and an add-on's early
 messages still arrive after `ready`.
+**On the web (20 December 2026):** the sandbox is a `srcdoc` frame, which inherits the app's policy
+(8), and that refused its inline script: no in-app add-on ever started on the deployed web app. The
+frame's page is now the same for every add-on (`WEB_SANDBOX_SCRIPT` in `page.ts`), the app's
+`script-src` allows it by its SHA-256, and the add-on's code goes in as a message and runs only in
+the worker: on the web it no longer falls back to the page. In the app's own page that script does
+nothing (it asks for a frame with an origin of its own), so the hash opens no door there.
+`apps/app/scripts/check-web-sandbox.mjs` fails when the policy and the page part ways. Checked in
+Chromium and WebKit behind the real headers with an add-on that tries fetch, XHR, WebSocket,
+WebRTC, scripts, `eval`, workers, storage and the app's page: only `lelap.fetch` to its declared
+host got through.
 
 ### 31. A declared host can point at the home network (Low, partly fixed)
 
