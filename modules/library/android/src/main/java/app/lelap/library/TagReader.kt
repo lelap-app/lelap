@@ -68,6 +68,11 @@ class TagReader(private val context: Context) {
   /** A file on a WebDAV server or behind a pre-signed S3 link; chapters through Range requests. */
   fun readRemote(url: String, headers: Map<String, String>, name: String, coverDir: File): Tags {
     if (Netfs.handles(url)) return readNet(url, headers, name, coverDir)
+    // Android's own reader can't answer a Digest login (M135) and would send it as it is.
+    if (headers.keys.any { it.equals(HttpDigest.LOGIN_HEADER, ignoreCase = true) }) {
+      val bytes = RemoteBytes(url, headers)
+      return readBytes(bytes.size, bytes::read, url.substringBefore('?'), name, coverDir)
+    }
     val retriever = MediaMetadataRetriever()
     try {
       retriever.setDataSource(url, headers)
@@ -101,38 +106,49 @@ class TagReader(private val context: Context) {
   private fun readNet(url: String, headers: Map<String, String>, name: String, coverDir: File): Tags =
     Netfs.open(url, headers).use { opened ->
       val bytes = NetBytes(opened.file)
-      val retriever = MediaMetadataRetriever()
-      try {
-        retriever.setDataSource(object : MediaDataSource() {
-          override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
-            if (position >= bytes.size) return -1
-            val read = bytes.read(position, size)
-            System.arraycopy(read, 0, buffer, offset, read.size)
-            return read.size
-          }
-
-          override fun getSize(): Long = bytes.size
-
-          override fun close() = Unit
-        })
-        fun tag(key: Int) = retriever.extractMetadata(key)?.trim()?.takeIf { it.isNotEmpty() }
-        val cover = embeddedCover(retriever, Uri.parse(url), coverDir)
-        val fileTags = runCatching { IdTags.parseAll(name, bytes::read, bytes.size) }.getOrDefault(FileTags())
-        Tags(
-          durationMs = tag(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L,
-          title = tag(MediaMetadataRetriever.METADATA_KEY_TITLE),
-          album = tag(MediaMetadataRetriever.METADATA_KEY_ALBUM),
-          artist = tag(MediaMetadataRetriever.METADATA_KEY_ARTIST),
-          albumArtist = tag(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST),
-          coverPath = cover,
-          chapters = runCatching { parseChapters(name, bytes::read, bytes.size) }.getOrDefault(emptyList()),
-          idTags = fileTags.ids,
-          kind = kindTags(::tag, fileTags),
-        )
-      } finally {
-        retriever.release()
-      }
+      readBytes(bytes.size, bytes::read, url, name, coverDir)
     }
+
+  /** A file read at offsets through [fetch]; [coverKey] names its saved cover. */
+  private fun readBytes(
+    length: Long,
+    fetch: (Long, Int) -> ByteArray,
+    coverKey: String,
+    name: String,
+    coverDir: File,
+  ): Tags {
+    val retriever = MediaMetadataRetriever()
+    try {
+      retriever.setDataSource(object : MediaDataSource() {
+        override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+          if (position >= length) return -1
+          val read = fetch(position, size)
+          System.arraycopy(read, 0, buffer, offset, read.size)
+          return read.size
+        }
+
+        override fun getSize(): Long = length
+
+        override fun close() = Unit
+      })
+      fun tag(key: Int) = retriever.extractMetadata(key)?.trim()?.takeIf { it.isNotEmpty() }
+      val cover = embeddedCover(retriever, Uri.parse(coverKey), coverDir)
+      val fileTags = runCatching { IdTags.parseAll(name, fetch, length) }.getOrDefault(FileTags())
+      return Tags(
+        durationMs = tag(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L,
+        title = tag(MediaMetadataRetriever.METADATA_KEY_TITLE),
+        album = tag(MediaMetadataRetriever.METADATA_KEY_ALBUM),
+        artist = tag(MediaMetadataRetriever.METADATA_KEY_ARTIST),
+        albumArtist = tag(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST),
+        coverPath = cover,
+        chapters = runCatching { parseChapters(name, fetch, length) }.getOrDefault(emptyList()),
+        idTags = fileTags.ids,
+        kind = kindTags(::tag, fileTags),
+      )
+    } finally {
+      retriever.release()
+    }
+  }
 
   fun read(uri: Uri, name: String, coverDir: File): Tags {
     val retriever = MediaMetadataRetriever()
