@@ -123,6 +123,8 @@ describe('bundle files', () => {
     expect((await get(`/ota/channels/production/${RUNTIME}.json`)).status).toBe(404);
     expect((await get('/ota/x/song.mp3')).status).toBe(404);
     expect((await get('/ota/%2e%2e/latest.json')).status).toBe(404);
+    // A broken escape is a path like any other that isn't there, not a server error.
+    expect((await get(`/ota/${RUNTIME}/u1/%E0.bundle`)).status).toBe(404);
   });
 });
 

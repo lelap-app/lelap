@@ -32,6 +32,9 @@ overrides:
   # Not a security fix: astro 7.5 lets @emnapi/runtime 2.0.0-beta.3 in beside @emnapi/core 1.x,
   # and that pair crashes astro check (setLastError is not a function). Drop once core is on 2.
   '@emnapi/runtime@>=2.0.0-0': ^1.11.3
+  # GHSA-rwwr-mcmf-whxp: plist before 5.0.1. Only simple-plist (xcode, for iOS config plugins)
+  # asks for ^3; 5 is ESM, which Node's require loads.
+  'plist@<5.0.1': ^5.0.1
 
 # Supply-chain policy (see AGENTS.md). Versions must be published for 7 days before they install;
 # an explicit value makes the check strict. Let an urgent fix through with
