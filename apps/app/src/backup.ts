@@ -48,9 +48,24 @@ export async function importBackup(canAddAddons: boolean, done: () => void): Pro
   const backup = parseBackup(await readPickedText(asset));
   const result = importLibrary(db, backup, Date.now(), newId);
   done();
-  const summary = t('{n} changes merged. Places, lists and tags that were newer here stayed.', {
+  const merged = t('{n} changes merged. Places, lists and tags that were newer here stayed.', {
     n: result.changes,
   });
+  // Books on a server not added here yet: their changes wait for it instead of being lost.
+  const waiting =
+    result.waiting === 0
+      ? ''
+      : `\n\n${
+          result.waiting === 1
+            ? t(
+                '1 change is for a book that isn’t here yet, such as on a server you haven’t added. It follows once a scan finds that book.',
+              )
+            : t(
+                '{n} changes are for books that aren’t here yet, such as on a server you haven’t added. They follow once a scan finds those books.',
+                { n: result.waiting },
+              )
+        }`;
+  const summary = `${merged}${waiting}`;
   if (!canAddAddons || result.addons.length === 0) {
     showAlert(t('Library imported'), summary);
     return;
