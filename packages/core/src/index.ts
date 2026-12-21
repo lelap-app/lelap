@@ -36,6 +36,7 @@ export * from './addons';
 export * from './downloads';
 export * from './podcasts';
 export * from './backup';
+export * from './importWaiting';
 export * from './kids';
 export * from './firstStart';
 export * from './organise';
