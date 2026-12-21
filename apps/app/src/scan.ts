@@ -7,6 +7,7 @@ import {
   addonSourceHosts,
   type AddonScan,
   applyRemotePlaces,
+  applyWaiting,
   sameAddonCode,
   applyScan,
   audiobookshelfMe,
@@ -126,9 +127,15 @@ export function scanLibrary(
 ): Promise<ScanResult> {
   // A server changed by sync or by the scan itself is reached by the right rule.
   if (!running) updatePlainHttp();
-  running ??= run(onProgress).finally(() => {
-    running = null;
-  });
+  running ??= run(onProgress)
+    .then((result) => {
+      // Changes from an import that waited for these books (M16).
+      applyWaiting(db, Date.now(), newId);
+      return result;
+    })
+    .finally(() => {
+      running = null;
+    });
   return running;
 }
 
