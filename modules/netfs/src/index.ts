@@ -29,6 +29,7 @@ type LelapNetfsModule = {
   list(uri: string, headers: Record<string, string>): Promise<NetfsEntry[]>;
   copyTo(uri: string, headers: Record<string, string>, path: string): Promise<void>;
   addonFetch(url: string, init: AddonFetchInit): Promise<AddonFetchAnswer>;
+  setPlainHttpHosts(hosts: string[]): void;
 };
 
 /** A request of an add-on inside the app (`lelap.fetch`). */
@@ -88,4 +89,12 @@ export function copyTo(uri: string, headers: Record<string, string>, path: strin
  */
 export function addonFetch(url: string, init: AddonFetchInit): Promise<AddonFetchAnswer> {
   return native.addonFetch(url, init);
+}
+
+/**
+ * The hosts plain http may reach: the listener's servers on the home network. Every other http
+ * address is refused in the native code, at each redirect too; kept for when the app is closed.
+ */
+export function setPlainHttpHosts(hosts: string[]): void {
+  native.setPlainHttpHosts(hosts);
 }

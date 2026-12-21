@@ -38,6 +38,7 @@ import { PodcastSync } from '../src/podcasts';
 import { ClipStop } from '../src/clips';
 import { SyncRunner } from '../src/sync';
 import { syncCatalogCovers } from '../src/catalogCovers';
+import { updatePlainHttp } from '../src/plainHttp';
 import { offerUpdateOnStart } from '../src/updates';
 import { OtaRunner } from '../src/ota';
 import { registerBackgroundRefresh } from '../src/background';
@@ -53,7 +54,11 @@ import { reopenOnTop, SCREENS, singularId } from '../src/routes';
 function AddonSync() {
   const { refresh } = useLibrary();
   useEffect(() => {
-    void syncAddonsNow().finally(refresh);
+    // After the add-ons load: their typed addresses are among the hosts plain http may reach.
+    void syncAddonsNow().finally(() => {
+      updatePlainHttp();
+      refresh();
+    });
     void offerUpdateOnStart();
     void registerBackgroundRefresh().catch(() => {});
   }, [refresh]);

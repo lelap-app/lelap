@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { serversChanged } from '../../src/addresses';
+import { updatePlainHttp } from '../../src/plainHttp';
 import { codeFingerprint } from '../../src/addonSources';
 import { useAddons } from '../../src/addons';
 import { TextButton, Toggle } from '../../src/components/TextButton';
@@ -171,6 +172,7 @@ export default function LibrarySettings() {
                         onPress: () => {
                           removeRemoteRoot(db, s.id);
                           serversChanged();
+                          updatePlainHttp();
                           if (s.remote?.type === 'addon') {
                             closeSandbox(`${s.remote.addonUrl}#${s.id}`);
                           }

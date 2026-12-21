@@ -21,6 +21,8 @@ dependencies {
   implementation "androidx.media3:media3-session:$media3Version"
   // The profile's language for the widget and tile (modules/text).
   implementation project(':lelap-text')
+  // Covers over plain http only from the listener's servers at home (PlainHttp).
+  implementation project(':lelap-netfs')
   testImplementation 'junit:junit:4.13.2'
   // Android's org.json is a stub in JVM unit tests.
   testImplementation 'org.json:json:20240303'
