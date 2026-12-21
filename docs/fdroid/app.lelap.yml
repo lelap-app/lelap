@@ -56,6 +56,35 @@ Builds:
       - EXPO_PUBLIC_LELAP_DISTRIBUTION=fdroid LELAP_UNSIGNED=1 ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
     ndk: 27.1.12297006
 
+  - versionName: 0.1.5
+    versionCode: 105992
+    commit: v0.1.5
+    subdir: apps/app
+    sudo:
+      - apt-get update
+      - apt-get install -y openjdk-21-jdk-headless
+      - update-java-alternatives -a
+    init:
+      - NODE_VERSION=$(cat ../../.nvmrc)
+      # Node from nodejs.org with its published checksum, then pnpm through corepack.
+      - curl -fsSLO https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz
+      - curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/SHASUMS256.txt | grep linux-x64.tar.xz | sha256sum -c -
+      - tar xf node-v${NODE_VERSION}-linux-x64.tar.xz
+    output: android/app/build/outputs/apk/release/app-release-unsigned.apk
+    binary: https://github.com/lelap-app/lelap/releases/download/v%v/lelap-%v-fdroid.apk
+    prebuild:
+      - export PATH=$PWD/node-v$(cat ../../.nvmrc)-linux-x64/bin:$PATH
+      - corepack enable
+      - (cd ../.. && pnpm install --frozen-lockfile && node scripts/release.mts stamp v$$VERSION$$)
+      - EXPO_PUBLIC_LELAP_DISTRIBUTION=fdroid pnpm exec expo prebuild --platform android --no-install
+    scanignore:
+      - node_modules
+    build:
+      - export PATH=$PWD/node-v$(cat ../../.nvmrc)-linux-x64/bin:$PATH
+      - cd android
+      - EXPO_PUBLIC_LELAP_DISTRIBUTION=fdroid LELAP_UNSIGNED=1 ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+    ndk: 27.1.12297006
+
 # The SHA-256 of our signing certificate (CN=Lelap), from `apksigner verify --print-certs` on a
 # released APK.
 AllowedAPKSigningKeys: 104bfde7bfcbcc898031493164e3e76b9fcc3bcb98c85110ccb8667b702a59e3
@@ -67,5 +96,5 @@ UpdateCheckData: apps/app/app.json|"versionCode":\s*(\d+)|apps/app/app.json|"ver
 # The build's versionCode from the base versionCode (%c).
 VercodeOperation:
   - 10 * %c + 2
-CurrentVersion: 0.1.4
-CurrentVersionCode: 104992
+CurrentVersion: 0.1.5
+CurrentVersionCode: 105992

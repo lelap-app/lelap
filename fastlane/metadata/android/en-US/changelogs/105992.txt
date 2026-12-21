@@ -1,0 +1,1 @@
+Download books from your own servers for offline listening. Servers at home can be added over plain http. A backup imported before adding your servers keeps its places and tags. New episodes, downloads and sync run again while Lelap is closed. Each profile keeps its own place, and Android Auto shows the right profile's books. Built for 64-bit phones only.
