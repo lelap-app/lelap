@@ -7,6 +7,7 @@ import {
   addonSourceHosts,
   type AddonScan,
   applyRemotePlaces,
+  applyWaiting,
   sameAddonCode,
   applyScan,
   audiobookshelfMe,
@@ -123,9 +124,15 @@ function takePlaces(profile: string, places: Parameters<typeof applyRemotePlaces
 export function scanLibrary(
   onProgress: (done: number, total: number) => void = () => {},
 ): Promise<ScanResult> {
-  running ??= run(onProgress).finally(() => {
-    running = null;
-  });
+  running ??= run(onProgress)
+    .then((result) => {
+      // Changes from an import that waited for these books (M16).
+      applyWaiting(db, Date.now(), newId);
+      return result;
+    })
+    .finally(() => {
+      running = null;
+    });
   return running;
 }
 

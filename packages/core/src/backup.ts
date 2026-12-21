@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { listAddons } from './addons/repository';
 import type { Db } from './db';
 import type { IdGenerator } from './ids';
+import { keepWaiting } from './importWaiting';
 import { applyOps, collectOps, type Op } from './sync/ops';
 
 // A full export is the same set of changes sync sends, unencrypted, plus the installed add-ons.
@@ -48,6 +49,8 @@ const backupSchema = z.object({
 
 export type ImportResult = {
   changes: number;
+  /** Changes about books not on this device yet; they follow when a scan brings the books. */
+  waiting: number;
   /** Add-ons from the file that are not installed here; the app installs them. */
   addons: string[];
 };
@@ -73,9 +76,11 @@ export function importLibrary(
   newId: IdGenerator,
 ): ImportResult {
   applyOps(db, backup.changes, now, newId);
+  const waiting = keepWaiting(db, backup.changes, now);
   const installed = new Set(listAddons(db).map((a) => a.url));
   return {
     changes: backup.changes.length,
+    waiting,
     addons: backup.addons.filter((url) => !installed.has(url)),
   };
 }
