@@ -2,12 +2,14 @@ import type { Meta, Stream } from '@lelap/sdk';
 import { describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../test/db';
+import { seedBook } from '../test/seed';
 import { addStreamedBook } from './addons/streamed';
 import { exportLibrary, importLibrary, parseBackup } from './backup';
+import { applyWaiting, IMPORT_WAIT_MS, waitingCount } from './importWaiting';
 import { getBook } from './library/queries';
 import { createPlaylist, getTags, listPlaylists, setTags } from './organise';
 import { DEFAULT_PROFILE_ID as ME } from './profiles';
-import { saveProgress } from './progress';
+import { resumePoint, saveProgress } from './progress';
 import { bookIdForKey } from './sync/keys';
 
 let n = 0;
@@ -62,5 +64,60 @@ describe('export and import', () => {
   it('refuses files that are not exports', () => {
     expect(() => parseBackup('nope')).toThrow('not a Lelap export');
     expect(() => parseBackup('{"format":"other"}')).toThrow('not a Lelap export');
+  });
+});
+
+describe('an import before the server is added', () => {
+  const location = 'server:abc/Rivers';
+  const file = { location: 'server:abc/Rivers/01.mp3', durationMs: 600_000 };
+
+  it('keeps the changes for its books, and applies them once a scan brings the books', () => {
+    const phone = createTestDb();
+    const there = seedBook(phone, location, [file]);
+    saveProgress(
+      phone,
+      ME,
+      { bookId: there, fileLocation: file.location, filePositionMs: 123_000, savedAt: 20 },
+      'app',
+    );
+    setTags(phone, ME, there, ['night'], 21);
+    const text = JSON.stringify(exportLibrary(phone, 100));
+
+    const fresh = createTestDb();
+    const result = importLibrary(fresh, parseBackup(text), 200, newId);
+    // The place, its library entry and the tags.
+    expect(result.waiting).toBe(3);
+    expect(waitingCount(fresh)).toBe(3);
+
+    // Nothing to place before the books are here.
+    expect(applyWaiting(fresh, 300, newId)).toBe(0);
+
+    const scanned = seedBook(fresh, location, [file]);
+    expect(applyWaiting(fresh, 400, newId)).toBe(3);
+    expect(getTags(fresh, ME, scanned)).toEqual(['night']);
+    expect(resumePoint(fresh, ME, scanned)?.positionMs).toBe(123_000);
+    expect(waitingCount(fresh)).toBe(0);
+  });
+
+  it('lets them go after their time, and keeps only the newest per row', () => {
+    const phone = createTestDb();
+    const there = seedBook(phone, location, [file]);
+    setTags(phone, ME, there, ['old'], 21);
+    const older = JSON.stringify(exportLibrary(phone, 100));
+    setTags(phone, ME, there, ['new'], 31);
+    const newer = JSON.stringify(exportLibrary(phone, 110));
+
+    const fresh = createTestDb();
+    importLibrary(fresh, parseBackup(newer), 200, newId);
+    importLibrary(fresh, parseBackup(older), 210, newId);
+    expect(waitingCount(fresh)).toBe(1);
+    const scanned = seedBook(fresh, location, [file]);
+    applyWaiting(fresh, 300, newId);
+    expect(getTags(fresh, ME, scanned)).toEqual(['new']);
+
+    const late = createTestDb();
+    importLibrary(late, parseBackup(newer), 200, newId);
+    expect(applyWaiting(late, 200 + IMPORT_WAIT_MS + 1, newId)).toBe(0);
+    expect(waitingCount(late)).toBe(0);
   });
 });
