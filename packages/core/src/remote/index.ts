@@ -129,3 +129,4 @@ export {
   remoteAddresses,
   scanNeedsAccess,
 } from './localNetwork';
+export { needsHttps, plainHttpAllowed, plainHttpHosts } from './plainHttp';

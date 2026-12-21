@@ -1,6 +1,7 @@
 // Loads the cover for the widget and keeps the last one.
 package app.lelap.widget
 
+import app.lelap.netfs.PlainHttp
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -44,12 +45,17 @@ object CoverLoader {
     val parsed = Uri.parse(uri)
     return when (parsed.scheme?.lowercase()) {
       "http", "https" -> {
+        if (!PlainHttp.allowed(uri)) return null
         val connection = URL(uri).openConnection() as HttpURLConnection
         connection.connectTimeout = TIMEOUT_MS
         connection.readTimeout = TIMEOUT_MS
         connection.setRequestProperty("User-Agent", "Lelap")
         try {
-          if (connection.responseCode !in 200..299) null else connection.inputStream.use(::readCapped)
+          if (connection.responseCode !in 200..299 || !PlainHttp.allowed(connection.url.toString())) {
+            null
+          } else {
+            connection.inputStream.use(::readCapped)
+          }
         } finally {
           connection.disconnect()
         }

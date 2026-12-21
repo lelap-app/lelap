@@ -57,6 +57,7 @@ import { AddonChoice, useChoiceOptions } from '../src/components/AddonChoice';
 import { AddonSignin } from '../src/components/AddonSignin';
 import { TextButton, Toggle } from '../src/components/TextButton';
 import { askLocalNetwork, withLocalNetworkCause } from '../src/localNetwork';
+import { httpsNeeded, isPlainHttp, updatePlainHttp } from '../src/plainHttp';
 import { netServerReason } from '../src/netServers';
 import {
   check as checkNetServer,
@@ -341,6 +342,12 @@ export default function ServerScreen() {
     }),
   );
 
+  // The addresses typed into the form, for the plain http rule (brief, 2026-12-21).
+  const formAddresses = (): string[] =>
+    (chosenSource
+      ? addonSourceHosts(chosenSource.manifest, values)
+      : [kind === 's3' ? endpoint : url, alsoUrl]
+    ).filter((a) => a.trim() !== '');
   // Whether the address in the form is on the local network (Android 17 asks for access first).
   const formIsLocal = (): boolean => {
     if (chosenSource) {
@@ -509,6 +516,7 @@ export default function ServerScreen() {
       });
       if (existing && rootId) updateRemoteRoot(db, rootId, remote, Date.now());
       else addRemoteRoot(db, remote, Date.now(), newId);
+      updatePlainHttp();
       void scanLibrary().finally(refresh);
       refresh();
       showAlert(
@@ -550,6 +558,7 @@ export default function ServerScreen() {
       if (existing && rootId) updateRemoteRoot(db, rootId, remote, Date.now());
       else addRemoteRoot(db, remote, Date.now(), newId);
       serversChanged();
+      updatePlainHttp();
       void scanLibrary().finally(refresh);
       refresh();
       showAlert(
@@ -579,6 +588,7 @@ export default function ServerScreen() {
     updateRemoteRoot(db, rootId, next, Date.now());
     // Asked at once, so the next stream goes where the server answers.
     addressesSaved(rootId);
+    updatePlainHttp();
     refresh();
     router.back();
   };
@@ -1036,11 +1046,25 @@ export default function ServerScreen() {
         </>
       )}
 
+      {formAddresses().some(isPlainHttp) && !httpsNeeded(formAddresses()) && (
+        <Text className="text-caption text-muted">
+          {t(
+            'Plain http: the login and the books go unencrypted, so anyone on your home network could read them. Use https if the server has it.',
+          )}
+        </Text>
+      )}
       <Button
         text={testing ? t('Test connection') : t('Connect')}
         disabled={testing ? !ready : !canConnect}
         busy={busy}
-        onPress={() =>
+        onPress={() => {
+          const refused = httpsNeeded(formAddresses());
+          if (refused) {
+            showAlert(t('Could not connect'), refused);
+            return;
+          }
+          // The address in the form may be checked before it is saved.
+          updatePlainHttp(formAddresses());
           void askLocalNetwork(formIsLocal()).then((allowed) => {
             if (!allowed) return;
             return testing
@@ -1050,8 +1074,8 @@ export default function ServerScreen() {
                   ? testSftp()
                   : testJellyfin()
               : connect();
-          })
-        }
+          });
+        }}
       />
     </ScrollView>
   );

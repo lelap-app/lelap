@@ -24,3 +24,8 @@ export const hostKey = (): Promise<HostKey> => unsupported();
 export const check = (): Promise<{ folders: number; files: number }> => unsupported();
 export const list = (): Promise<NetfsEntry[]> => unsupported();
 export const copyTo = (): Promise<void> => unsupported();
+
+/** The browser keeps its own rules for plain http. */
+export function setPlainHttpHosts(hosts: string[]): void {
+  void hosts;
+}

@@ -1,5 +1,6 @@
 package app.lelap.audio
 
+import app.lelap.netfs.PlainHttp
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicInteger
@@ -9,6 +10,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class LoginHttpTest {
+  // The test servers are plain http on this machine, as a server the listener added at home.
+  init {
+    PlainHttp.use(setOf("127.0.0.1", "localhost"))
+  }
+
   /** A one-request-at-a-time HTTP server that records each request's path and headers. */
   private class Server(private val answer: (path: String, headers: Map<String, String>) -> String) : AutoCloseable {
     private val socket = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))

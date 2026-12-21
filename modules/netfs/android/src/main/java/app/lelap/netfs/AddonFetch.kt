@@ -49,6 +49,7 @@ class AddonFetch(private val system: Dns = Dns.SYSTEM) {
     .followSslRedirects(false)
     .retryOnConnectionFailure(false)
     .dns(system)
+    .addNetworkInterceptor(PlainHttp.interceptor)
     .build()
   // No proxy for declared hosts: through one, OkHttp resolves only the proxy's name, never theirs.
   private val guarded = base.newBuilder().dns(publicOnly).proxy(Proxy.NO_PROXY).build()
