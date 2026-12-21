@@ -66,6 +66,8 @@ export function SandboxHost() {
   return (
     <View
       pointerEvents="none"
+      // TalkBack would otherwise stop here after the screen's last button and say “Webview”.
+      importantForAccessibility="no-hide-descendants"
       style={{
         position: 'absolute',
         width: 1,
