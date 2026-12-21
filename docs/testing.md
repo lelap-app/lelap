@@ -131,7 +131,7 @@ offline, the background engine, sync on one device, and UI features.
   a running sleep timer as only a time, and stopped at the add-ons' hidden page
   ([#393](https://github.com/lelap-app/lelap/pull/393)).
 - **Left for later:** in Later of M6, M10, M16, M19, M36, M104 and M123. The largest: home servers
-  on plain http are refused, though the forms suggest such an address (M19, waits for a decision);
+  on plain http are refused, though the forms suggest such an address (M19);
   an add-on server's places don't restore or sync (M16); a Jellyfin login that stops working is not
   shown (M36).
 - **Notes:** `adb reverse` keeps working in airplane mode, so remove it before an offline check.
