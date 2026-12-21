@@ -1,6 +1,8 @@
 // Downloads one file over HTTP, going on where an earlier run stopped.
 package app.lelap.download
 
+import app.lelap.netfs.PlainHttp
+import app.lelap.netfs.PlainHttpRefused
 import app.lelap.text.NativeCatalog
 import app.lelap.text.ShownException
 import java.net.HttpURLConnection
@@ -117,6 +119,12 @@ object Http {
     while (true) {
       if (current.protocol != "https" && current.protocol != "http") {
         throw PermanentFailure(text.t("Only web addresses can be downloaded."))
+      }
+      // Each hop: plain http only to the listener's servers at home.
+      try {
+        PlainHttp.check(current.toString())
+      } catch (e: PlainHttpRefused) {
+        throw PermanentFailure(e.message ?: "")
       }
       val c = current.openConnection() as HttpURLConnection
       c.instanceFollowRedirects = false

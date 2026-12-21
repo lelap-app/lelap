@@ -1,5 +1,6 @@
 package app.lelap.audio
 
+import app.lelap.netfs.PlainHttp
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.Base64
@@ -11,6 +12,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HttpDigestTest {
+  // The test servers are plain http on this machine, as a server the listener added at home.
+  init {
+    PlainHttp.use(setOf("127.0.0.1", "localhost"))
+  }
+
   private fun login(user: String, password: String) =
     Base64.getEncoder().encodeToString(user.toByteArray()) + ":" + Base64.getEncoder().encodeToString(password.toByteArray())
 

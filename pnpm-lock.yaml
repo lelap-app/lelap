@@ -634,6 +634,9 @@ importers:
 
   modules/widget:
     dependencies:
+      '@lelap/netfs':
+        specifier: workspace:*
+        version: link:../netfs
       '@lelap/text':
         specifier: workspace:*
         version: link:../text

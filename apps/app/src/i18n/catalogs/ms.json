@@ -1325,6 +1325,8 @@
   "{title} marked as played": "{title} ditanda sebagai sudah dimainkan",
   "{title} marked as unplayed": "{title} ditanda sebagai belum dimainkan",
   "Find “{title}” as a podcast. Played episodes are marked as played there, and the others keep where you left them. The folder stays in the Library.": "Cari “{title}” sebagai podcast. Episod yang sudah dimainkan ditanda begitu di sana, dan yang lain menyimpan tempat anda berhenti. Folder kekal dalam Pustaka.",
+  "{address} needs https. Lelap uses plain http only for servers on your home network.": "{address} memerlukan https. Lelap menggunakan http biasa hanya untuk pelayan dalam rangkaian rumah anda.",
+  "Plain http: the login and the books go unencrypted, so anyone on your home network could read them. Use https if the server has it.": "Http biasa: log masuk dan buku dihantar tanpa penyulitan, jadi sesiapa dalam rangkaian rumah anda boleh membacanya. Gunakan https jika pelayan menyokongnya.",
   "1 change is for a book that isn’t here yet, such as on a server you haven’t added. It follows once a scan finds that book.": "1 perubahan adalah untuk buku yang belum ada di sini, contohnya pada pelayan yang belum anda tambah. Ia akan menyusul apabila imbasan menemui buku itu.",
   "{n} changes are for books that aren’t here yet, such as on a server you haven’t added. They follow once a scan finds those books.": "{n} perubahan adalah untuk buku yang belum ada di sini, contohnya pada pelayan yang belum anda tambah. Ia akan menyusul apabila imbasan menemui buku-buku itu."
 }

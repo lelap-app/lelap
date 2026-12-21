@@ -21,7 +21,15 @@ web app has none of this.
   stores it on Connect. Every later connection must show the same key, or it is refused with
   `ERR_NETFS_HOST_KEY_CHANGED`.
 
-`audio`, `download`, `library` and `cast` depend on this module for files with these addresses.
+- `PlainHttp` keeps plain http to the listener's servers on the home network (brief, 2026-12-21).
+  Android allows cleartext to every host or to none, so the app turns it on and this refuses the
+  rest: the app sends the hosts with `setPlainHttpHosts` (kept for when the app is closed),
+  `NetfsPackage` puts its interceptor on every client React Native makes, and the other modules
+  check each request and redirect through `PlainHttp.check`, its interceptor or its Media3
+  data source.
+
+`audio`, `download`, `library`, `cast` and `widget` depend on this module for files with these
+addresses and for `PlainHttp`.
 
 Unit tests run on the JVM, the SFTP ones against an Apache MINA SSHD server inside the test run:
 

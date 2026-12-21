@@ -20,10 +20,23 @@ class AddonFetchTest {
   fun start() {
     server = MockWebServer()
     server.start(InetAddress.getByName("127.0.0.1"), 0)
+    // The test server is plain http at home, as a server the listener added.
+    PlainHttp.use(setOf("127.0.0.1"))
   }
 
   @After
-  fun stop() = server.shutdown()
+  fun stop() {
+    server.shutdown()
+    PlainHttp.use(emptySet())
+  }
+
+  @Test
+  fun refusesPlainHttpToAHostNotListed() {
+    PlainHttp.use(emptySet())
+    server.enqueue(MockResponse().setBody("{}"))
+    assertThrows(PlainHttpRefused::class.java) { fetch(at("/a"), localNetwork = true) }
+    assertEquals(0, server.requestCount)
+  }
 
   private fun at(path: String) = "http://127.0.0.1:${server.port}$path"
 

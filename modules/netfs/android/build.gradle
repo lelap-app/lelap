@@ -33,6 +33,8 @@ dependencies {
   implementation 'org.slf4j:slf4j-api:2.0.18'
   // The add-on sandbox's fetch (AddonFetch): React Native's own OkHttp, so no second copy.
   implementation 'com.squareup.okhttp3:okhttp:4.9.2'
+  // React Native's client provider, so fetch and images keep the plain http rule (PlainHttp).
+  implementation 'com.facebook.react:react-android'
   testImplementation 'junit:junit:4.13.2'
   // Android's org.json is a stub in JVM unit tests.
   testImplementation 'org.json:json:20240303'
