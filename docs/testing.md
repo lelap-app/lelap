@@ -113,3 +113,28 @@ offline, the background engine, sync on one device, and UI features.
 - **Notes:** no timings were taken; the Mac was busy with other work. Moving the emulator's clock
   forward for the bedtime checks left books “last played” in the future, so the player kept coming
   back to them afterwards; put those times right before going on.
+
+### Round 4 (2026-12-21)
+
+- **Build:** release builds of `main` at 2167869e, signed with a test key and trusting a test
+  certificate, on two Android 17 emulators; the official 0.1.0-beta.16, 0.1.0 and 0.1.4 for the
+  update and link checks; the web app and sync server from the same commit, run locally, in desktop
+  Chrome. No phone. In Docker on the Mac: Nextcloud, WebDAV, MinIO, SMB, SFTP, Jellyfin 12.4 and
+  10.8.13, Audiobookshelf 2.39, Navidrome and Calibre, over https through `adb reverse`.
+- **Passed:** 53 of the 54 checks taken over from the maintainer on 2026-12-21, two of them only
+  with a fix below. The Android Auto half of M58's was not run, as there is no car.
+- **Failed:** restoring a backup (M16) brings back everything only when the servers are added first,
+  and nothing for books from an add-on server.
+- **Found and fixed:** no covers or chapters from a server with a Digest login
+  ([#391](https://github.com/lelap-app/lelap/pull/391)); a new kids profile left the grown-up's
+  books in Android Auto's list ([#392](https://github.com/lelap-app/lelap/pull/392)); TalkBack read
+  a running sleep timer as only a time, and stopped at the add-ons' hidden page
+  ([#393](https://github.com/lelap-app/lelap/pull/393)).
+- **Left for later:** in Later of M6, M10, M16, M19, M36, M104 and M123. The largest: home servers
+  on plain http are refused, though the forms suggest such an address (M19, waits for a decision);
+  an add-on server's places don't restore or sync (M16); a Jellyfin login that stops working is not
+  shown (M36).
+- **Notes:** `adb reverse` keeps working in airplane mode, so remove it before an offline check.
+  TalkBack ignores `adb shell input` and is switched off by `uiautomator`: write the touches to the
+  emulator's touchscreen in `/dev/input`, and read what it says from its log at level verbose. A
+  hand-off between devices is only offered from 30 seconds' difference.
