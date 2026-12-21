@@ -723,6 +723,11 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
               key: 'sleep',
               icon: 'moon',
               label: timer === null ? t('Sleep timer') : `${timerPrefix}${formatClock(timer)}`,
+              // The time alone doesn't say what counts down.
+              spoken:
+                timer === null
+                  ? t('Sleep timer')
+                  : t('Sleep timer, {time} left', { time: `${timerPrefix}${formatClock(timer)}` }),
               active: timer !== null,
               shown: true,
               onPress: () => setSheet('sleep'),
