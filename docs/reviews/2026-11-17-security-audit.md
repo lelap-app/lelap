@@ -290,6 +290,8 @@ mixed content). A network security config can only allow cleartext for hosts kno
 so for user-added hosts the choice is all or nothing. Either keep it off and say “This server
 needs https” where an `http://` address is added, or allow cleartext (`expo-build-properties`)
 and accept that feeds, audio and WebDAV logins can then travel unencrypted.
+**Settled 2026-12-21:** plain http only to typed addresses on the home network, refused by Lelap
+itself elsewhere; see [M19](../milestones/m19.md)'s Later.
 
 ### 21. Updater and the rest (Info, checked)
 
