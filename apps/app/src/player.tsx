@@ -525,6 +525,20 @@ export async function stopList(): Promise<void> {
   await syncQueue();
 }
 
+/** Makes the player the current profile's: Up Next, the car's books and new places follow it. */
+async function claimPlayer(): Promise<void> {
+  // What the service heard so far belongs to the profile it played for, which may change here:
+  // after the service has counted up to the pause, so none of it lands in the next profile.
+  if (playerProfile() !== profileId) {
+    await audio.settleAccounting().catch(() => {});
+    await foldServiceAccounting(playerProfile());
+    // The same for what it finished and played to the end.
+    await foldJournal().catch(logCaught);
+    await foldFinished();
+  }
+  setDeviceValue(db, PLAYER_PROFILE_KEY, profileId, Date.now());
+}
+
 async function load(
   bookId: string,
   autoplay: boolean,
@@ -560,16 +574,7 @@ async function load(
   pickEpisodeFile(bookId);
   const book = bookLoad(bookId, { fromStart, episode: episode ?? null });
   if (!book) throw new Error('The files of this book are not available.');
-  // What the service heard so far belongs to the profile it played for, which may change here:
-  // after the service has counted up to the pause, so none of it lands in the next profile.
-  if (playerProfile() !== profileId) {
-    await audio.settleAccounting().catch(() => {});
-    await foldServiceAccounting(playerProfile());
-    // The same for what it finished and played to the end.
-    await foldJournal().catch(logCaught);
-    await foldFinished();
-  }
-  setDeviceValue(db, PLAYER_PROFILE_KEY, profileId, Date.now());
+  await claimPlayer();
   await audio.load(book, autoplay);
   // The listener's Play from the library, for the history (M138).
   if (autoplay) await logged('play', async () => {}, undefined, bookId);
@@ -944,7 +949,12 @@ export function switchProfile(id: string): Promise<void> {
           () => false,
         )
       : false;
-    if (!loaded && current.bookId) await audio.unload();
+    if (!loaded) {
+      // Nothing to load, such as in a new kids profile. Emptied first, so the last listener's
+      // place stays theirs; then claimed, or the car would keep their books.
+      if (current.bookId) await audio.unload();
+      await claimPlayer();
+    }
   });
 }
 
@@ -1103,6 +1113,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const next = continueListening(db, profileId);
         // Ready on the lock screen and mini player, without starting to play.
         if (next) await loadAtStartup(next.id).catch(() => {});
+        else await enqueue(claimPlayer);
       }
     };
     void start()
