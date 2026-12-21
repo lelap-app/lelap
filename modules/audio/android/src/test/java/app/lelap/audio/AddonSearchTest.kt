@@ -1,5 +1,6 @@
 package app.lelap.audio
 
+import app.lelap.netfs.PlainHttp
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicInteger
@@ -10,6 +11,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class AddonSearchTest {
+  // The test servers are plain http on this machine, as a server the listener added at home.
+  init {
+    PlainHttp.use(setOf("127.0.0.1", "localhost"))
+  }
+
   private val catalog = SearchCatalog("https://catalog.example.org/librivox/", "audiobook", "top", "LibriVox")
 
   @Test fun `the search address is encoded as the sdk encodes it`() {

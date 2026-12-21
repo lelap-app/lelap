@@ -1,6 +1,7 @@
 // RemoteBytes against a small server that wants an HTTP Digest login.
 package app.lelap.library
 
+import app.lelap.netfs.PlainHttp
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.Base64
@@ -11,6 +12,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RemoteBytesTest {
+  // The test servers are plain http on this machine, as a server the listener added at home.
+  init {
+    PlainHttp.use(setOf("127.0.0.1", "localhost"))
+  }
+
   @Test
   fun readsBehindADigestLoginAndNeverSendsIt() {
     val file = ByteArray(1000) { it.toByte() }

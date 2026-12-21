@@ -1,5 +1,6 @@
 package app.lelap.cast
 
+import app.lelap.netfs.PlainHttp
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.URL
@@ -11,6 +12,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LoginRedirectsTest {
+  // The test servers are plain http on this machine, as a server the listener added at home.
+  init {
+    PlainHttp.use(setOf("127.0.0.1", "localhost"))
+  }
+
   /** A one-request-at-a-time HTTP server that records each request's headers. */
   private class Server(private val answer: (path: String) -> String) : AutoCloseable {
     private val socket = ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"))
