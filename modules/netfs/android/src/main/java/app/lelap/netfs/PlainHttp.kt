@@ -40,8 +40,8 @@ object PlainHttp {
       .edit().putStringSet(KEY, clean).apply()
   }
 
-  /** Sets the hosts without storing them, for tests. */
-  internal fun use(list: Set<String>) {
+  /** Sets the hosts without storing them: for tests, here and in the modules that use this. */
+  fun use(list: Set<String>) {
     hosts = list.map(::normal).toSet()
   }
 
