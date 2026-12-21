@@ -23,9 +23,9 @@ short record, then its open checks, then `## Later` last. The table in
 milestone, change its front matter and run `pnpm roadmap`; never edit the table by hand, so
 parallel pull requests don't conflict. `pnpm checks` lists every open check and `pnpm later` every
 open Later item. Each open item is tagged: `(agent)` when an agent can do it (open checks: with a
-USB phone and `adb` alone), `(you)` when it needs the maintainer (a call, headphones, the car,
-speakers, listening by ear, real accounts and servers, a second device, secrets, a release tag or
-a decision).
+USB phone or emulators, `adb`, desktop Chrome and test servers it starts itself), `(you)` when it
+needs the maintainer (a call, headphones, the car, speakers, listening by ear, real accounts and
+servers, a second device, secrets, a release tag or a decision).
 
 Ideas and follow-ups use Sayang Studio's shared format
 ([repo conventions](https://github.com/sayang-studio/studio/blob/main/playbooks/repo-conventions.md#ideas-and-follow-ups)),
