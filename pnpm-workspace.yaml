@@ -29,6 +29,9 @@ overrides:
   # GHSA-9j36-46c5-8qff: css-what before 8.1.0. css-select 5 (react-native-svg) and 6 (svgo, for
   # Astro) still ask for ^6 and ^7, with no release that moves up.
   'css-what@<8.1.0': ^8.1.0
+  # Not a security fix: astro 7.5 lets @emnapi/runtime 2.0.0-beta.3 in beside @emnapi/core 1.x,
+  # and that pair crashes astro check (setLastError is not a function). Drop once core is on 2.
+  '@emnapi/runtime@>=2.0.0-0': ^1.11.3
 
 # Supply-chain policy (see AGENTS.md). Versions must be published for 7 days before they install;
 # an explicit value makes the check strict. Let an urgent fix through with
@@ -42,9 +45,6 @@ blockExoticSubdeps: true
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   # Resolved on 2026-11-16, before this policy existed; all are 7 days old by 2026-11-21.
-  - '@astrojs/internal-helpers@0.13.2'
-  - '@astrojs/markdown-satteri@0.4.10'
-  - '@astrojs/vite-plugin-astro@0.1.3'
   - '@expo/env@2.6.0'
   - '@expo/image-utils@0.12.7'
   - '@expo/plist@0.10.2'
