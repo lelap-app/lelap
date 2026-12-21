@@ -2,6 +2,46 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.1.5 (2026-12-21)
+
+Fixes from test round 4, downloads from your own servers, and plain http to servers at home. It
+changes the app’s Android code, so 0.1.4 can’t get it over the air: install the new APK, or the
+update from Google Play. No database changes and no new permissions. Lelap is now built for 64-bit
+phones only; a 32-bit phone stays on 0.1.4.
+
+### New
+
+- Books on your own servers (WebDAV, S3, SMB, SFTP, HTTP folder, Jellyfin, Audiobookshelf,
+  Subsonic, Emby and OPDS) can be downloaded for offline listening. (#380)
+- A server at home can be added over plain http, such as `http://192.168.1.20`; the form says that
+  the login then isn’t encrypted. Addresses on the internet still need https. (#397)
+
+### Improved
+
+- A backup imported before you add your servers keeps its places, tags and bookmarks: they wait on
+  the phone and follow once a scan finds the books. (#396)
+- A large OPDS catalog is read to the end, or the server’s row says it is too large. (#381)
+- TalkBack reads the running sleep timer’s time left, and add-ons working in the background no
+  longer get in its way. (#393)
+
+### Fixed
+
+- New episodes, automatic downloads and sync run again while Lelap is closed. (#379)
+- Each profile keeps its own place in a book, and a kids profile can’t open Profiles, servers or
+  Sync through a link. (#382)
+- Android Auto shows the books of the profile now listening, also right after switching to a kids
+  profile. (#392)
+- A paused book follows a newer place from its server instead of overwriting it, and a pause made
+  on the lock screen reaches the server. (#383)
+- Tags, length and chapters are read from files on a server with a Digest login, such as Calibre’s.
+  (#391)
+- Subsonic, HTTP folder, Plex and Emby connect again in the web app. (#378)
+
+### Known issues
+
+- Casting, Bluetooth and a whole night with the sleep timer haven’t been checked on a real phone for
+  this release yet; that comes before 1.0.
+
 ## 0.1.4 (2026-12-19)
 
 Fixes from a long test round on Android 17. It changes the app’s Android code, so 0.1.3 can’t get it
