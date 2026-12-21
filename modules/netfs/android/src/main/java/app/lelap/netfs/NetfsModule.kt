@@ -29,6 +29,13 @@ class NetfsModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("LelapNetfs")
 
+    OnCreate { appContext.reactContext?.let { PlainHttp.init(it) } }
+
+    // The hosts plain http may reach: the listener's servers on the home network (PlainHttp).
+    Function("setPlainHttpHosts") { hosts: List<String> ->
+      appContext.reactContext?.let { PlainHttp.setHosts(it, hosts) }
+    }
+
     // The key's fingerprint, before any login is sent: the listener compares it, then trusts it.
     AsyncFunction("hostKey") Coroutine { uri: String ->
       io {

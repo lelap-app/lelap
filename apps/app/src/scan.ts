@@ -67,6 +67,7 @@ import { copyTo, NETFS_ERRORS } from './platform/netfs';
 import { fileAccess } from './remote';
 import { forgetServerPlaceParts } from './serverPlaces';
 import { saveWebCover } from './webCovers';
+import { checkPlainHttp, updatePlainHttp } from './plainHttp';
 
 export type ScanResult = { added: number; missing: number } | { error: 'permission' | 'no-folder' };
 
@@ -123,6 +124,8 @@ function takePlaces(profile: string, places: Parameters<typeof applyRemotePlaces
 export function scanLibrary(
   onProgress: (done: number, total: number) => void = () => {},
 ): Promise<ScanResult> {
+  // A server changed by sync or by the scan itself is reached by the right rule.
+  if (!running) updatePlainHttp();
   running ??= run(onProgress).finally(() => {
     running = null;
   });
@@ -191,6 +194,7 @@ async function fetchFolderCover(root: Root, file: ListedFile): Promise<string | 
       // Expo can't answer a Digest login (M135); the native code does.
       await saveRemote(access.uri, access.headers, pathOf(part));
     } else {
+      checkPlainHttp(access.uri);
       await File.downloadFileAsync(access.uri, part, { headers: access.headers });
     }
     await part.move(target);

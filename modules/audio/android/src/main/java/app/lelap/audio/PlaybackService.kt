@@ -1,6 +1,7 @@
 // The playback service: the player, its media session, and everything that runs with the app closed.
 package app.lelap.audio
 
+import app.lelap.netfs.PlainHttp
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.SearchManager
@@ -316,13 +317,16 @@ class PlaybackService : MediaLibraryService() {
 
   override fun onCreate() {
     super.onCreate()
+    PlainHttp.init(this)
     val http = DefaultHttpDataSource.Factory()
       .setUserAgent("Lelap")
       // archive.org redirects downloads to mirror hosts, sometimes across protocols.
       .setAllowCrossProtocolRedirects(true)
     player = ExoPlayer.Builder(this, SoundRenderersFactory(this, soundChain, gains))
       .setMediaSourceFactory(
-        DefaultMediaSourceFactory(withBookHeaders(NetDataSource.Factory(DefaultDataSource.Factory(this, http))))
+        DefaultMediaSourceFactory(
+          withBookHeaders(NetDataSource.Factory(PlainHttp.DataSourceFactory(DefaultDataSource.Factory(this, http)))),
+        )
           .setLoadErrorHandlingPolicy(
             loadPolicy,
           ),

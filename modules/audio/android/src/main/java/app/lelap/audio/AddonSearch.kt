@@ -1,6 +1,7 @@
 // Voice search in the installed add-ons' search catalogs, over HTTP with the app closed.
 package app.lelap.audio
 
+import app.lelap.netfs.PlainHttp
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -154,13 +155,17 @@ object AddonSearch {
   }
 
   private fun get(catalog: SearchCatalog, query: String, timeoutMs: Long): String {
-    val connection = URL(url(catalog, query)).openConnection() as HttpURLConnection
+    val address = url(catalog, query)
+    PlainHttp.check(address)
+    val connection = URL(address).openConnection() as HttpURLConnection
     try {
       connection.connectTimeout = timeoutMs.toInt()
       connection.readTimeout = timeoutMs.toInt()
       connection.instanceFollowRedirects = true
       for ((name, value) in headers(catalog.protocol)) connection.setRequestProperty(name, value)
-      if (connection.responseCode == UPGRADE_REQUIRED) refused += catalog.base to catalog.protocol
+      val code = connection.responseCode
+      PlainHttp.checkLanded(connection)
+      if (code == UPGRADE_REQUIRED) refused += catalog.base to catalog.protocol
       if (connection.responseCode !in 200..299) throw IOException("HTTP ${connection.responseCode}")
       return connection.inputStream.bufferedReader().use { it.readText() }
     } finally {

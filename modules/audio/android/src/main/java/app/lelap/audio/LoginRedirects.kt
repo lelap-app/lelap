@@ -1,6 +1,7 @@
 // Keeps a login from following a redirect to another server. Copied in every module that needs it.
 package app.lelap.audio
 
+import app.lelap.netfs.PlainHttp
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -36,6 +37,8 @@ object LoginRedirects {
     var answered = false
     while (true) {
       if (current.protocol != "http" && current.protocol != "https") throw IOException("Not a web address.")
+      // Each hop: plain http only to the listener's servers at home.
+      PlainHttp.check(current.toString())
       val c = current.openConnection() as HttpURLConnection
       c.instanceFollowRedirects = false
       configure(c)
