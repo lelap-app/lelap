@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { BlockList, isIP } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { addressKey } from '../../../services/catalog/src/address';
 import { secret } from './secrets';
 
 declare const __LELAP_VERSION__: string | undefined;
@@ -134,27 +135,7 @@ export function isAllowedHost(host: string | null, names: readonly string[] = []
 export function failureKey(address: string, remote: boolean): string {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)?.[1];
   if (mapped) return mapped;
-  if (!remote || isIP(address) !== 6) return address;
-  const groups = ipv6Groups(address.split('%')[0] ?? '');
-  return groups ? `${groups.slice(0, 4).join(':')}::/64` : address;
-}
-
-/** The eight groups of an IPv6 address, without leading zeros, `::` and a dotted tail expanded. */
-function ipv6Groups(address: string): string[] | null {
-  let text = address.toLowerCase();
-  const dotted = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text);
-  if (dotted) {
-    const [a, b, c, d] = dotted.slice(1).map(Number) as [number, number, number, number];
-    text = `${text.slice(0, dotted.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
-  }
-  const [head = '', tail] = text.split('::');
-  const left = head ? head.split(':') : [];
-  const right = tail ? tail.split(':') : [];
-  const missing = 8 - left.length - right.length;
-  if (missing < 0 || (tail === undefined && missing !== 0)) return null;
-  return [...left, ...Array<string>(missing).fill('0'), ...right].map((g) =>
-    (parseInt(g, 16) || 0).toString(16),
-  );
+  return remote && isIP(address) === 6 ? addressKey(address) : address;
 }
 
 /** Whether a caller's address is the server itself or on a private network. */
