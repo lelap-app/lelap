@@ -23,7 +23,7 @@ pnpm install
 | The app in a browser        | `pnpm dev:app`                    | Then press `w`. The web app keeps its database in OPFS.    |
 | The app on an Android phone | `pnpm android`                    | Needs Android Studio's SDK and a phone with USB debugging. |
 | The landing page and docs   | `pnpm dev:site`                   |                                                            |
-| A service                   | `pnpm --filter @lelap/<name> dev` | `wrangler dev` simulates D1, R2 and KV offline.            |
+| A service                   | `pnpm --filter @lelap/<name> dev` | `cf dev` simulates D1, R2 and KV offline.                  |
 
 A development build on a phone is signed with a debug key, so a release APK can't install over it
 (and the other way round): uninstall one before installing the other.

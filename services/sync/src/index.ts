@@ -9,7 +9,7 @@ export default {
   fetch(request: Request, env: Env): Response | Promise<Response> {
     return createApp(d1Store(env.DB)).fetch(request);
   },
-  // The cron trigger in wrangler.toml.
+  // The cron trigger in cloudflare.config.ts.
   scheduled(_controller, env, ctx) {
     ctx.waitUntil(runUpkeep(d1Store(env.DB), env.SYNC_IDLE_EXPIRY_DAYS, Date.now()));
   },

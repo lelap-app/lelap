@@ -57,11 +57,11 @@ archive.org. The rule trusts archive.org's rights fields as the uploader or arch
 it does not judge whether a recording really is out of copyright.
 
 Upstream JSON goes through the Cache API (6 h for catalogs, 1 day for meta and streams). Requests
-upstream carry `User-Agent: Lelap/1 (+<SOURCE_URL>)`, with `SOURCE_URL` set in `wrangler.toml`.
+upstream carry `User-Agent: Lelap/1 (+<SOURCE_URL>)`, with `SOURCE_URL` set in `cloudflare.config.ts`.
 
 ```sh
 cp .dev.vars.example .dev.vars   # optional: Podcast Index keys for local runs
-pnpm --filter @lelap/catalog dev   # wrangler dev on http://localhost:8787
+pnpm --filter @lelap/catalog dev   # cf dev on http://localhost:8787
 pnpm --filter @lelap/catalog test  # Vitest against recorded fixtures in test/fixtures
 ```
 
@@ -71,8 +71,8 @@ Both are optional. Get free keys at [api.podcastindex.org](https://api.podcastin
 
 ```sh
 cd services/catalog
-pnpm exec wrangler secret put PODCASTINDEX_KEY
-pnpm exec wrangler secret put PODCASTINDEX_SECRET
+read -rs VALUE && pnpm exec cf workers secrets update PODCASTINDEX_KEY --worker lelap-catalog --type secret_text --text "$VALUE"
+read -rs VALUE && pnpm exec cf workers secrets update PODCASTINDEX_SECRET --worker lelap-catalog --type secret_text --text "$VALUE"
 ```
 
 ## Deploy
@@ -83,10 +83,11 @@ pnpm exec wrangler secret put PODCASTINDEX_SECRET
 - the `CLOUDFLARE_WORKERS_API_TOKEN` secret: a token from the **Edit Cloudflare Workers** template,
   limited to the account and the zone, separate from the Pages token;
 - the `CLOUDFLARE_ACCOUNT_ID` variable;
-- the `CATALOG_DOMAIN` variable in the `web` environment (`catalog.lelap.app` for lelap.app). Every
-  deploy passes it as `--domain`, which creates the custom domain and its DNS record. Leave it
-  unset to use only the `workers.dev` URL.
+- the `CATALOG_DOMAIN` variable in the `web` environment (`catalog.lelap.app` for lelap.app).
+  `cloudflare.config.ts` reads it while building and attaches it as the custom domain, with its
+  DNS record. Leave it unset to use only the `workers.dev` URL.
 
-`wrangler.toml` has no routes, so forks and self-hosters deploy to their own domain. To deploy by
-hand: `pnpm --filter @lelap/catalog run deploy -- --domain catalog.<domain>` (`run` matters:
-`pnpm deploy` is a pnpm command).
+The config holds no host, so forks and self-hosters deploy to their own domain. To deploy by hand:
+`CATALOG_DOMAIN=catalog.<domain> pnpm --filter @lelap/catalog run deploy` (`run` matters:
+`pnpm deploy` is a pnpm command). From scratch, with `cf`: [Deploying to
+Cloudflare](../README.md#deploying-to-cloudflare).

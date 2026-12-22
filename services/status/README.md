@@ -15,12 +15,12 @@ database to create first. Not part of Docker.
 The routes read only stored results, so the page loads when every service is down. Plain HTML, no
 script and no third-party requests; nothing about visitors is stored.
 
-- **Targets** come from `TARGETS` in `wrangler.toml`: one `name | address` per line, with
-  `{NAME}` placeholders the deploy fills from the `web` environment; a line whose variable is
-  unset is left out, so a fork checks only what it runs.
-- **Email on changes** is optional: with `STATUS_EMAIL_FROM` set in the `web` environment the
-  deploy adds a `send_email` binding, and one message per run with changes goes to the
-  `STATUS_EMAIL_TO` secret.
+- **Targets** come from `TARGETS` in `cloudflare.config.ts`: one `name | address` per line, with
+  `{NAME}` placeholders filled from variables of the same name, which the config takes from the
+  environment while building (the `web` environment in CI); a line whose variable is unset is left
+  out, so a fork checks only what it runs.
+- **Email on changes** is optional: with `STATUS_EMAIL_FROM` set the config adds a `send_email`
+  binding, and one message per run with changes goes to the `STATUS_EMAIL_TO` secret.
 
 | File           | What                                    |
 | -------------- | --------------------------------------- |
@@ -32,9 +32,9 @@ script and no third-party requests; nothing about visitors is stored.
 | `src/app.ts`   | The routes                              |
 
 ```sh
-pnpm --filter @lelap/status dev    # wrangler dev on :8790, with /__scheduled to run the checks
+pnpm --filter @lelap/status dev    # cf dev on :8790, with /__scheduled to run the checks
 pnpm --filter @lelap/status test
 ```
 
 Deploys from `deploy-status` in `.github/workflows/services.yml`, on its own domain from
-`STATUS_DOMAIN`.
+`STATUS_DOMAIN`. By hand: [Deploying to Cloudflare](../README.md#deploying-to-cloudflare).

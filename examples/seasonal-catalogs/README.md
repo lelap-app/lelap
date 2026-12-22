@@ -26,10 +26,15 @@ template in `services/template`.
 ## Run it
 
 ```sh
-npx wrangler dev       # http://localhost:8787/manifest.json
-npx wrangler deploy
+npx cf dev             # http://localhost:8787/manifest.json
+npx cf auth login      # once
+npm run deploy         # cf build && cf deploy --prebuilt --no-provision
 npm test
 ```
+
+`cf` is Cloudflare's CLI; it bundles the Worker with `wrangler`, also a dev dependency here. Set
+`CF_SEND_TELEMETRY=false` to keep it from sending usage data. Rename the Worker in
+`cloudflare.config.ts` first.
 
 Outside this repository, install the SDK from npm in place of the workspace link:
 

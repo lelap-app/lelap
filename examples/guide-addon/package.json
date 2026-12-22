@@ -16,6 +16,8 @@
     "@lelap/sdk": "workspace:*"
   },
   "devDependencies": {
-    "vitest": "^5.1.2"
+    "cf": "^1.1.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
   }
 }

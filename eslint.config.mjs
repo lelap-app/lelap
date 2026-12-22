@@ -12,6 +12,7 @@ export default defineConfig([
     '**/dist-web/',
     '**/.astro/',
     '**/.wrangler/',
+    '**/.cloudflare/',
     '**/node_modules/',
     '**/.expo/',
     'apps/app/android/',
