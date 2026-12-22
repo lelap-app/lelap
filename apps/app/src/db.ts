@@ -3,6 +3,7 @@ import {
   createIdGenerator,
   type Db,
   migrateSafely,
+  nameAddonServers,
   plainBox,
   schema,
   sealStoredSecrets,
@@ -50,6 +51,7 @@ export function openDb(): Promise<void> {
     () => {
       // Seals secrets older versions stored in plain text; notices ones this phone can't open.
       if (secretsLoaded) sealStoredSecrets(db, Date.now());
+      nameAddonServers(db, Date.now());
     },
     (error: unknown) => {
       // The next one to ask tries again.

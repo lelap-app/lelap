@@ -30,6 +30,7 @@ import {
   type Op,
   restoreOwnChapterNames,
 } from './ops';
+import { nameUnnamedServers } from '../remote/sharedNames';
 import {
   applySnapshot,
   openSnapshot,
@@ -178,6 +179,22 @@ export function sealMembership(db: Db, now: number): void {
   const box = secretBox();
   if (box.open(stored.key) === null) markRemoved(db, 'restore', now);
   else if (box.sealing && !isSealed(stored.key)) saveMembership(db, stored, now);
+}
+
+/**
+ * At start: gives servers from add-ons, added before they had one, a name every device shares
+ * (M16). What was synced about their books matched nothing elsewhere, so this device then sends
+ * and reads everything once more; the times stay, so the newest change still wins.
+ */
+export function nameAddonServers(db: Db, now: number): void {
+  db.transaction((tx) => {
+    if (nameUnnamedServers(tx, now) === 0) return;
+    const stored = readMembership(tx);
+    if (!stored) return;
+    // As stored: its key stays sealed, so this works when the key can't be opened just now.
+    const value = JSON.stringify({ ...stored, cursor: 0, pushedAt: 0 });
+    tx.update(syncState).set({ value, updatedAt: now }).where(eq(syncState.key, STATE_KEY)).run();
+  });
 }
 
 function member(
