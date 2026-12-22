@@ -12,7 +12,6 @@ const CLIENT = 'Lelap';
 const VERSION = '1.0.0';
 const TICKS_PER_MS = 10000;
 const PAGE = 500;
-const MAX_PAGES = 200;
 const MAX_FILES = 50000;
 const AUDIO = new Set(['mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav']);
 const BY_CONTAINER = { mp4: 'm4b', mpeg: 'mp3', oga: 'ogg', webma: 'opus' };
@@ -173,11 +172,20 @@ async function librariesOf(s, login, names) {
 const FIELDS =
   'Path,Chapters,People,DateCreated,ParentId,ProviderIds,Size,Container,UserDataLastPlayedDate';
 
+/**
+ * Fails the whole listing: leaving out the rest would mark those books missing. The app takes
+ * no more files than this from a library either.
+ */
+const tooBig = () =>
+  new Error(
+    'This library is larger than Lelap reads: it stopped after 50,000 files. Name only the libraries that hold your audiobooks.',
+  );
+
 /** One listing of a library in pages, in the given order; and how many items Emby counted. */
 async function pagesOf(s, login, library, sortBy) {
   const items = [];
-  let total = 0;
-  for (let page = 0; page < MAX_PAGES && items.length < MAX_FILES; page++) {
+  let total;
+  for (let page = 0; ; page++) {
     const reply = await call(s, login.token, `/Users/${enc(login.userId)}/Items`, {
       query: {
         ParentId: library.Id,
@@ -192,6 +200,7 @@ async function pagesOf(s, login, library, sortBy) {
     });
     const found = list(reply && reply.Items);
     items.push(...found);
+    if (items.length > MAX_FILES) throw tooBig();
     total = Number(reply && reply.TotalRecordCount) || 0;
     if (found.length < PAGE || items.length >= total) break;
   }
@@ -207,9 +216,7 @@ const uniqueCount = (items) => new Set(items.map((i) => i && i.Id)).size;
  */
 async function itemsOf(s, login, library) {
   const first = await pagesOf(s, login, library, 'SortName');
-  if (uniqueCount(first.items) >= first.total || first.items.length >= MAX_FILES) {
-    return first.items;
-  }
+  if (uniqueCount(first.items) >= first.total) return first.items;
   const second = await pagesOf(s, login, library, 'DateCreated,SortName');
   return [...first.items, ...second.items];
 }
@@ -340,7 +347,8 @@ function filesOf(s, items, pictures) {
 
     parts.forEach((item, i) => {
       const suffix = suffixOf(item);
-      if (!suffix || files.length >= MAX_FILES) return;
+      if (!suffix) return;
+      if (files.length >= MAX_FILES) throw tooBig();
       const number = String(i + 1).padStart(3, '0');
       const name = item.Name ? `${number} ${clean(item.Name, '')}` : number;
       const created = Date.parse(item.DateCreated || '');
