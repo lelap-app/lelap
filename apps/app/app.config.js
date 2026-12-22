@@ -50,6 +50,7 @@ module.exports = ({ config }) => {
       './plugins/withReproducibleBuild',
       './plugins/withArchitectures',
       './plugins/withPackaging',
+      './plugins/withGradleMemory',
     ],
     // A new native build gets a new runtime; JavaScript-only releases reach older APKs of it.
     runtimeVersion: { policy: 'fingerprint' },
