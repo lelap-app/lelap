@@ -236,7 +236,7 @@ export const BUNDLED_FILES: { file: string; sha256: string; manifest: unknown }[
   },
   {
     file: 'subsonic.js',
-    sha256: 'da6822d4435cd7e471f9c5b995056f4809c7ca0823baf0ec90910bd750622c80',
+    sha256: '416004cc23d1b7c95836950531aa9567c61dc22769597e2661e7f0868ca2da85',
     manifest: {
       id: 'app.lelap.subsonic',
       version: '1.0.0',

@@ -148,18 +148,22 @@ describe('the place outbox', () => {
     const { db, rootId, bookId } = library();
     queuePlace(db, rootId, { event: 'pause', bookId, at: 1_000, positionMs: 7_000 });
     const row = first(duePlaces(db, 1_000));
-    expect(placeToSend(db, ME, row)).toEqual({ event: 'pause', positionMs: 7_000 });
+    expect(placeToSend(db, ME, row)).toEqual({ event: 'pause', positionMs: 7_000, at: 1_000 });
     saveProgress(
       db,
       ME,
       { bookId, fileLocation: `${ROOT}/li_1/1`, filePositionMs: 42_000, savedAt: 60_000 },
       'app',
     );
-    expect(placeToSend(db, ME, row)).toEqual({ event: 'pause', positionMs: 42_000 });
+    expect(placeToSend(db, ME, row)).toEqual({
+      event: 'pause',
+      positionMs: 42_000,
+      at: 60_000,
+    });
     // A finish stays a finish, whatever was saved after it.
     queuePlace(db, rootId, { event: 'finish', bookId, at: 1_000, positionMs: 0 });
     const finish = first(duePlaces(db, 1_000));
-    expect(placeToSend(db, ME, finish)).toEqual({ event: 'finish', positionMs: 0 });
+    expect(placeToSend(db, ME, finish)).toEqual({ event: 'finish', positionMs: 0, at: 1_000 });
   });
 
   it("goes to the first profile once the server's own is deleted", () => {

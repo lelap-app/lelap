@@ -42,6 +42,8 @@ const formPost = new Map();
 // times are the server's, places are compared with the phone's.
 let skew = 0;
 const SKEW_MIN_MS = 60_000;
+// A place sent later than this after its time waited somewhere, such as while the server was away.
+const LATE_MS = 30_000;
 
 // MD5 (RFC 1321), which the Subsonic token needs; a worker has no MD5 of its own.
 const K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32));
@@ -443,11 +445,16 @@ async function place(settings, report) {
     formPost.set(s.base, s.formPost);
   }
   // It also reads which songs have a bookmark, so the book's older ones are tidied now.
-  if (!marksRead) {
+  const late = Date.now() - report.at > LATE_MS;
+  if (!marksRead || late) {
     const marks = await bookmarks(s);
     if (marks) {
       known = new Set(marks.keys());
       marksRead = true;
+      // The listener went on in another player meanwhile: that bookmark stays, and the next scan
+      // brings it here.
+      const newer = (f) => (marks.get(songId(f.url)) || { at: 0 }).at > report.at;
+      if (late && report.files.some(newer)) return { saved: false };
     }
   }
   if (report.finished) {
