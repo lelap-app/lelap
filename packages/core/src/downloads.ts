@@ -1,6 +1,6 @@
 // Planning downloads for the native worker and folding its statuses into the database.
 import type { Meta } from '@lelap/sdk';
-import { and, asc, eq, inArray, isNotNull, isNull, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import type { Db } from './db';
 import { episodeFileIntegrity } from './podcasts/alternates';
@@ -22,6 +22,8 @@ export type DownloadPlan = {
   cover: { url: string; name: string } | null;
   /** 0 when the add-on gave no sizes. */
   bytesTotal: number;
+  /** The part of `bytesTotal` that is not on the phone yet. */
+  bytesMissing: number;
 };
 
 /** A download as the native worker sees it. Same shape as `DownloadStatus` in `@lelap/download`. */
@@ -69,12 +71,23 @@ function extensionOf(url: string, fallback: string): string {
 export const partFileName = (idx: number, url: string, name?: string) =>
   `${String(idx + 1).padStart(3, '0')}${extensionOf(url, name ? extensionOf(name, '.audio') : '.audio')}`;
 
+/**
+ * A part a downloaded book gained later (M10): named by its row, as the numbers on disk are those
+ * of the parts there were before.
+ */
+const newPartFileName = (id: string, url: string, name?: string) =>
+  `${id}${extensionOf(url, name ? extensionOf(name, '.audio') : '.audio')}`;
+
+const NUMBERED = /^\d+\.[a-z0-9]+$/i;
+
 /** Finished files by part index, whatever extension the version that saved them chose. */
 const partsOnDisk = (files: string[]) =>
-  new Map(files.map((name) => [Number.parseInt(name, 10) - 1, name]));
+  new Map(
+    files.filter((f) => NUMBERED.test(f)).map((name) => [Number.parseInt(name, 10) - 1, name]),
+  );
 
 /** The file name a stored download path ends in, also inside a picked folder's content URI. */
-const savedName = (path: string) => /\d+\.[a-z0-9]+$/i.exec(path)?.[0];
+const savedName = (path: string) => /[\w-]+\.[a-z0-9]+$/i.exec(path.replace(/%2F/gi, '/'))?.[0];
 
 export const coverFileName = (url: string) => `cover${extensionOf(url, '.jpg')}`;
 
@@ -133,7 +146,9 @@ export function planDownload(db: Db, bookId: string): DownloadPlan {
     throw new DownloadError('This source does not allow downloads.');
   const parts = db
     .select({
+      id: bookFiles.id,
       idx: bookFiles.idx,
+      downloadPath: bookFiles.downloadPath,
       uri: bookFiles.uri,
       downloadUri: bookFiles.downloadUri,
       name: bookFiles.name,
@@ -146,12 +161,19 @@ export function planDownload(db: Db, bookId: string): DownloadPlan {
     .orderBy(asc(bookFiles.idx))
     .all();
   if (parts.length === 0) throw new DownloadError('This book has no files to download.');
+  // Parts of a book downloaded before keep their files, and new ones get names of their own.
+  const again = wasDownloaded(db, bookId) || parts.some((p) => p.downloadPath !== null);
+  const nameOf = (p: (typeof parts)[number]) => {
+    // A server file's name comes from its path, not from a signed link.
+    const url = p.uri.split('?')[0] ?? p.uri;
+    const saved = p.downloadPath === null ? undefined : savedName(p.downloadPath);
+    return saved ?? (again ? newPartFileName(p.id, url, p.name) : partFileName(p.idx, url, p.name));
+  };
   const files = parts.map((p) => {
     const integrity = book.source === 'feed' ? episodeFileIntegrity(db, bookId, p.uri) : null;
     return {
       url: p.downloadUri ?? p.uri,
-      // A server file's name comes from its path, not from a signed link.
-      name: partFileName(p.idx, p.uri.split('?')[0] ?? p.uri, p.name),
+      name: nameOf(p),
       size: p.size,
       rootId: p.rootId,
       ...(integrity ? { integrity } : {}),
@@ -163,16 +185,55 @@ export function planDownload(db: Db, bookId: string): DownloadPlan {
     files,
     cover: book.coverUrl ? { url: book.coverUrl, name: coverFileName(book.coverUrl) } : null,
     bytesTotal: files.reduce((sum, f) => sum + f.size, 0),
+    bytesMissing: parts.reduce((sum, p) => sum + (p.downloadPath === null ? p.size : 0), 0),
   };
 }
 
-/** Records that a download was asked for (or retried). Keeps an earlier snapshot without `meta`. */
+/** Whether a download of the book has finished before, also while its new parts download. */
+function wasDownloaded(db: Db, bookId: string): boolean {
+  const row = db
+    .select({ completedAt: downloads.completedAt })
+    .from(downloads)
+    .where(eq(downloads.bookId, bookId))
+    .get();
+  return row != null && row.completedAt !== null;
+}
+
+/**
+ * Gives up on the new parts of a book that was downloaded before: it is downloaded as it was, and
+ * the new parts stream. The plan holds the files to keep; null when there are none, so the
+ * download is removed instead.
+ */
+export function keepSavedParts(db: Db, bookId: string, now: number): DownloadPlan | null {
+  if (!wasDownloaded(db, bookId)) return null;
+  const plan = planDownload(db, bookId);
+  const saved = new Set(
+    db
+      .select({ path: bookFiles.downloadPath })
+      .from(bookFiles)
+      .where(and(eq(bookFiles.bookId, bookId), isNull(bookFiles.missingSince)))
+      .all()
+      .flatMap(({ path }) => (path === null ? [] : [savedName(path)])),
+  );
+  const files = plan.files.filter((f) => saved.has(f.name));
+  if (files.length === 0) return null;
+  const bytesTotal = files.reduce((sum, f) => sum + f.size, 0);
+  db.update(downloads)
+    .set({ state: 'done', bytesTotal, error: null, updatedAt: now })
+    .where(eq(downloads.bookId, bookId))
+    .run();
+  return { ...plan, files, bytesTotal, bytesMissing: 0 };
+}
+
+/**
+ * Records that a download was asked for (or retried). Keeps an earlier snapshot without `meta`,
+ * and when the book was downloaded before, so its parts on the phone still count.
+ */
 export function requestDownload(db: Db, plan: DownloadPlan, meta: Meta | null, now: number): void {
   const set = {
     state: 'queued' as const,
     bytesTotal: plan.bytesTotal,
     error: null,
-    completedAt: null,
     updatedAt: now,
     ...(meta ? { meta } : {}),
   };
@@ -236,13 +297,20 @@ export function applyDownloadStatuses(
         const present = parts.filter((p) => p.missingSince === null);
         // Once a server's book gained or lost files, the numbers on disk no longer say which part
         // is which; parts matched before keep their file.
-        const sameParts = row.state !== 'done' || present.length === onDisk.size;
+        const sameParts =
+          (row.state !== 'done' && row.completedAt === null) || present.length === onDisk.size;
+        const own = new Map(status.files.map((f) => [f.replace(/\.[^.]+$/, ''), f]));
+        // A file one part has is never another's, also when that part is gone from the server.
+        const taken = new Set(
+          parts.flatMap((p) => (p.downloadPath === null ? [] : [savedName(p.downloadPath)])),
+        );
         // A finished book is folded again when its files moved to another folder or came back.
         for (const part of parts) {
           const saved = part.downloadPath === null ? undefined : savedName(part.downloadPath);
-          const numbered =
+          const byNumber =
             sameParts && part.missingSince === null ? onDisk.get(part.idx) : undefined;
-          const name = saved && done.has(saved) ? saved : numbered;
+          const numbered = byNumber !== undefined && taken.has(byNumber) ? undefined : byNumber;
+          const name = saved && done.has(saved) ? saved : (own.get(part.id) ?? numbered);
           if (!name || part.downloadPath === pathOf(name)) continue;
           tx.update(bookFiles)
             .set({ downloadPath: pathOf(name), updatedAt: now })
@@ -310,7 +378,7 @@ export function applyDownloadStatuses(
         ? 'The downloaded files are no longer here. Download the book again.'
         : 'The download stopped.';
       tx.update(downloads)
-        .set({ state: 'failed', error, updatedAt: now })
+        .set({ state: 'failed', error, updatedAt: now, ...(lost ? { completedAt: null } : {}) })
         .where(eq(downloads.bookId, row.bookId))
         .run();
       changed.push(row.bookId);
@@ -352,7 +420,14 @@ export type DownloadEntry = {
   error: string | null;
   requestedAt: number;
   completedAt: number | null;
+  /** Parts that play from the phone, and parts that don't: the server's book gained them. */
+  savedParts: number;
+  newParts: number;
 };
+
+/** How many of a download's present parts have a file, or have none. */
+const partCount = (saved: boolean) =>
+  sql<number>`(SELECT COUNT(*) FROM ${bookFiles} f WHERE f.book_id = ${downloads.bookId} AND f.missing_since IS NULL AND f.download_path IS ${sql.raw(saved ? 'NOT NULL' : 'NULL')})`;
 
 /** Every download, newest first. */
 export function listDownloads(db: Db, bookIds?: string[]): DownloadEntry[] {
@@ -368,6 +443,8 @@ export function listDownloads(db: Db, bookIds?: string[]): DownloadEntry[] {
       error: downloads.error,
       requestedAt: downloads.requestedAt,
       completedAt: downloads.completedAt,
+      savedParts: partCount(true),
+      newParts: partCount(false),
     })
     .from(downloads)
     .innerJoin(books, eq(books.id, downloads.bookId))

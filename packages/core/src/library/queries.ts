@@ -121,6 +121,10 @@ function selectBooks(
         string | null
       >`CASE WHEN ${libraryEntries.asPodcast} = 1 THEN ${libraryEntries.parts} END`,
       downloadState: downloads.state,
+      // Downloaded before and its new parts on their way (M10): the rest still plays offline.
+      stillSaved: sql<
+        number | null
+      >`CASE WHEN ${downloads.state} <> 'done' AND ${downloads.completedAt} IS NOT NULL THEN EXISTS (SELECT 1 FROM ${bookFiles} d WHERE d.book_id = ${books.id} AND d.download_path IS NOT NULL) END`,
     })
     .from(books)
     .leftJoin(progress, and(eq(progress.bookId, books.id), eq(progress.profileId, profileId)))
@@ -135,14 +139,23 @@ function selectBooks(
   // A few books (one book's page, Continue listening) read only their own links.
   const linked = linkedMetaByKey(db, rows.length <= 50 ? rows.map((r) => r.location) : undefined);
   return rows.map(
-    ({ missingSince, downloadState, bookPositionMs, location, asPodcast, parts, ...book }) => {
+    ({
+      missingSince,
+      downloadState,
+      stillSaved,
+      bookPositionMs,
+      location,
+      asPodcast,
+      parts,
+      ...book
+    }) => {
       // Matched with a catalog by hand: the work's title, author and cover replace the tags'.
       const meta = linked.get(location);
       return {
         ...book,
         ...(meta && { title: meta.title, author: meta.author ?? book.author }),
         ...(meta?.cover && { coverPath: null, coverUrl: meta.cover }),
-        downloaded: downloadState === 'done',
+        downloaded: downloadState === 'done' || Boolean(stillSaved),
         bookPositionMs: bookPositionMs ?? 0,
         partsDone: book.partsDone ?? null,
         episodes: asPodcast ? episodeCounts(db, book.id, parseParts(parts)) : null,
