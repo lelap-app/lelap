@@ -35,7 +35,7 @@ import {
   listWebdav,
   scanFailureEvent,
   scanNeedsAccess,
-  setNetServerRefused,
+  setServerRefused,
   updateRemoteRoot,
   upsertRoot,
   withAddonLogin,
@@ -64,6 +64,7 @@ import {
 } from './platform/library';
 import { currentLocalNetworkAccess, isLocalServer, markNeedsLocalNetwork } from './localNetwork';
 import { listNetServer } from './netServers';
+import { withLogin } from './jellyfin';
 import { copyTo, NETFS_ERRORS } from './platform/netfs';
 import { fileAccess } from './remote';
 import { forgetServerPlaceParts } from './serverPlaces';
@@ -344,9 +345,9 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
         problems.set(root.id, error instanceof Error ? error.message : String(error));
       }
       // A refused login or a changed host key shows in Settings until a scan works again.
-      if (isCode(error, NETFS_ERRORS.login)) setNetServerRefused(db, root.id, 'login', Date.now());
+      if (isCode(error, NETFS_ERRORS.login)) setServerRefused(db, root.id, 'login', Date.now());
       if (isCode(error, NETFS_ERRORS.hostKeyChanged)) {
-        setNetServerRefused(db, root.id, 'host-key', Date.now());
+        setServerRefused(db, root.id, 'host-key', Date.now());
       }
       logDiagnostic(scanFailureEvent(root.id, root.remote, error, lost ? 'permission' : undefined));
       // A server that is down or refuses keeps its books as they are until the next scan.
@@ -392,7 +393,7 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
       now: Date.now(),
       newId,
     });
-    setNetServerRefused(db, root.id, null, Date.now());
+    setServerRefused(db, root.id, null, Date.now());
     if (fromAddon) {
       setRemoteCovers(db, root.id, fromAddon.covers, Date.now());
       // A server's places (revision 6), for the profile that added it; the newest place wins.
@@ -417,8 +418,9 @@ async function scanJellyfin(
   remote: Extract<NonNullable<Root['remote']>, { type: 'jellyfin' }>,
 ): Promise<{ added: number; missing: number }> {
   if (root.needsLogin) throw new Error(t('The Jellyfin login is needed again.'));
-  const items = await atServer(root.id, remote, (at) =>
-    listJellyfinItems((u, i) => fetch(u, i), at),
+  const items = await withLogin(
+    root.id,
+    atServer(root.id, remote, (at) => listJellyfinItems((u, i) => fetch(u, i), at)),
   );
   const scan = jellyfinScan(remote, items);
   const now = Date.now();

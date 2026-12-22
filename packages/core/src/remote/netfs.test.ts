@@ -8,7 +8,7 @@ import {
   listRoots,
   remoteLocation,
   remoteName,
-  setNetServerRefused,
+  setServerRefused,
 } from '../library/scan';
 import { libraryRoots, type RemoteSource } from '../schema';
 import { createSecretBox, plainBox, setSecretBox } from '../secrets';
@@ -120,12 +120,12 @@ describe('SMB and SFTP addresses', () => {
     const db = createTestDb();
     addRemoteRoot(db, sftp, 1, () => 'b');
     addRemoteRoot(db, smb, 1, () => 'a');
-    expect(setNetServerRefused(db, 'b', 'host-key', 2)).toBe(true);
-    expect(setNetServerRefused(db, 'b', 'host-key', 3)).toBe(false);
-    expect(setNetServerRefused(db, 'a', 'host-key', 3)).toBe(false);
+    expect(setServerRefused(db, 'b', 'host-key', 2)).toBe(true);
+    expect(setServerRefused(db, 'b', 'host-key', 3)).toBe(false);
+    expect(setServerRefused(db, 'a', 'host-key', 3)).toBe(false);
     const refused = listRoots(db).find((r) => r.id === 'b')?.remote;
     expect(refused).toEqual({ ...sftp, refused: 'host-key' });
-    expect(setNetServerRefused(db, 'b', null, 4)).toBe(true);
+    expect(setServerRefused(db, 'b', null, 4)).toBe(true);
     expect(listRoots(db).find((r) => r.id === 'b')?.remote).toEqual(sftp);
   });
 });
