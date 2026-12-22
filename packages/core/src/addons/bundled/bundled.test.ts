@@ -411,12 +411,24 @@ describe('Subsonic', () => {
     const file = (f: typeof first) => ({ path: f?.path ?? '', url: f?.url ?? '' });
     const book = [file(first), file(second)];
     // The recorded bookmark is on Chapter 2; the listener went back to Chapter 1.
-    await source.place({ file: book[0], files: book, positionMs: 1200, at: 5, finished: false });
+    await source.place({
+      file: book[0],
+      files: book,
+      positionMs: 1200,
+      at: Date.now(),
+      finished: false,
+    });
     expect([...nd.bookmarks]).toEqual([['6OBZNgINrkxkmI2U4zOkfC', 1200]]);
     const deleted = nd.calls.filter((c) => c.method === 'deleteBookmark');
     expect(deleted.map((c) => c.params.get('id'))).toEqual(['4u80kfxwui4N7DyyzPd2G1']);
 
-    await source.place({ file: book[1], files: book, positionMs: 3000, at: 9, finished: true });
+    await source.place({
+      file: book[1],
+      files: book,
+      positionMs: 3000,
+      at: Date.now(),
+      finished: true,
+    });
     expect(nd.bookmarks.size).toBe(0);
   });
 
@@ -430,7 +442,7 @@ describe('Subsonic', () => {
       file,
       files: [file],
       positionMs: 700,
-      at: 5,
+      at: Date.now(),
       finished: false,
     });
     const saved = nd.calls.find((c) => c.method === 'createBookmark');
@@ -457,11 +469,44 @@ describe('Subsonic', () => {
       file: book[0],
       files: book,
       positionMs: 700,
-      at: 5,
+      at: Date.now(),
       finished: false,
     });
     const deleted = nd.calls.filter((c) => c.method === 'deleteBookmark');
     expect(deleted.map((c) => c.params.get('id'))).toEqual(['4u80kfxwui4N7DyyzPd2G1']);
+  });
+
+  it('leaves a newer bookmark alone when a place comes late', async () => {
+    const stream = (id: string) =>
+      `http://nas.local:4533/rest/stream?id=${id}&format=raw&v=1.16.1&c=lelap`;
+    const book = [
+      {
+        path: 'Ada Writer/The Quiet Town/001 Chapter 1.mp3',
+        url: stream('6OBZNgINrkxkmI2U4zOkfC'),
+      },
+      {
+        path: 'Ada Writer/The Quiet Town/002 Chapter 2.mp3',
+        url: stream('4u80kfxwui4N7DyyzPd2G1'),
+      },
+    ];
+    // Another player left the recorded bookmark, on Chapter 2, at this time.
+    const theirs = Date.parse('2026-11-18T01:39:08.863180346Z');
+    const late = async (at: number, finished = false) => {
+      const nd = navidrome();
+      const saved = await run(login, nd.server).place({
+        file: book[0],
+        files: book,
+        positionMs: 700,
+        at,
+        finished,
+      });
+      const changes = nd.calls.filter((c) => /^(create|delete)Bookmark$/.test(c.method));
+      return { saved, changes: changes.map((c) => c.method) };
+    };
+    expect(await late(theirs - 60_000)).toEqual({ saved: { saved: false }, changes: [] });
+    expect(await late(theirs - 60_000, true)).toEqual({ saved: { saved: false }, changes: [] });
+    // A place newer than theirs goes, however late it comes.
+    expect((await late(theirs + 60_000)).changes).toEqual(['createBookmark', 'deleteBookmark']);
   });
 
   it('puts bookmark times on the phone’s clock when the server’s runs ahead', async () => {
