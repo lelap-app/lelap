@@ -608,22 +608,20 @@ jobs:
           # No shared caches in jobs that hold release secrets.
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
-          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: services/sync
-          command: d1 migrations apply lelap-sync --remote
-      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
-          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: services/sync
-          # Idle expiry comes from the environment like the domain: lelap.app sets 730 days in
-          # `release`; unset means groups never expire (M52).
-          command: >-
-            deploy ${{ vars.SYNC_DOMAIN && format('--domain {0}', vars.SYNC_DOMAIN) || '' }}
-            ${{ vars.SYNC_IDLE_EXPIRY_DAYS && format('--var SYNC_IDLE_EXPIRY_DAYS:{0}', vars.SYNC_IDLE_EXPIRY_DAYS) || '' }}
+      # Migrations first (cf applies them to the remote database), then the Worker. Idle expiry
+      # comes from the environment like the domain: lelap.app sets 730 days in `release`; unset
+      # means groups never expire (M52).
+      - name: Deploy with cf
+        working-directory: services/sync
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: 'false'
+          SYNC_DOMAIN: ${{ vars.SYNC_DOMAIN }}
+          SYNC_IDLE_EXPIRY_DAYS: ${{ vars.SYNC_IDLE_EXPIRY_DAYS }}
+        run: |
+          pnpm run migrations
+          pnpm run deploy
       - name: Smoke test
         run: node scripts/smoke.mts sync
         env:

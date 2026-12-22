@@ -69,7 +69,7 @@ Whole series add-ons on `catalog.<EXPO_PUBLIC_LELAP_DOMAIN>` (default `lelap.app
 your laptop instead, start it and forward its port to the phone:
 
 ```sh
-pnpm --filter @lelap/catalog dev            # wrangler dev on port 8787
+pnpm --filter @lelap/catalog dev            # cf dev on port 8787
 adb reverse tcp:8787 tcp:8787
 EXPO_PUBLIC_LELAP_ADDONS=http://localhost:8787/librivox/manifest.json,http://localhost:8787/manifest.json,http://localhost:8787/series/manifest.json pnpm dev:app
 ```
@@ -79,7 +79,7 @@ Settings → Library and sources → Add-ons.
 
 ## Web app locally
 
-Start the `proxy` and `web` configurations in `.claude/launch.json` (`wrangler dev` on :8788,
+Start the `proxy` and `web` configurations in `.claude/launch.json` (`cf dev` on :8788,
 `expo start --web` on :8082). Each configuration runs through `scripts/dev-node.sh`, which uses the
 Node on `PATH` when it is version 24, else nvm or fnm, and says so when it finds none.
 

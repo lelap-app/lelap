@@ -40,7 +40,10 @@ jobs:
       - run: pnpm test
         env:
           LELAP_TEST_BSDIFF: 'true'
+      # Builds the Workers with `cf build`, which sends usage data unless told not to.
       - run: pnpm build
+        env:
+          CF_SEND_TELEMETRY: 'false'
       # The release attaches this SBOM (release.yml); a second here, so a tag never finds it broken.
       - run: pnpm --filter @lelap/app sbom --lockfile-only --prod --sbom-format cyclonedx --sbom-type application --out "$RUNNER_TEMP/sbom.json"
 

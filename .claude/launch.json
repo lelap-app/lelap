@@ -43,19 +43,13 @@
     {
       "name": "proxy",
       "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "scripts/dev-node.sh",
-        "pnpm --filter @lelap/proxy exec wrangler dev --port 8788"
-      ],
+      "runtimeArgs": ["scripts/dev-node.sh", "pnpm --filter @lelap/proxy dev"],
       "port": 8788
     },
     {
       "name": "sync",
       "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "scripts/dev-node.sh",
-        "cd services/sync && pnpm exec wrangler d1 migrations apply lelap-sync --local >/dev/null && pnpm exec wrangler dev --port 8789"
-      ],
+      "runtimeArgs": ["scripts/dev-node.sh", "pnpm --filter @lelap/sync dev"],
       "port": 8789
     },
     {
@@ -63,7 +57,7 @@
       "runtimeExecutable": "bash",
       "runtimeArgs": [
         "scripts/dev-node.sh",
-        "pnpm --filter @lelap/catalog exec wrangler dev --port 8787"
+        "cd services/catalog && pnpm exec cf dev -- --port 8787"
       ],
       "port": 8787
     },
@@ -79,10 +73,7 @@
     {
       "name": "status",
       "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "scripts/dev-node.sh",
-        "pnpm --filter @lelap/status exec wrangler dev --port 8790 --test-scheduled"
-      ],
+      "runtimeArgs": ["scripts/dev-node.sh", "pnpm --filter @lelap/status dev"],
       "port": 8790
     }
   ]
