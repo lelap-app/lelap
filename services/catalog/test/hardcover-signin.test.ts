@@ -9,6 +9,7 @@ import {
   RENEW_BEFORE_MS,
 } from '../src/scrobble/hardcover-grants';
 import { challengeFor, GrantGone, type Tokens } from '../src/scrobble/hardcover-oauth';
+import { SIGN_IN_MS, TRADES_PER_ADDRESS } from '../src/scrobble/hardcover-signin';
 import type { FetchLike } from '../src/upstream';
 
 // M92: signing in to Hardcover against a mocked Hardcover (its OAuth server and GraphQL API).
@@ -312,6 +313,41 @@ describe('Hardcover sign-in', () => {
     // Nothing was traded or kept.
     expect(s.hardcover.calls.some((c) => c.url.endsWith('/oauth2/token'))).toBe(false);
     expect(s.store.size()).toBe(0);
+  });
+
+  it('trades codes for one address only so often', async () => {
+    const s = setup();
+    const start = await s.get('/hardcover/oauth/start');
+    const cookie = cookieOf(start);
+    const back = s.hardcover.allow(new URL(start.headers.get('Location') ?? ''));
+    const replay = new URL(back);
+    replay.searchParams.set('code', 'not-a-code');
+    const from = (address: string) =>
+      s.app.fetch(
+        new Request(replay.href, {
+          headers: { Cookie: cookie ?? '', 'CF-Connecting-IP': address },
+        }),
+      );
+    const trades = () => s.hardcover.calls.filter((c) => c.url.endsWith('/oauth2/token')).length;
+
+    for (let i = 0; i < TRADES_PER_ADDRESS; i++) expect((await from('192.0.2.1')).status).toBe(400);
+    expect(trades()).toBe(TRADES_PER_ADDRESS);
+    const refused = await from('192.0.2.1');
+    expect(refused.status).toBe(429);
+    expect(await refused.text()).toContain('Too many sign-ins');
+    expect(trades()).toBe(TRADES_PER_ADDRESS);
+
+    // Another address, and the same one once the window has passed, still get through.
+    expect((await from('192.0.2.2')).status).toBe(400);
+    s.clock.now += SIGN_IN_MS;
+    const later = await s.get('/hardcover/oauth/start');
+    const again = s.hardcover.allow(new URL(later.headers.get('Location') ?? ''));
+    const ok = await s.app.fetch(
+      new Request(again.href, {
+        headers: { Cookie: cookieOf(later) ?? '', 'CF-Connecting-IP': '192.0.2.1' },
+      }),
+    );
+    expect(ok.status).toBe(303);
   });
 
   it('sends Hardcover the configured public origin when there is one', async () => {

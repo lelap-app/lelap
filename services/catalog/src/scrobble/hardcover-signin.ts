@@ -22,6 +22,10 @@ import { PAGE_CSP } from './mount';
 const COOKIE = 'lelap_hardcover_signin';
 /** How long a sign-in may take, from the button to coming back. */
 export const SIGN_IN_MS = 10 * 60 * 1000;
+/** Code trades one address may ask for in [SIGN_IN_MS]: a listener needs one or two. */
+export const TRADES_PER_ADDRESS = 10;
+// Addresses remembered at most; past it the oldest windows go first.
+const MAX_ADDRESSES = 10_000;
 
 export type SignInOptions = {
   basePath: string;
@@ -51,10 +55,10 @@ const NO_STORE = {
   'Referrer-Policy': 'no-referrer',
 };
 
-function problemPage(message: string, again: string, clear: string): Response {
+function problemPage(message: string, again: string, clear: string, status = 400): Response {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Sign-in failed</title><style>${PAGE_STYLE}</style></head><body><main><h1>Not signed in</h1><p class="error" role="alert">${escape(message)}</p><p><a class="button" href="${escape(again)}">Start again</a></p></main></body></html>`;
   return new Response(html, {
-    status: 400,
+    status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Content-Security-Policy': PAGE_CSP,
@@ -92,6 +96,26 @@ export function hardcoverSignIn(
   const clear = `${COOKIE}=; Path=${cookiePath}; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
   const allowed = (target: string | null) =>
     target && allowedReturn(target, options.returnOrigins) ? target : '';
+  // Code trades per address in this instance (Workers: per isolate), so a callback replayed in a
+  // loop can't send Hardcover a stream of token requests with Lelap's client.
+  const trades = new Map<string, { since: number; count: number }>();
+  const mayTrade = (request: Request) => {
+    // Cloudflare sets this; without it (Docker) every caller shares one count.
+    const address = request.headers.get('CF-Connecting-IP') ?? '';
+    const at = now();
+    let entry = trades.get(address);
+    if (!entry || at - entry.since >= SIGN_IN_MS) {
+      trades.delete(address);
+      if (trades.size >= MAX_ADDRESSES) {
+        const oldest = trades.keys().next();
+        if (!oldest.done) trades.delete(oldest.value);
+      }
+      entry = { since: at, count: 0 };
+      trades.set(address, entry);
+    }
+    entry.count += 1;
+    return entry.count <= TRADES_PER_ADDRESS;
+  };
   const configureUrl = (returnTo: string) =>
     `${basePath}/configure${returnTo ? `?return=${encodeURIComponent(returnTo)}` : ''}`;
 
@@ -130,7 +154,8 @@ export function hardcoverSignIn(
     const raw = cookieValue(request);
     const kept = raw ? await decodeConfig(raw, secret, purpose) : null;
     const returnTo = typeof kept?.returnTo === 'string' ? allowed(kept.returnTo) : '';
-    const fail = (message: string) => problemPage(message, configureUrl(returnTo), clear);
+    const fail = (message: string, status?: number) =>
+      problemPage(message, configureUrl(returnTo), clear, status);
     const state = url.searchParams.get('state') ?? '';
     // Only the state this browser was sent off with is known; any other is refused.
     if (
@@ -156,6 +181,8 @@ export function hardcoverSignIn(
       return fail('The answer did not come from Hardcover. Start again.');
     const code = url.searchParams.get('code');
     if (!code) return fail('Hardcover sent no sign-in code. Start again.');
+    if (!mayTrade(request))
+      return fail('Too many sign-ins from here. Wait a few minutes, then start again.', 429);
     let token: string;
     try {
       const tokens = await oauth.exchange(code, kept.verifier, kept.redirectUri);
