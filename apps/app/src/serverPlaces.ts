@@ -33,6 +33,7 @@ import { offersPlaces } from '@lelap/sdk';
 import { atServer } from './addresses';
 import { codeFingerprint, sourceManifest } from './addonSources';
 import { withKey } from './audiobookshelf';
+import { withLogin } from './jellyfin';
 import { db } from './db';
 import type { PlayerState } from './platform/audio';
 import { callAddonPlace } from './sandbox';
@@ -165,7 +166,11 @@ async function sendPlace(root: Root, files: Part[], place: Place, at: number): P
     if (finished) {
       for (const part of files) {
         const id = jellyfinItemId(part.location);
-        if (id) await atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id));
+        if (!id) continue;
+        await withLogin(
+          root.id,
+          atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id)),
+        );
       }
       return true;
     }
@@ -179,8 +184,11 @@ async function sendPlace(root: Root, files: Part[], place: Place, at: number): P
         : place.event === 'start'
           ? 'start'
           : 'progress';
-    await atServer(root.id, remote, (at) =>
-      reportJellyfinProgress(send, at, id, file.positionMs, state),
+    await withLogin(
+      root.id,
+      atServer(root.id, remote, (at) =>
+        reportJellyfinProgress(send, at, id, file.positionMs, state),
+      ),
     );
     return true;
   }
