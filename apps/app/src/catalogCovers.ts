@@ -3,7 +3,7 @@ import { catalogCoverName, linkedCoverUrls, looksLikeImage } from '@lelap/core';
 import { Directory, File, Paths } from 'expo-file-system';
 
 import { db } from './db';
-import { checkPlainHttp } from './plainHttp';
+import { saveRemote } from './platform/library';
 
 // Covers from Match with catalog… (M80), kept on this phone so a matched book shows its cover
 // offline. The link syncs but the copy doesn't: each device keeps its own, named by the address.
@@ -82,8 +82,9 @@ async function saveCatalogCovers(): Promise<boolean> {
     const part = new File(dir, `${name}.part`);
     try {
       if (part.exists) part.delete();
-      checkPlainHttp(url);
-      const file = await File.downloadFileAsync(url, part);
+      // Checks each redirect too, which Expo's own download doesn't (M19).
+      await saveRemote(url, {}, decodeURI(part.uri.replace(/^file:\/\//, '')));
+      const file = part;
       if (!file.size || file.size > MAX_BYTES) throw new Error('The cover is empty or too big.');
       // A page or an error sent with a 200 would otherwise show as a blank cover for good.
       if (!looksLikeImage(await file.bytes())) throw new Error('The cover is not an image.');
