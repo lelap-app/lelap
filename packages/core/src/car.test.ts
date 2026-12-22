@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../test/db';
-import { seedBook } from '../test/seed';
+import { putOnServer, seedBook } from '../test/seed';
 import type { InstalledAddon } from './addons/client';
 import { LOCAL_SCHEME } from './addons/local';
 import { carLists, carShelves, voiceCatalogs } from './car';
@@ -13,7 +13,7 @@ import { episodeBook, listEpisodes, saveFeed, subscribe } from './podcasts/repos
 import { parseFeed } from './podcasts/rss';
 import { DEFAULT_PROFILE_ID as ME } from './profiles';
 import { saveProgress } from './progress';
-import { bookFiles, books } from './schema';
+import { bookFiles, books, downloads } from './schema';
 import { setFollowedList } from './listPlay';
 import { addToPlaylist, createPlaylist, setPlaylistKeepFinished } from './organise';
 import { addToUpNext } from './upNext';
@@ -56,6 +56,17 @@ describe('car shelves', () => {
   it('lists books on the phone but not missing ones', () => {
     db.update(books).set({ missingSince: 9 }).where(eq(books.id, beta)).run();
     expect(carShelves(db, ME).onPhone).toEqual([alpha]);
+  });
+
+  it('lists a server’s book on the phone only once it is downloaded (M10)', () => {
+    putOnServer(db);
+    db.insert(downloads)
+      .values({ bookId: beta, state: 'done', bytesTotal: 1, requestedAt: 1, updatedAt: 1 })
+      .run();
+    const shelves = carShelves(db, ME);
+    expect(shelves.onPhone).toEqual([beta]);
+    // Voice search still finds the other one.
+    expect(shelves.library).toEqual([alpha]);
   });
 
   it('offers the newest unfinished episode of each subscription', async () => {

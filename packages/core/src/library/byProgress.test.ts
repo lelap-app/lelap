@@ -10,6 +10,7 @@ const book = (id: string, over: Partial<LibraryBook> = {}): LibraryBook => ({
   coverPath: null,
   coverUrl: null,
   source: 'local',
+  server: null,
   downloaded: false,
   durationMs: 3_600_000,
   bookPositionMs: 0,
