@@ -10,8 +10,14 @@ value() { sed -nE "s/^$1 = \"([^\"]+)\"/\1/p" "$toml"; }
 compile="$(value compileSdk)"
 build_tools="$(value buildTools)"
 ndk="$(value ndkVersion)"
-# Android 16 and later name platforms with a minor version (android-36.1, android-37.0).
-[[ "$compile" == *.* ]] || compile="$compile.0"
+# Android 16 and later name platforms with a minor version (android-36.1, android-37.0). Expo
+# adds a minor level of its own where React Native's catalog has none (SDK 59: 37 → 37.1).
+if [[ "$compile" != *.* ]]; then
+  expo="$(node -p "path.dirname(require.resolve('expo/package.json', { paths: ['apps/app'] }))")"
+  minors="$expo/../expo-modules-autolinking/android/expo-gradle-plugin/expo-autolinking-plugin/src/main/kotlin/expo/modules/plugin/CompileSdkVersions.kt"
+  minor="$(sed -nE "s/.*[(, ]$compile to ([0-9]+).*/\1/p" "$minors" 2> /dev/null | head -n 1)"
+  compile="$compile.${minor:-0}"
+fi
 packages=("platforms;android-$compile" "build-tools;$build_tools" "ndk;$ndk")
 
 sdkmanager="${ANDROID_HOME:?ANDROID_HOME is not set}/cmdline-tools/latest/bin/sdkmanager"

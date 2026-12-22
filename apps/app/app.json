@@ -17,8 +17,18 @@
       "versionCode": 10599
     },
     "plugins": [
-      ["expo-router", { "asyncRoutes": { "web": false } }],
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false
+          }
+        }
+      ],
       "expo-sqlite",
+      "expo-background-task",
+      "expo-sharing",
+      "expo-status-bar",
       "./plugins/withReleaseSigning",
       [
         "expo-secure-store",
