@@ -15,7 +15,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@lelap/sdk": "workspace:*",
-    "astro": "^7.4.13",
+    "astro": "^7.5.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
