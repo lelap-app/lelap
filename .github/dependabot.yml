@@ -30,7 +30,7 @@ updates:
       # NativeWind 4 compiles with Tailwind CSS 3; Tailwind 4 waits for NativeWind 5.
       - dependency-name: tailwindcss
         update-types: ['version-update:semver-major']
-      # Each Expo SDK is built for one React Native minor; it moves with the SDK (58: 0.88).
+      # Each Expo SDK is built for one React Native minor; it moves with the SDK (59: 0.89).
       - dependency-name: react-native
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
       # Babel 8 plugins need @babel/core 8; Metro and babel-preset-expo are still on Babel 7.
