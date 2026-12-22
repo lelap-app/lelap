@@ -1,5 +1,5 @@
 import type { Meta, Stream } from '@lelap/sdk';
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../test/db';
@@ -12,6 +12,7 @@ import {
   downloadSnapshot,
   getDownload,
   hasRoomFor,
+  keepSavedParts,
   listDownloads,
   localFileUri,
   type NativeDownloadStatus,
@@ -118,6 +119,7 @@ describe('downloads', () => {
       ],
       cover: { url: 'https://img.example/garden.jpg', name: 'cover.jpg' },
       bytesTotal: 3000,
+      bytesMissing: 3000,
     });
   });
 
@@ -402,6 +404,92 @@ describe('downloads from a server of the listener’s own', () => {
     const moved = { '001.mp3': 'content://sd/x%2F001.mp3', '002.mp3': 'content://sd/x%2F002.mp3' };
     applyDownloadStatuses(db, DIR, [{ ...done, paths: moved }], 40);
     expect(paths()).toEqual([null, moved['001.mp3'], moved['002.mp3']]);
+  });
+
+  /** A rescan puts a new file at `at` in the book. */
+  const gainFile = (at: number, id = 'new') => {
+    const files = db.select().from(bookFiles).orderBy(asc(bookFiles.idx)).all();
+    for (const file of files.filter((f) => f.idx >= at)) {
+      db.update(bookFiles)
+        .set({ idx: file.idx + 1 })
+        .where(eq(bookFiles.id, file.id))
+        .run();
+    }
+    const [first] = files;
+    if (!first) throw new Error('no file');
+    db.insert(bookFiles)
+      .values({ ...first, id, location: id, idx: at, downloadPath: null, missingSince: null })
+      .run();
+  };
+  const downloadAll = (now: number) => {
+    const plan = planDownload(db, bookId);
+    requestDownload(db, plan, null, now);
+    const files = plan.files.map((f) => f.name);
+    applyDownloadStatuses(db, DIR, [status(bookId, { state: 'done', files })], now + 1);
+    return files;
+  };
+
+  it('says how many new parts stream, and downloads only those (M10)', () => {
+    downloadAll(10);
+    expect(getDownload(db, bookId)).toMatchObject({ savedParts: 2, newParts: 0 });
+    gainFile(0);
+    expect(getDownload(db, bookId)).toMatchObject({ state: 'done', savedParts: 2, newParts: 1 });
+
+    // The parts on the phone keep their files; the new one gets a name of its own, so it never
+    // takes the number another part's file has.
+    const plan = planDownload(db, bookId);
+    expect(plan.files.map((f) => f.name)).toEqual(['new.mp3', '001.mp3', '002.mp3']);
+    expect(plan).toMatchObject({ bytesTotal: 3, bytesMissing: 1 });
+    requestDownload(db, plan, null, 30);
+    // Meanwhile the book is still on the phone, and its parts still play from there.
+    expect(getBook(db, ME, bookId)?.book.downloaded).toBe(true);
+    expect(paths()).toEqual(at(null, '001.mp3', '002.mp3'));
+
+    const files = ['new.mp3', '001.mp3', '002.mp3'];
+    applyDownloadStatuses(db, DIR, [status(bookId, { state: 'done', files })], 40);
+    expect(paths()).toEqual(at('new.mp3', '001.mp3', '002.mp3'));
+    expect(getDownload(db, bookId)).toMatchObject({ state: 'done', savedParts: 3, newParts: 0 });
+    // Later polls, and a move to another folder, find each file again.
+    const moved = Object.fromEntries(files.map((f) => [f, `content://sd/x%2F${f}`]));
+    const done = status(bookId, { state: 'done', files });
+    expect(applyDownloadStatuses(db, DIR, [done], 50).changed).toEqual([]);
+    applyDownloadStatuses(db, DIR, [{ ...done, paths: moved }], 60);
+    expect(paths()).toEqual(files.map((f) => moved[f]));
+    expect(applyDownloadStatuses(db, DIR, [{ ...done, paths: moved }], 70).changed).toEqual([]);
+  });
+
+  it('keeps the parts on the phone when downloading the new ones is cancelled (M10)', () => {
+    downloadAll(10);
+    gainFile(2);
+    requestDownload(db, planDownload(db, bookId), null, 30);
+    expect(getDownload(db, bookId)).toMatchObject({ state: 'queued', savedParts: 2, newParts: 1 });
+    const kept = keepSavedParts(db, bookId, 40);
+    expect(kept?.files.map((f) => f.name)).toEqual(['001.mp3', '002.mp3']);
+    expect(getDownload(db, bookId)).toMatchObject({ state: 'done', savedParts: 2, newParts: 1 });
+    const files = ['001.mp3', '002.mp3'];
+    applyDownloadStatuses(db, DIR, [status(bookId, { state: 'done', files })], 50);
+    expect(paths()).toEqual(at('001.mp3', '002.mp3', null));
+    // Nothing to keep in a first download: that one is removed instead.
+    removeDownload(db, bookId, 60);
+    requestDownload(db, planDownload(db, bookId), null, 70);
+    expect(keepSavedParts(db, bookId, 80)).toBeNull();
+  });
+
+  it('gives a new part no other part’s file when one also left the server (M10)', () => {
+    downloadAll(10);
+    const done = status(bookId, { state: 'done', files: ['001.mp3', '002.mp3'] });
+    // One file gone, one gained: as many parts as files on the phone, but not the same ones.
+    db.update(bookFiles).set({ missingSince: 5 }).where(eq(bookFiles.idx, 1)).run();
+    gainFile(1);
+    applyDownloadStatuses(db, DIR, [done], 30);
+    expect(paths()).toEqual(at('001.mp3', null));
+    expect(getDownload(db, bookId)).toMatchObject({ savedParts: 1, newParts: 1 });
+  });
+
+  it('is not on the phone while its first download runs', () => {
+    requestDownload(db, planDownload(db, bookId), null, 10);
+    expect(getBook(db, ME, bookId)?.book.downloaded).toBe(false);
+    expect(getDownload(db, bookId)).toMatchObject({ savedParts: 0, newParts: 2 });
   });
 
   it('leaves out a file that is gone from the server', () => {
