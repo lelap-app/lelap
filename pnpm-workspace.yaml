@@ -48,19 +48,6 @@ blockExoticSubdeps: true
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   # Resolved on 2026-11-16, before this policy existed; all are 7 days old by 2026-11-21.
-  - '@expo/env@2.6.0'
-  - '@expo/image-utils@0.12.7'
-  - '@expo/plist@0.10.2'
-  - '@expo/require-utils@58.0.6'
   - '@typescript-eslint/scope-manager@8.72.2'
   - '@typescript-eslint/types@8.72.2'
   - '@typescript-eslint/visitor-keys@8.72.2'
-  - 'expo-asset@58.0.21'
-  - 'expo-constants@58.0.16'
-  - 'expo-dev-menu-interface@58.0.2'
-  - 'expo-dev-menu@58.0.13'
-  - 'expo-font@58.0.12'
-  - 'expo-keep-awake@58.0.4'
-  - 'expo-modules-autolinking@58.1.0'
-  - 'expo-modules-cli@0.5.0'
-  - 'expo-server@58.1.0'
