@@ -24,7 +24,7 @@ import { createSealer } from './scrobble/sealed';
 import { BASE_PATH as SERIES, createSeriesAddon } from './series/addon';
 import { createUpstream, type Platform } from './upstream';
 
-/** Settings read from the environment (Wrangler vars and secrets, or process.env). */
+/** Settings read from the environment (Worker vars and secrets, or process.env). */
 export type Env = {
   PODCASTINDEX_KEY?: string;
   PODCASTINDEX_SECRET?: string;
@@ -44,7 +44,7 @@ export type Env = {
   /**
    * Lelap's app at Hardcover (Developer Apps, a web app), for signing in instead of pasting a
    * token. Its redirect URL is `<this origin>/hardcover/oauth/callback`. Sign-in is on when both
-   * are set and `CONFIG_SECRET` is; the secret is a Wrangler secret, never a var.
+   * are set and `CONFIG_SECRET` is; the secret is a Worker secret, never a var.
    */
   HARDCOVER_CLIENT_ID?: string;
   HARDCOVER_CLIENT_SECRET?: string;

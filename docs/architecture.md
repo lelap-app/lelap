@@ -65,7 +65,7 @@ Native modules have a JavaScript API in `modules/<name>/src`; the app reaches th
 | Database       | SQLite via Drizzle ORM (expo-sqlite; sql.js + OPFS on the web)  |
 | Validation     | zod; the protocol's JSON Schema generated with `z.toJSONSchema` |
 | Sync crypto    | `@noble` XChaCha20-Poly1305, key shared by a pairing code       |
-| Backend        | Hono on Cloudflare Workers; same code in Docker via Node        |
+| Backend        | Hono on Cloudflare Workers (deployed with `cf`); same in Docker |
 | OTA updates    | expo-updates, self-hosted server, code-signed bundles           |
 | Site and docs  | Astro, static on Cloudflare Pages                               |
 | Tests          | Vitest; `@cloudflare/vitest-pool-workers` for services          |

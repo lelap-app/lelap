@@ -10,7 +10,7 @@ import { type Change, createStore, type Snapshot, type Store } from './store';
 type Env = {
   STORE: DurableObjectNamespace<StatusStore>;
   TARGETS?: string;
-  /** Only bound when the deploy sets STATUS_EMAIL_FROM (see wrangler.toml). */
+  /** Only bound when the deploy sets STATUS_EMAIL_FROM (see cloudflare.config.ts). */
   EMAIL?: SendEmail;
   STATUS_EMAIL_FROM?: string;
   /** A secret: a verified Email Routing destination address. */
@@ -63,7 +63,7 @@ export default {
     const store = storeOf(env);
     return createApp(() => store.snapshot()).fetch(request);
   },
-  // The Cron Trigger in wrangler.toml, every 5 minutes.
+  // The Cron Trigger in cloudflare.config.ts, every 5 minutes.
   scheduled(controller, env, ctx) {
     const domain = typeof env.STATUS_DOMAIN === 'string' ? env.STATUS_DOMAIN : '';
     ctx.waitUntil(run(env, controller.scheduledTime, domain ? `https://${domain}/` : undefined));

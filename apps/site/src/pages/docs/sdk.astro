@@ -10,7 +10,8 @@ const sdkUrl = `${site.repoUrl}/tree/main/packages/sdk`;
 
 const install = `
 npm install @lelap/sdk hono
-npm install --save-dev wrangler
+npm install --save-dev cf wrangler   # Cloudflare's CLI; it bundles with wrangler
+npm pkg set type=module             # cf loads cloudflare.config.ts as a module
 `;
 
 const worker = `
@@ -86,15 +87,18 @@ app.all('*', (c) => addon.fetch(c.req.raw));
 export default app;
 `;
 
-const wrangler = `
-name = "example-readings"
-main = "src/index.ts"
-compatibility_date = "2026-11-01"
+const cfConfig = `
+import { defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: { name: 'example-readings', compatibilityDate: '2026-11-01', entrypoint: './src/index.ts' },
+});
 `;
 
 const deploy = `
-npx wrangler dev      # http://localhost:8787/manifest.json
-npx wrangler deploy
+npx cf dev            # http://localhost:8787/manifest.json
+npx cf auth login     # once
+npx cf deploy         # prints https://example-readings.<your-subdomain>.workers.dev
 `;
 
 const deno = `
@@ -314,7 +318,7 @@ const toc: [string, string][] = [
     Workers. Every handler may be async.
   </p>
   <CodeBlock code={worker} label="src/index.ts" />
-  <CodeBlock code={wrangler} label="wrangler.toml" />
+  <CodeBlock code={cfConfig} label="cloudflare.config.ts" />
   <CodeBlock code={deploy} label="Terminal" />
   <p>Handlers get:</p>
   <ul>

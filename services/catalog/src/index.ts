@@ -7,7 +7,7 @@ import type { ResponseCache } from './upstream';
 
 export { HardcoverGrants } from './scrobble/hardcover-grants-do';
 
-/** On Workers, Hardcover sign-ins live in Durable Objects (wrangler.toml). */
+/** On Workers, Hardcover sign-ins live in Durable Objects (cloudflare.config.ts). */
 type WorkerEnv = Env & { HARDCOVER_GRANTS?: DurableObjectNamespace };
 
 const workersCache = (): ResponseCache => ({

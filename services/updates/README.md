@@ -15,7 +15,7 @@ against the hash in the signed manifest, and asks for the whole bundle when it d
 `scripts/ota-patches.mts` builds the patches ([M70](../../docs/milestones/m70.md)).
 
 ```sh
-pnpm --filter @lelap/updates dev    # wrangler dev, with a local R2 bucket
+pnpm --filter @lelap/updates dev    # cf dev, with a local R2 bucket
 pnpm --filter @lelap/updates test
 ```
 
@@ -23,4 +23,5 @@ One test needs `bsdiff` and `bspatch` (`apt install bsdiff`) and is skipped with
 `ci.yml` installs both.
 
 Deploys from `services.yml` (job `deploy-updates`); set `UPDATES_DOMAIN` (`updates.lelap.app`) in
-the `web` environment. Setup: [M18](../../docs/milestones/m18.md#setup).
+the `web` environment. Setup: [M18](../../docs/milestones/m18.md#setup). By hand: [Deploying to
+Cloudflare](../README.md#deploying-to-cloudflare).
