@@ -3,6 +3,7 @@
 **/dist-web
 **/.expo
 **/.wrangler
+**/.cloudflare
 apps/app/android
 apps/app/ios
 modules/*/android/build

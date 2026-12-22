@@ -14,6 +14,7 @@ import server from '../../../../../examples/guide-addon/server.mjs?raw';
 import settings from '../../../../../examples/guide-addon/settings.mjs?raw';
 import source from '../../../../../examples/guide-addon/source.mjs?raw';
 import worker from '../../../../../examples/guide-addon/worker.mjs?raw';
+import workerConfig from '../../../../../examples/guide-addon/cloudflare.config.ts?raw';
 
 const sample = `${site.repoUrl}/tree/main/examples/guide-addon`;
 
@@ -33,6 +34,7 @@ classics/
   source.mjs      step 3
   server.mjs      serves any step with node:http
   worker.mjs      step 4: steps 1 and 2 on Cloudflare Workers
+  cloudflare.config.ts  step 4: the Worker's name and entry, for Cloudflare's cf
   Dockerfile      step 4: step 3 in Docker
   page.mjs        a page of your own in the shared style
 `;
@@ -89,8 +91,10 @@ curl http://localhost:8787/stream/audiobook/ol%3AOL41081W.json
 `;
 
 const workers = `
-npx wrangler login
-npx wrangler deploy worker.mjs --name classics --compatibility-date 2026-11-01
+npm install --save-dev cf wrangler   # cf bundles the Worker with wrangler
+export CF_SEND_TELEMETRY=false        # cf sends usage data otherwise
+npx cf auth login
+npx cf deploy
 # prints https://classics.<your-subdomain>.workers.dev
 `;
 
@@ -173,9 +177,9 @@ const toc: [string, string][] = [
   </p>
   <p>
     The app only adds add-ons at an HTTPS address, so to try this one on your phone,{' '}
-    <a href="#deploy">deploy it</a>: on Cloudflare Workers that takes two commands. Then paste its
-    address under <strong>Settings → Library and sources → Add-ons</strong>. The Classics row shows
-    up on Home and the books play from archive.org.
+    <a href="#deploy">deploy it</a>: on Cloudflare Workers that takes a small config file and two
+    commands. Then paste its address under <strong>Settings → Library and sources → Add-ons</strong>
+    . The Classics row shows up on Home and the books play from archive.org.
   </p>
 
   <h2 id="settings">2. Settings</h2>
@@ -271,9 +275,12 @@ const toc: [string, string][] = [
   </p>
   <h3>Steps 1 and 2 on Cloudflare Workers</h3>
   <p>
-    A Worker exports the same <code>fetch</code>:
+    A Worker exports the same <code>fetch</code>. Cloudflare’s <code>cf</code> CLI reads the
+    Worker’s name and entry from <code>cloudflare.config.ts</code>; <code>package.json</code> needs{' '}
+    <code>"type": "module"</code>, which it already has here.
   </p>
   <CodeBlock code={worker} label="worker.mjs" />
+  <CodeBlock code={workerConfig} label="cloudflare.config.ts" />
   <CodeBlock code={workers} label="Terminal" />
   <h3>Step 3 in Docker</h3>
   <CodeBlock code={dockerfile} label="Dockerfile" />

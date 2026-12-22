@@ -12,8 +12,9 @@ const tree = (path: string) => `${site.repoUrl}/tree/main/${path}`;
 
 const workers = `
 cd services/template     # or your copy of it
-npx wrangler login
-npx wrangler deploy      # prints https://<name>.<your-subdomain>.workers.dev
+export CF_SEND_TELEMETRY=false   # cf sends usage data otherwise
+npx cf auth login
+npx cf deploy            # prints https://<name>.<your-subdomain>.workers.dev
 `;
 
 const honoNode = `
@@ -135,15 +136,22 @@ const toc: [string, string][] = [
   <h2 id="workers">Cloudflare Workers</h2>
   <p>
     The <a href={tree('services/template')}>template</a> is a Worker. Workers come with HTTPS, a{' '}
-    <code>workers.dev</code> address and a free plan that covers a busy add-on. Rename the worker in{' '}
-    <code>wrangler.toml</code>, then:
+    <code>workers.dev</code> address and a free plan that covers a busy add-on. It deploys with
+    Cloudflare’s{' '}
+    <a href="https://developers.cloudflare.com/cf/">
+      <code>cf</code>
+    </a>{' '}
+    CLI, which bundles with <code>wrangler</code>; the template has both as dev dependencies. Rename
+    the Worker in <code>cloudflare.config.ts</code>, then:
   </p>
   <CodeBlock code={workers} label="Terminal" />
   <p>
     Add <code>/manifest.json</code> to the printed URL and paste that into {site.name}. To use your
-    own domain, add it to the worker under <strong>Settings → Domains &amp; Routes</strong> in the
-    Cloudflare dashboard. The <a href={tree('examples/seasonal-catalogs')}>seasonal catalogs</a>{' '}
-    sample deploys the same way. {site.name}’s own add-ons run like this too.
+    own domain, add <code>domains: ['addon.example.org']</code> to the Worker in{' '}
+    <code>cloudflare.config.ts</code> (a zone in the same account), or add it under{' '}
+    <strong>Settings → Domains &amp; Routes</strong> in the Cloudflare dashboard. The{' '}
+    <a href={tree('examples/seasonal-catalogs')}>seasonal catalogs</a> sample deploys the same way.{' '}
+    {site.name}’s own add-ons run like this too.
   </p>
 
   <h2 id="node">Docker and Node hosts</h2>

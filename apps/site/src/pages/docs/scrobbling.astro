@@ -195,10 +195,10 @@ const catalog = `catalog.${site.domain}`;
   <p>
     Both add-ons are part of the catalog service, on Workers and in the <code>catalog</code> Docker
     image. Set <code>CONFIG_SECRET</code> to at least 32 random characters (on Workers with{' '}
-    <code>wrangler secret put CONFIG_SECRET</code>); without it, the configure pages say they are
-    unavailable. Keep it stable: changing it makes every link stop working until it is configured
-    again. Sign in with Hardcover needs an app of your own at Hardcover (Account → API Access →
-    Developer Apps, a web app with the redirect URL{' '}
+    <code>cf workers secrets update CONFIG_SECRET --worker lelap-catalog</code>); without it, the
+    configure pages say they are unavailable. Keep it stable: changing it makes every link stop
+    working until it is configured again. Sign in with Hardcover needs an app of your own at
+    Hardcover (Account → API Access → Developer Apps, a web app with the redirect URL{' '}
     <code>https://{catalog}/hardcover/oauth/callback</code>): set <code>HARDCOVER_CLIENT_ID</code>{' '}
     and <code>HARDCOVER_CLIENT_SECRET</code>. Without them, the page asks for a token. On Docker,
     the gPodder add-on can’t reach private addresses unless you set{' '}

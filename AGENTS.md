@@ -47,7 +47,7 @@ becomes a planned milestone and leaves the file) or no (it moves to Turned down 
 - **Audio never touches our servers.** Services may proxy RSS feeds, cover images, chapters files
   and transcripts for the web app; they never proxy, cache or transcode audio.
 - **Secrets stay out of the repo.** Keystores, API tokens and `.dev.vars` are ignored for a
-  reason. Runtime secrets go to `wrangler secret put`; CI secrets go to GitHub environments.
+  reason. Runtime secrets go to `cf workers secrets update`; CI secrets go to GitHub environments.
 - **English everywhere:** UI copy, docs, commits and pull requests.
 - **No hard-coded hosts.** `lelap.app` and its subdomains come from configuration, so forks and
   self-hosters never edit source files.
