@@ -93,7 +93,13 @@ export function createApp(storage: Storage): Hono {
 
   // Bundles and assets, by the paths the manifests name. Never audio: only the types above.
   app.get('/ota/*', async (c) => {
-    const key = decodeURIComponent(new URL(c.req.url).pathname.slice(1));
+    let key: string;
+    try {
+      key = decodeURIComponent(new URL(c.req.url).pathname.slice(1));
+    } catch {
+      // A malformed escape names no file.
+      return c.json({ error: 'Not found.' }, 404);
+    }
     const segments = key.split('/');
     if (segments.some((s) => s === '' || s === '.' || s === '..' || !SAFE_NAME.test(s))) {
       return c.json({ error: 'Not found.' }, 404);
