@@ -221,6 +221,20 @@ describe('HTTP folder', () => {
     );
     await expect(list()).rejects.toThrow('HTTP 403');
   });
+
+  it('fails a listing larger than the app reads, so no book is marked missing', async () => {
+    const names = (n: number, end: string) => Array.from({ length: n }, (_, i) => `${i}${end}`);
+    const files = run({ url: 'http://nas.local/b/' }, () => ({
+      status: 200,
+      body: page(...names(50_001, '.mp3')),
+    }));
+    await expect(files.list()).rejects.toThrow('it stopped after 50,000 files');
+    const folders = run({ url: 'http://nas.local/b/' }, (url) => ({
+      status: 200,
+      body: url === 'http://nas.local/b/' ? page(...names(2_000, '/')) : page('a.mp3'),
+    }));
+    await expect(folders.list()).rejects.toThrow('it stopped after 2,000 folders');
+  });
 });
 
 // Answers recorded from Navidrome 0.64 with two libraries, “Music Library” and “Audiobooks”.
@@ -238,7 +252,13 @@ describe('Subsonic', () => {
 
   /** A Subsonic server from the recorded answers, checking every token it gets. */
   function navidrome(
-    options: { openSubsonic?: boolean; password?: string; clockAheadMs?: number } = {},
+    options: {
+      openSubsonic?: boolean;
+      password?: string;
+      clockAheadMs?: number;
+      /** This many songs of the genre, in books of 100, in place of the recorded ones. */
+      songs?: number;
+    } = {},
   ) {
     const calls: Call[] = [];
     const salts = new Set<string>();
@@ -279,6 +299,20 @@ describe('Subsonic', () => {
         case 'getMusicFolders':
           return json(recorded('getMusicFolders'));
         case 'getSongsByGenre':
+          if (options.songs !== undefined) {
+            const from = Number(params.get('offset'));
+            const count = Math.min(Number(params.get('count')), options.songs - from);
+            const song = Array.from({ length: Math.max(0, count) }, (_, i) => ({
+              id: `s${from + i}`,
+              albumId: `a${Math.floor((from + i) / 100)}`,
+              album: `Book ${Math.floor((from + i) / 100)}`,
+              artist: 'Ada Writer',
+              suffix: 'mp3',
+            }));
+            return json(
+              JSON.stringify({ 'subsonic-response': { status: 'ok', songsByGenre: { song } } }),
+            );
+          }
           return json(
             recorded(
               folder === '2' ? 'getSongsByGenre-Audiobook-folder2' : 'getSongsByGenre-Audiobook',
@@ -476,6 +510,14 @@ describe('Subsonic', () => {
     expect(deleted.map((c) => c.params.get('id'))).toEqual(['4u80kfxwui4N7DyyzPd2G1']);
   });
 
+  it('fails a listing larger than the app reads, so no book is marked missing', async () => {
+    const full = await run(login, navidrome({ songs: 50_000 }).server).list();
+    expect(full.files).toHaveLength(50_000);
+    await expect(run(login, navidrome({ songs: 50_001 }).server).list()).rejects.toThrow(
+      'it stopped after 50,000 files',
+    );
+  });
+
   it('leaves a newer bookmark alone when a place comes late', async () => {
     const stream = (id: string) =>
       `http://nas.local:4533/rest/stream?id=${id}&format=raw&v=1.16.1&c=lelap`;
@@ -537,7 +579,14 @@ describe('Emby', () => {
   type Call = { method: string; path: string; url: string; headers: Record<string, string> };
 
   /** An Emby server from the recorded answers, checking the login on every call. */
-  function server(options: { password?: string; nameOrderSkips?: string } = {}) {
+  function server(
+    options: {
+      password?: string;
+      nameOrderSkips?: string;
+      /** This many tracks in the library, in place of the recorded ones. */
+      tracks?: number;
+    } = {},
+  ) {
     const calls: Call[] = [];
     const saved = new Map<string, unknown>();
     const json = (body: string): Reply => ({ status: 200, type: 'application/json', body });
@@ -565,6 +614,18 @@ describe('Emby', () => {
       if (path === '/Users' && token === API_KEY) return json(emby('Users'));
       if (path === `/Users/${USER}/Views`) return json(emby('Views'));
       if (path === `/Users/${USER}/Items` && address.searchParams.get('ParentId') === '3') {
+        if (options.tracks !== undefined) {
+          const from = Number(address.searchParams.get('StartIndex'));
+          const count = Math.min(Number(address.searchParams.get('Limit')), options.tracks - from);
+          const Items = Array.from({ length: Math.max(0, count) }, (_, i) => ({
+            Id: `t${from + i}`,
+            AlbumId: `a${Math.floor((from + i) / 100)}`,
+            Album: `Book ${Math.floor((from + i) / 100)}`,
+            AlbumArtist: 'Ada Writer',
+            Container: 'mp3',
+          }));
+          return json(JSON.stringify({ Items, TotalRecordCount: options.tracks }));
+        }
         const byName = address.searchParams.get('SortBy') === 'SortName';
         return json(byName && options.nameOrderSkips ? skipping(emby('Items-3')) : emby('Items-3'));
       }
@@ -702,6 +763,14 @@ describe('Emby', () => {
       .catch((e: unknown) => e);
     expect(String(error)).toContain('Emby refused the username or password');
     expect(String(error)).not.toContain('nas.local');
+  });
+
+  it('fails a listing larger than the app reads, so no book is marked missing', async () => {
+    const full = await run(login, server({ tracks: 50_000 }).answer).list();
+    expect(full.files).toHaveLength(50_000);
+    await expect(run(login, server({ tracks: 50_001 }).answer).list()).rejects.toThrow(
+      'it stopped after 50,000 files',
+    );
   });
 
   it('saves the place as the user’s data, and marks the item played at the end', async () => {
@@ -1132,6 +1201,15 @@ describe('Plex', () => {
     });
     expect(big.saved.map((s) => s.params.get('key'))).toEqual(['112']);
     expect(big.calls.filter((c) => c.url.includes('/library/sections/2/all'))).toHaveLength(1);
+  });
+
+  it('fails a listing larger than the app reads, so no book is marked missing', async () => {
+    const source = await signedIn(world().answer);
+    const full = await run(source.values, world({ pages: 2 }).answer).list();
+    expect(full.files.length).toBeGreaterThan(900);
+    await expect(run(source.values, world({ pages: 101 }).answer).list()).rejects.toThrow(
+      'it stopped after 50,000 files',
+    );
   });
 
   it('hands back the addresses plex.tv names when the form’s no longer answer', async () => {
