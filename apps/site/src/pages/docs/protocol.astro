@@ -997,7 +997,7 @@ const metaFields: Field[] = [
     name: 'episodes',
     type: 'Episode[]',
     required: false,
-    meaning: 'For podcasts, the episodes.',
+    meaning: 'For podcasts without a `feed`, the episodes, in the order to show them.',
   },
   {
     name: 'link',
@@ -1478,9 +1478,11 @@ const toc: [string, string][] = [
     app reads them from the feed and names them by their <code>guid</code> there.
   </p>
   <p>
-    Lelap doesn’t list a podcast’s <code>episodes</code> on its page yet. Until it does, give the
-    podcast a <code>feed</code>, or put its episodes in a catalog as items of type{' '}
-    <code>episode</code>.
+    A podcast without a <code>feed</code> has its <code>episodes</code> listed on its page, in your
+    order. Each opens a page of its own, which asks for <code>meta/episode/{'{id}'}.json</code>, so
+    answer that too. There is nothing to subscribe to: new episodes and automatic downloads need a{' '}
+    <code>feed</code>. Versions up to 0.1.5 don’t list them, so for those also put the episodes in a
+    catalog.
   </p>
   <h3 id="edition">Edition</h3>
   <p>
@@ -1907,12 +1909,13 @@ This add-on needs a newer version of Lelap. Update the app to use it.`}
       <code>null</code> means not found.
     </li>
     <li>
-      The manifest declares <code>sandbox.hosts</code>, such as <code>192.168.1.20:8096</code>,{' '}
-      <code>nas.local</code> or <code>*.home.arpa</code>; a host without a port is reached over
-      https only, so write <code>nas.local:80</code> for plain http. The code runs with no network
-      of its own; <code>lelap.fetch(url, init)</code> asks the app, which fetches only from those
-      hosts, without the app's cookies and without following redirects (a redirect is an error), and
-      refuses everything else.
+      The manifest declares <code>sandbox.hosts</code>, such as <code>api.example.com</code> or{' '}
+      <code>*.example.com</code>; a host without a port is reached over https only. On Android these
+      can’t be on the home network: for a server at home, ask for its address in a <code>url</code>{' '}
+      setting marked <code>host</code>. The code runs with no network of its own;{' '}
+      <code>lelap.fetch(url, init)</code> asks the app, which fetches only from those hosts, without
+      the app's cookies and without following redirects (a redirect is an error), and refuses
+      everything else.
     </li>
     <li>
       Limits: 20 seconds per call and per fetch, 5 MB per answer, 1 MB of code. Audio URLs it
