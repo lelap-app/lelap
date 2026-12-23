@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { FileTags, ListedFile } from '../library/scan';
 import { isAudioFile } from '../library/files';
 import type { RemoteSource, StoredChapter } from '../schema';
-import { failure, type Fetch, RemoteError } from './http';
+import { failure, type Fetch, RemoteError, withoutEndSlashes } from './http';
 
 /**
  * A Jellyfin server used as a library. Only the access token is kept, never the password; the
@@ -19,7 +19,7 @@ export const JELLYFIN_CLIENT = 'Lelap';
 const TICKS_PER_MS = 10_000;
 const PAGE = 500;
 
-export const jellyfinBase = (url: string) => url.trim().replace(/\/+$/, '');
+export const jellyfinBase = (url: string) => withoutEndSlashes(url.trim());
 
 const quoted = (value: string) => `"${value.replace(/["\\,]/g, '_')}"`;
 

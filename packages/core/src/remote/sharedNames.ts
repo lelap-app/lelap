@@ -16,6 +16,7 @@ import {
   tombstones,
   workLinks,
 } from '../schema';
+import { withoutEndSlashes } from './http';
 
 // A server from an add-on has a random key on each device, and its books are named by it
 // (`addon-source:<key>/Dune`). The key stays: the player's journal, downloads and places hang on
@@ -36,7 +37,7 @@ function addressOf(settings: Record<string, string>): string | null {
     try {
       const url = new URL(value.trim());
       const plex = PLEX.exec(url.hostname)?.[1];
-      return `${plex ?? url.host}${url.pathname.replace(/\/+$/, '')}${url.search}`;
+      return `${plex ?? url.host}${withoutEndSlashes(url.pathname)}${url.search}`;
     } catch {
       // Not an address after all.
     }
