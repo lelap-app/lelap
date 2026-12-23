@@ -15,6 +15,7 @@ import {
   placeToSend,
   queuePlace,
   queueSavedPlace,
+  sendPlacesInTask,
   startsBeforePlace,
 } from './outbox';
 import { ScrobbleTracker } from '../scrobble';
@@ -181,5 +182,41 @@ describe('the place outbox', () => {
     expect(startsBeforePlace(start, 0)).toBe(false);
     expect(startsBeforePlace({ ...start, positionMs: 120_000 }, 120_000)).toBe(false);
     expect(startsBeforePlace({ ...start, event: 'pause' }, 120_000)).toBe(false);
+  });
+});
+
+describe('sending in a background task (M123)', () => {
+  // The add-on's sandbox can close under the first try as the app's screens go, and no timer runs
+  // for the next try once the task is over.
+  const task = (answers: boolean[]) => {
+    const { db, rootId, bookId } = library();
+    queueSavedPlace(db, rootId, { bookId, positionMs: 1_000, at: 5 });
+    const did: string[] = [];
+    const flush = async () => {
+      did.push('send');
+      for (const row of duePlaces(db, 10, true)) {
+        if (answers.shift()) placeDone(db, row);
+        else placeFailed(db, row, 10);
+      }
+    };
+    const wait = async (ms: number) => void did.push(`wait ${ms}`);
+    return { db, did, run: () => sendPlacesInTask(db, flush, wait) };
+  };
+
+  it('tries a place that failed once more before the task ends', async () => {
+    const { db, did, run } = task([false, true]);
+    await run();
+    expect(did).toEqual(['send', 'wait 2000', 'send']);
+    expect(nextPlaceDue(db)).toBeNull();
+  });
+
+  it('stops at once when everything went, and after two tries when nothing answers', async () => {
+    const sent = task([true]);
+    await sent.run();
+    expect(sent.did).toEqual(['send']);
+    const offline = task([false, false, false]);
+    await offline.run();
+    expect(offline.did).toEqual(['send', 'wait 2000', 'send']);
+    expect(nextPlaceDue(offline.db)).not.toBeNull();
   });
 });
