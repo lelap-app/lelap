@@ -6,48 +6,18 @@ before submitting it: a later milestone can change what leaves the phone. The st
 pictures are in `fastlane/metadata/android/en-US/`; the pictures come from
 `node .claude/skills/site-screenshots/shoot.mjs --store`.
 
-## Now that the account is ready
+## Each release
 
-In this order. The answers for each form are further down. The first bundle was
-0.1.2's. Each later one, such as `lelap-0.1.4-play.aab`, is attached to its GitHub release when the
-tag workflow has finished.
-
-1. **Create the app** in Play Console: name Lelap, app (not game), free. The package name is set
-   by the first upload: `app.lelap`.
-2. **Play App Signing with our key.** Creating the app makes Play generate a key of its own.
-   Replace it before the first upload: Protected with Play, App signing, Change key, “Provide a
-   copy of your app signing key”. Download Google's encryption key and `pepk.jar` from that
-   dialog, run PEPK on the offline keystore backup on your own computer (alias `lelap`,
-   `--include-cert --rsa-aes-encryption`), check that the export's `certificate.pem` is
-   `CN=Lelap` with the SHA-256 in `AllowedAPKSigningKeys`, upload the zip and save. Leave the
-   separate upload key out: then our key is also the upload key, which is what `release.yml`
-   signs the bundle with. Never keep a key Google makes: F-Droid and the APKs would no longer
-   match Play. Done 2026-12-09.
-3. **Developer verification (M98):** register `app.lelap` with the key's certificate, the SHA-256
-   in `AllowedAPKSigningKeys` (`docs/fdroid/app.lelap.yml`).
-4. **Store listing:** copy the text and upload the pictures from
-   `fastlane/metadata/android/en-US/` (table below). Privacy policy: the landing page's `/privacy`.
-5. **App content:** fill in each form from the sections below: ads, app access, content rating,
-   target audience, Data safety, foreground services (record the two short videos on a phone).
-6. **Internal testing:** download `lelap-<version>-play.aab` from the latest GitHub release,
-   upload it to the internal testing track, add yourself as a tester and install it from Play.
-   Check the open checks in `docs/milestones/m161.md`: Play installs over the direct APK and the
-   F-Droid build without uninstalling, and Settings shows no APK updates.
-7. **Production:** an organisation account like Sayang Studio's can go straight to production; the
-   closed test with 12 testers for 14 days is for personal accounts. Start with a staged rollout
-   (for example 20 %), then 100 %.
-8. **Landing page:** set the repository variable `LELAP_PLAY` to `true` (Settings, Secrets and
-   variables, Actions, Variables) and run the site workflow, or wait for the next deploy. The Play
-   card replaces the direct download. Done 2026-12-17.
-9. **After that, each release:** the tag workflow builds and signs the bundle as now. Until
-   uploads are automated, download the `.aab` from the GitHub release and upload it in Play
-   Console as a new release (stable to production, betas to a testing track).
+The tag workflow builds and signs the bundle and attaches it to the GitHub release as
+`lelap-<version>-play.aab`. Until uploads are automated, download it there and upload it in Play
+Console as a new release: a stable one to production, a beta to a testing track. How the app, the
+signing key and the first releases were set up is in [M161](milestones/m161.md).
 
 ## The build
 
 - Package `app.lelap`, the Android App Bundle `lelap-<version>-play.aab` from `release.yml`,
-  signed with the same key as every APK. Upload that key to Play App Signing with Google's PEPK
-  tool from the offline keystore backup; never let Google make one.
+  signed with the same key as every APK. Play App Signing holds that key too (M161); never let Play
+  use one Google made, since F-Droid and the APKs would no longer match Play.
 - versionCode `10 × base + 3`, above both APKs of the same release, so a phone moving from a
   direct or F-Droid APK to Play gets an upgrade.
 - No `REQUEST_INSTALL_PACKAGES` and no `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (both restricted on
