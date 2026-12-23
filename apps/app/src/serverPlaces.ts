@@ -159,7 +159,7 @@ export function queueJournalPlace(
 type Place = ReturnType<typeof placeToSend> & { retried: boolean };
 
 /** Sends one place; false when the server will never take it, such as for a file it dropped. */
-async function sendPlace(root: Root, files: Part[], place: Place, at: number): Promise<boolean> {
+async function sendPlace(root: Root, files: Part[], place: Place): Promise<boolean> {
   const remote = root.remote;
   const finished = place.event === 'finish';
   if (remote?.type === 'jellyfin') {
@@ -220,7 +220,7 @@ async function sendPlace(root: Root, files: Part[], place: Place, at: number): P
     const report = addonPlaceReport(root.location, files, {
       location: file.location,
       positionMs: file.positionMs,
-      when: at,
+      when: place.at,
       finished,
     });
     if (!report) return false;
@@ -265,7 +265,7 @@ async function sendDue(now: number, all: boolean): Promise<void> {
     const retried = row.attempts > 0 || now - row.at > LATE_MS;
     const place = { ...placeToSend(db, server.owner, row), retried };
     try {
-      await sendPlace(server.root, files, place, row.at);
+      await sendPlace(server.root, files, place);
       placeDone(db, row);
     } catch (error) {
       if (isPermanent(error)) {
