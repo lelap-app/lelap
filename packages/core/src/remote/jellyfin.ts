@@ -438,19 +438,24 @@ export async function reportJellyfinProgress(
   if (!response.ok) throw failure(response.status, 'Jellyfin server');
 }
 
-/** Marks an item played for the user. */
+/** Marks an item played for the user at `at`, not at the time it reaches the server. */
 export async function markJellyfinPlayed(
   fetcher: Fetch,
   source: JellyfinSource,
   itemId: string,
+  at: number,
 ): Promise<void> {
   const id = encodeURIComponent(itemId);
   const userId = encodeURIComponent(source.userId);
+  const datePlayed = new Date(at).toISOString();
   const response = await callEither(
     fetcher,
     source,
-    [`/UserPlayedItems/${id}`, `/Users/${userId}/PlayedItems/${id}`],
-    { method: 'POST', query: { userId: source.userId } },
+    [
+      `/UserPlayedItems/${id}`,
+      `/Users/${userId}/PlayedItems/${id}?datePlayed=${encodeURIComponent(datePlayed)}`,
+    ],
+    { method: 'POST', query: { userId: source.userId, datePlayed } },
   );
   if (!response.ok) throw failure(response.status, 'Jellyfin server');
 }
