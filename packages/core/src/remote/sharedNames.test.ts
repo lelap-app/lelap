@@ -24,13 +24,14 @@ import { getSeriesOrder, setSeriesOrder } from '../library/series';
 import {
   addToPlaylist,
   createPlaylist,
+  deletePlaylist,
   getTags,
   listPlaylists,
   playlistBooks,
   renamePlaylist,
   setTags,
 } from '../organise';
-import { DEFAULT_PROFILE_ID as ME } from '../profiles';
+import { createProfile, DEFAULT_PROFILE_ID as ME, deleteProfile, listProfiles } from '../profiles';
 import { saveProgress } from '../progress';
 import { getRating, setRating } from '../ratings';
 import { books, libraryRoots, type RemoteSource } from '../schema';
@@ -263,6 +264,96 @@ describe('a server from an add-on, on two devices', () => {
     expect(before?.pushedAt).toBe(121);
   });
 
+  /** As an earlier version stored the servers: without a name to share. */
+  const unnamed = (db: Db) => {
+    for (const { id, remote } of db.select().from(libraryRoots).all()) {
+      if (remote?.type !== 'addon') continue;
+      const old = { ...remote };
+      delete old.shared;
+      db.update(libraryRoots).set({ remote: old }).where(eq(libraryRoots.id, id)).run();
+    }
+  };
+  const bothOld = async () => {
+    const [phone, laptop] = [createTestDb(), createTestDb()];
+    for (const db of [phone, laptop]) {
+      withServer(db);
+      unnamed(db);
+    }
+    const group = await pair(phone, laptop);
+    const sync = (db: Db, at: number) => syncNow(db, group, random, at, newId);
+    return { phone, laptop, sync };
+  };
+  const titles = (db: Db) =>
+    listPlaylists(db, ME).map((l) => playlistBooks(db, ME, l).map((b) => b.title));
+
+  it('does not bring back what was removed when it reads everything once more', async () => {
+    const { phone, laptop, sync } = await bothOld();
+    const list = createPlaylist(laptop, ME, newId, { name: 'Winter', rule: null }, 50);
+    const kept = createPlaylist(laptop, ME, newId, { name: 'Spring', rule: null }, 50);
+    createProfile(laptop, { name: 'Kid', avatar: null, kids: true }, 50, newId);
+    await sync(laptop, 60);
+    await sync(phone, 61);
+    expect(listProfiles(phone)).toHaveLength(2);
+    // One removal was sent, one not yet.
+    deletePlaylist(phone, ME, list, 70);
+    await sync(phone, 71);
+    const kid = listProfiles(phone).find((p) => p.id !== ME)?.id ?? '';
+    deleteProfile(phone, kid, 80);
+    nameAddonServers(phone, 90);
+    await sync(phone, 91);
+    expect(listPlaylists(phone, ME).map((l) => l.id)).toEqual([kept]);
+    expect(listProfiles(phone).map((p) => p.id)).toEqual([ME]);
+    await sync(laptop, 92);
+    expect(listPlaylists(laptop, ME).map((l) => l.id)).toEqual([kept]);
+    expect(listProfiles(laptop).map((p) => p.id)).toEqual([ME]);
+  });
+
+  it('joins a list both devices added books to, with each book once', async () => {
+    const { phone, laptop, sync } = await bothOld();
+    const list = createPlaylist(phone, ME, newId, { name: 'Winter', rule: null }, 50);
+    addToPlaylist(phone, ME, list, bookOf(phone, 'Dune'), 51);
+    await sync(phone, 60);
+    await sync(laptop, 61);
+    // The laptop doesn't see the phone's Dune, so it goes on twice.
+    addToPlaylist(laptop, ME, list, bookOf(laptop, 'Dune'), 70);
+    addToPlaylist(laptop, ME, list, bookOf(laptop, 'Emma'), 71);
+    await sync(laptop, 72);
+    await sync(phone, 73);
+    nameAddonServers(phone, 80);
+    nameAddonServers(laptop, 80);
+    await sync(phone, 81);
+    await sync(laptop, 82);
+    await sync(phone, 83);
+    expect(titles(laptop)).toEqual([['Dune', 'Emma']]);
+    expect(titles(phone)).toEqual([['Dune', 'Emma']]);
+    const items = (db: Db) => listPlaylists(db, ME)[0]?.items;
+    expect(items(phone)).toHaveLength(2);
+    expect(items(laptop)).toHaveLength(2);
+  });
+
+  it('brings an export back at the address the server has now', () => {
+    const old = createTestDb();
+    const rootId = withServer(old);
+    const moved = { url: 'https://books.example', user: 'me' };
+    const key = (listRoots(old)[0]?.remote as AddonSource).key;
+    updateRemoteRoot(old, rootId, { ...server(moved), key }, 50);
+    listen(old, 100);
+    const text = JSON.stringify(exportLibrary(old, 101));
+    const fresh = createTestDb();
+    importLibrary(fresh, parseBackup(text), 200, newId);
+    withServer(fresh, server(moved));
+    applyWaiting(fresh, 300, newId);
+    const [dune, emma] = [bookOf(fresh, 'Dune'), bookOf(fresh, 'Emma')];
+    expect(seen(fresh, dune, emma)).toEqual(expected(fresh, dune, emma));
+    // And on the same device, where the server keeps the name it has in sync.
+    const [d, e] = [bookOf(old, 'Dune'), bookOf(old, 'Emma')];
+    setRating(old, ME, d, 1, 102);
+    const later = parseBackup(text);
+    for (const op of later.changes) op.at = 400;
+    importLibrary(old, later, 401, newId);
+    expect(seen(old, d, e)).toEqual(expected(old, d, e));
+  });
+
   it('takes over lists and marks that synced before the server was added, and lets go of them', async () => {
     const [phone, laptop] = [createTestDb(), createTestDb()];
     withServer(phone);
@@ -322,14 +413,25 @@ describe('a server from an add-on, on two devices', () => {
     expect(sharedOf()).toBe(before);
   });
 
-  it('gives two servers at one address a name each', () => {
-    const db = createTestDb();
-    const names = [server(), server({ ...HOME, folder: 'Kids' })].map((remote) => {
-      const id = addRemoteRoot(db, remote, 1, newId);
-      return (listRoots(db).find((r) => r.id === id)?.remote as AddonSource).shared;
-    });
-    expect(names[0]).toBe(sharedServerName(server()));
-    expect(names[1]).toBe(`${names[0]}-2`);
+  it('gives two servers at one address a name each, in whatever order they were added', () => {
+    const names = (all: Record<string, string>[]) => {
+      const db = createTestDb();
+      return all.map((settings) => {
+        const id = addRemoteRoot(db, server(settings), 1, newId);
+        return (listRoots(db).find((r) => r.id === id)?.remote as AddonSource).shared;
+      });
+    };
+    const [english, danish] = [
+      { ...HOME, folder: 'English' },
+      { ...HOME, folder: 'Danish' },
+    ];
+    const here = names([english, danish]);
+    expect(new Set(here).size).toBe(2);
+    expect(names([danish, english])).toEqual([...here].reverse());
+    // The same books twice, by another user: a number tells them apart.
+    const [mine, yours] = names([HOME, { ...HOME, user: 'you' }]);
+    expect(mine).toBe(sharedServerName(server()));
+    expect(yours).toBe(`${mine}-2`);
   });
 });
 
@@ -353,6 +455,14 @@ describe('the name of a server from an add-on', () => {
     expect(name('http://nas.local:4533')).not.toBe(name('http://nas.local:4534'));
     expect(name('http://nas.local')).not.toBe(name('http://nas.local', 'lelap-local://x/m'));
     expect(sharedServerName(server())).toBe(sharedServerName(server({ ...HOME, user: 'you' })));
+  });
+
+  it('differs by what picks the books, however it is typed', () => {
+    const of = (more: Record<string, string>) => sharedServerName(server({ ...HOME, ...more }));
+    expect(of({ genre: 'Audiobook' })).not.toBe(of({}));
+    expect(of({ genre: '' })).toBe(of({}));
+    expect(of({ libraries: 'Books, Børn' })).toBe(of({ libraries: ' books,børn ' }));
+    expect(of({ libraries: 'Books' })).not.toBe(of({ libraries: 'Børn' }));
   });
 
   it('is one for a Plex server, at home and away', () => {

@@ -51,7 +51,12 @@ export function openDb(): Promise<void> {
     () => {
       // Seals secrets older versions stored in plain text; notices ones this phone can't open.
       if (secretsLoaded) sealStoredSecrets(db, Date.now());
-      nameAddonServers(db, Date.now());
+      try {
+        nameAddonServers(db, Date.now());
+      } catch (error) {
+        // The library opens without; the next start tries again.
+        console.warn('Naming the servers failed', error);
+      }
     },
     (error: unknown) => {
       // The next one to ask tries again.
