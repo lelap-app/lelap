@@ -108,6 +108,14 @@ object Http {
     }
   }.getOrNull()
 
+  private fun URL.portOrDefault() = if (port >= 0) port else defaultPort
+
+  /** Same scheme, host and port, as in playback's `LoginRedirects`. */
+  fun sameServer(origin: URL, target: URL): Boolean =
+    origin.protocol.equals(target.protocol, ignoreCase = true) &&
+      origin.host.equals(target.host, ignoreCase = true) &&
+      origin.portOrDefault() == target.portOrDefault()
+
   // Redirects by hand: HttpURLConnection does not follow them from http to https or back. A Digest
   // login among the headers (M135) is answered on the file's own server instead of sent.
   private fun open(url: String, existing: Long, headers: Map<String, String>, text: NativeCatalog): HttpURLConnection {
@@ -134,7 +142,7 @@ object Http {
       c.setRequestProperty("Accept-Encoding", "identity")
       if (existing > 0) c.setRequestProperty("Range", "bytes=$existing-")
       // A login goes to the server it belongs to, never to a host a redirect points at.
-      val own = current.host == origin.host && current.protocol == origin.protocol
+      val own = sameServer(origin, current)
       if (own) {
         plain.forEach { (name, value) -> c.setRequestProperty(name, value) }
         if (digest != null) HttpDigest.answer(current, digest, c.requestMethod)?.let { c.setRequestProperty("Authorization", it) }
