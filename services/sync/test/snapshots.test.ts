@@ -200,6 +200,74 @@ describe('snapshots', () => {
     expect(await g.stage(next, 0, [`${big}x`])).toBe(400);
   });
 
+  describe('unfinished uploads', () => {
+    const limits = { ...LIMITS, messagesPerPush: 10, messageBytes: 64, groupBytes: 10 * 64 };
+    const part = 's'.repeat(limits.messageBytes);
+    const parts = (count: number) => Array.from({ length: count }, () => part);
+    const upload = (n: number) => n.toString(16).padStart(32, '0');
+    /** What the group's unfinished uploads hold. */
+    const unfinished = async () =>
+      (
+        await d1.db
+          .prepare(
+            `SELECT COALESCE(SUM(LENGTH(p.data)), 0) AS bytes FROM snapshot_parts p
+             JOIN groups g ON g.id = p.group_id WHERE p.upload <> g.snapshot_upload`,
+          )
+          .first<{ bytes: number }>()
+      )?.bytes;
+
+    it('share the size limit; the one being written takes the room', async () => {
+      const g = await withGroup(undefined, limits);
+      await g.push(['aaaa', 'bbbb', 'cccc']);
+      const [one, two, three] = (await g.seqs()).map(must);
+      expect(await g.stage(must(one), 0, ['snap'], upload(1))).toBe(204);
+      expect(await g.commit(must(one), 1, upload(1))).toBe(204);
+
+      // Two devices write at once, and both fit.
+      expect(await g.stage(must(three), 0, parts(5), upload(2))).toBe(204);
+      expect(await g.stage(must(two), 0, parts(5), upload(3))).toBe(204);
+      expect(await unfinished()).toBe(limits.groupBytes);
+      // Sending a part again takes no more room.
+      expect(await g.stage(must(two), 4, parts(1), upload(3))).toBe(204);
+      expect(await unfinished()).toBe(limits.groupBytes);
+
+      // One more part does not fit next to the other upload, which makes way.
+      expect(await g.stage(must(two), 5, parts(1), upload(3))).toBe(204);
+      expect(await unfinished()).toBe(6 * limits.messageBytes);
+      expect(await g.commit(must(three), 5, upload(2))).toBe(409);
+      // The snapshot in use is not part of this.
+      const read = await g.call(`/v1/groups/${GROUP}/snapshot`, g.auth);
+      expect((await read.json<{ data: string[] }>()).data).toEqual(['snap']);
+      expect(await g.commit(must(two), 6, upload(3))).toBe(204);
+      expect(await unfinished()).toBe(0);
+    });
+
+    it('stay within the limit when they arrive together', async () => {
+      const g = await withGroup(undefined, limits);
+      await g.push(['aaaa']);
+      // Rounds of eight at once, each round for an older point than the last.
+      for (let round = 5; round > 0; round--) {
+        const sent = Array.from({ length: 8 }, (_, i) =>
+          g.stage(round * 10 + i, 0, parts(4), upload(round * 10 + i)),
+        );
+        expect(new Set(await Promise.all(sent))).toEqual(new Set([204]));
+        expect(await unfinished()).toBeLessThanOrEqual(limits.groupBytes);
+      }
+    });
+
+    it('never keep a group from its next snapshot when one is left behind', async () => {
+      const g = await withGroup(undefined, limits);
+      await g.push(['aaaa', 'bbbb']);
+      const two = must((await g.seqs())[1]);
+      // As large as the limit, and for a point the group has not reached.
+      expect(await g.stage(two + 1_000, 0, parts(10), upload(1))).toBe(204);
+      expect(await g.push(['cccc'])).toBe(204);
+      expect(await g.stage(two, 0, parts(1), upload(2))).toBe(204);
+      expect(await g.commit(two, 1, upload(2))).toBe(204);
+      expect(await unfinished()).toBe(0);
+    });
+  });
+
   it('refuse malformed uploads, commits and strangers', async () => {
     const g = await withGroup();
     await g.push(['aaaa']);

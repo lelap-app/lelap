@@ -11,7 +11,8 @@ export default defineConfig({
     name: 'lelap-updates',
     compatibilityDate: '2026-11-01',
     entrypoint: './src/index.ts',
-    workersDev: true,
+    workersDev: !domain,
+    previewUrls: !domain,
     ...(domain ? { domains: [domain] } : {}),
     env: {
       BUCKET: bindings.r2({ name: 'lelap-downloads' }),

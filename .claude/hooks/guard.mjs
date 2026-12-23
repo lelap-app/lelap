@@ -26,15 +26,18 @@ export const RULES = [
   [/\bwrangler\s+r2\s+object\s+delete\b/, 'deleting objects from the live bucket'],
   [
     // Cloudflare's `cf` CLI reaches the whole account: any of its deletes (Workers, versions,
-    // buckets, objects, databases, secrets, DNS) or cache purges. `cf` must be the program run.
-    /(?:^|[;&|(]\s*|\b(?:exec|npx|dlx|pnpm|bunx)\s+)(?:[A-Z_]+=\S*\s+)*(?:\S*\/)?(?:cf|cloudflare)(?:@\S*)?\s+[^;&|]*\b(?:delete|bulk-delete|destroy|purge[\w-]*)\b/,
+    // buckets, objects, databases, secrets, DNS) or cache purges. `cf` must be the program run:
+    // at the start of a line, after a separator or shell keyword, or inside `sh -c "…"`. The
+    // delete must be on the same line, or on the next ones after a backslash.
+    /(?:^\s*|[;&|(`]\s*|\b(?:exec|npx|dlx|pnpm|bunx|then|do|else)\s+|\b(?:ba|z)?sh\s+-\w*c\s+["'])(?:[A-Z_]+=\S*\s+)*(?:\S*\/)?(?:cf|cloudflare)(?:@\S*)?\s+(?:\\\n|[^;&|\n])*\b(?:delete|bulk-delete|destroy|purge[\w-]*)\b/m,
     'deleting or purging something live in the Cloudflare account',
   ],
+  [/\bd1\s+time-travel\s+restore\b/, 'putting a live database back to an earlier point'],
   [/\bgh\s+repo\s+(?:delete|archive)\b/, 'deleting or archiving a repository'],
   [/\bgh\s+repo\s+edit\b.*--visibility\b/, 'changing a repository’s visibility'],
   [/\bgh\s+secret\s+(?:delete|remove)\b/, 'deleting a repository secret'],
   [
-    /\b(?:sqlite3|d1\s+execute|psql)\b.*\b(?:DROP\s+(?:TABLE|DATABASE)|TRUNCATE)\b/i,
+    /\b(?:sqlite3|d1\s+(?:execute|query|raw)|psql)\b.*\b(?:DROP\s+(?:TABLE|DATABASE)|TRUNCATE)\b/i,
     'dropping data outside a migration',
   ],
 ];

@@ -337,6 +337,12 @@ describe('Hardcover sign-in', () => {
     expect(await refused.text()).toContain('Too many sign-ins');
     expect(trades()).toBe(TRADES_PER_ADDRESS);
 
+    // An IPv6 caller is counted per /64, the block one home gets; the next block has its own count.
+    for (let i = 1; i <= TRADES_PER_ADDRESS; i++)
+      expect((await from(`2001:db8:1:2::${i}`)).status).toBe(400);
+    expect((await from('2001:db8:1:2:ffff::1')).status).toBe(429);
+    expect((await from('2001:db8:1:3::1')).status).toBe(400);
+
     // Another address, and the same one once the window has passed, still get through.
     expect((await from('192.0.2.2')).status).toBe(400);
     s.clock.now += SIGN_IN_MS;

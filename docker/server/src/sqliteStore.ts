@@ -63,6 +63,7 @@ export function sqliteStore(db: DatabaseSync): SyncStore {
         const size = parts.reduce((sum, p) => sum + p.length, 0);
         if (staged.bytes + size > maxBytes) return false;
         run(SQL.dropOtherUploads, id, covers, upload);
+        run(SQL.makeRoom, id, upload, covers, from, from + parts.length, size, maxBytes);
         parts.forEach((data, i) => run(SQL.putPart, id, upload, covers, from + i, data));
         run(SQL.recount, id);
         return true;
