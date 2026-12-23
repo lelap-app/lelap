@@ -76,6 +76,17 @@ describe('applyScan', () => {
     expect(db.select().from(libraryRoots).get()?.lastScanAt).toBe(100);
   });
 
+  it('adds no second copy of downloads kept inside the library folder (M53)', () => {
+    const files = [
+      ...twoBooks(),
+      scanned('Lelap/.nomedia'),
+      scanned('Lelap/.lelap-downloads'),
+      scanned('Lelap/0193f7a2/001.mp3', { durationMs: 1000 }),
+    ];
+    expect(scan(db, files)).toEqual({ added: 2, missing: 0 });
+    expect(db.select().from(bookFiles).all()).toHaveLength(3);
+  });
+
   it('keeps IDs and needs no tags on an identical second scan', () => {
     scan(db, twoBooks());
     const before = db.select({ id: books.id, location: books.location }).from(books).all();
