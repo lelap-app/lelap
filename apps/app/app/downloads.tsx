@@ -14,8 +14,11 @@ import { ScreenHeader } from '../src/components/ScreenHeader';
 import { TextButton } from '../src/components/TextButton';
 import { db } from '../src/db';
 import {
+  askNewParts,
+  cancelDownload,
   deleteDownload,
   describeDownload,
+  lacksNewParts,
   startDownload,
   useDownloadStatuses,
 } from '../src/downloads';
@@ -53,10 +56,14 @@ export default function DownloadsScreen() {
       .finally(refresh);
 
   const showActions = (entry: DownloadEntry) => {
+    if (lacksNewParts(entry)) return askNewParts(entry, act);
     const remove = {
       text: entry.state === 'done' ? t('Remove download') : t('Cancel download'),
       style: 'destructive' as const,
-      onPress: () => act(() => deleteDownload(entry.bookId)),
+      onPress: () =>
+        act(() =>
+          entry.state === 'done' ? deleteDownload(entry.bookId) : cancelDownload(entry.bookId),
+        ),
     };
     const buttons =
       entry.state === 'failed'
