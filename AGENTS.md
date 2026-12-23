@@ -23,7 +23,7 @@ short record, then its open checks, then `## Later` last. The table in
 milestone, change its front matter and run `pnpm roadmap`; never edit the table by hand, so
 parallel pull requests don't conflict. `pnpm checks` lists every open check and `pnpm later` every
 open Later item. Each open item is tagged: `(agent)` when an agent can do it (open checks: with a
-USB phone or emulators, `adb`, desktop Chrome and test servers it starts itself), `(you)` when it
+USB phone or emulators, `adb`, desktop browsers and test servers it starts itself), `(you)` when it
 needs the maintainer (a call, headphones, the car, speakers, listening by ear, real accounts and
 servers, a second device, secrets, a release tag or a decision).
 
@@ -56,7 +56,7 @@ becomes a planned milestone and leaves the file) or no (it moves to Turned down 
 
 ```
 apps/site       landing page for lelap.app (Astro, static)       → apps/site/AGENTS.md
-apps/app        Expo app for Android and web; M1 test screen for now
+apps/app        Expo app for Android and web: screens, hooks and platform glue
 packages/core   domain model, library logic, Drizzle schema, add-on client, sync; bundled in-app
                 add-ons in src/addons/bundled (`pnpm --filter @lelap/core bundle-addons`)
 packages/sdk    add-on SDK: protocol v1 as zod schemas, createAddon(), the work matcher, the
@@ -146,7 +146,7 @@ request.
 - **Backend:** TypeScript and Hono on Cloudflare Workers (D1, R2, Cache API, Durable Objects); the same code runs
   in Docker for self-hosting.
 - **Site and docs:** Astro, static output on Cloudflare Pages.
-- **Monorepo:** pnpm workspaces. Changesets once the SDK is published.
+- **Monorepo:** pnpm workspaces. Changesets versions the SDK.
 
 ## Code conventions
 
@@ -155,6 +155,7 @@ request.
 - Comment the why, only where a reader would otherwise be surprised. One or two lines.
 - Each source file opens with a one- or two-line comment saying what it is for. Each package,
   module and service has a `README.md`: what it does, its public surface, how to test it.
+- Keep dependencies few, especially UI libraries that must work on both native and web.
 - Specs and plans, the superpowers skills' included, go in `docs/plans/`, named
   `YYYY-MM-DD-<topic>-design.md` and `YYYY-MM-DD-<topic>.md`.
 
@@ -169,8 +170,6 @@ model; it changes nothing.
 few that can't be undone (force-pushing or deleting main, `rm -rf` of a home or the whole folder,
 deleting a live Worker, bucket, object or secret, deleting a repository, dropping tables) and lets
 the rest through. Its tests: `node --test .claude/hooks/guard.test.mjs`.
-
-- Keep dependencies few, especially UI libraries that must work on both native and web.
 
 ## CI
 
