@@ -394,6 +394,8 @@ class PlaybackService : MediaLibraryService() {
         if (playWhenReady) rewindAfterPause() else pausedAt = System.currentTimeMillis()
         rules.onPlayWhenReadyChanged(playWhenReady)
         if (playWhenReady) startBedtimeTimer()
+        // While casting the receiver's player reports the pause.
+        if (remote == null && pausedWhileWaiting(playWhenReady, player.playbackState)) onPausedWhileWaiting()
         publishExtras()
       }
 
@@ -1658,10 +1660,20 @@ class PlaybackService : MediaLibraryService() {
       placeChangedAt = System.currentTimeMillis()
       writeJournal(PositionJournal.Event.PAUSE)
       handler.postDelayed(pauseSettled, PAUSE_SETTLE_MS)
-      // A real pause, not a stall while buffering: its place goes to the book's server now,
-      // not with the next hourly refresh (M123).
-      if (!active.playWhenReady && current?.serverPlaces == true) ServerTasks.request(this, ServerTasks.PLACES)
+      // A stall while buffering sends nothing: see [onPausedWhileWaiting].
+      if (!active.playWhenReady) sendPlace()
     }
+  }
+
+  /** A listener who gives up on a stalled stream pauses too, though nothing was playing. */
+  private fun onPausedWhileWaiting() {
+    writeJournal(PositionJournal.Event.PAUSE)
+    sendPlace()
+  }
+
+  /** The place goes to the book's server now, not with the next hourly refresh (M123). */
+  private fun sendPlace() {
+    if (current?.serverPlaces == true) ServerTasks.request(this, ServerTasks.PLACES)
   }
 
   private fun onItemTransition(reason: Int) {
@@ -1719,6 +1731,7 @@ class PlaybackService : MediaLibraryService() {
       } else {
         pausedAt = System.currentTimeMillis()
         port.freezeSleepTimer()
+        if (pausedWhileWaiting(playWhenReady, active.playbackState)) onPausedWhileWaiting()
       }
       publishExtras()
     }

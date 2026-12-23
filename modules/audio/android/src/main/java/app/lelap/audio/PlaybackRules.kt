@@ -1,6 +1,8 @@
 // When to pause, resume or duck: calls, headphones and other interruptions.
 package app.lelap.audio
 
+import androidx.media3.common.Player
+
 /** What a call or another transient loss does to playback; the listener chooses. */
 enum class Interruption { PAUSE, DUCK }
 
@@ -162,3 +164,10 @@ class PlaybackRules(private val port: Port) {
     port.abandonFocus()
   }
 }
+
+/**
+ * Whether the listener paused a book that was waiting for data. The player already counted as not
+ * playing then, so it reports no change of that, and the pause has to be noted by itself.
+ */
+fun pausedWhileWaiting(playWhenReady: Boolean, playbackState: Int): Boolean =
+  !playWhenReady && playbackState == Player.STATE_BUFFERING

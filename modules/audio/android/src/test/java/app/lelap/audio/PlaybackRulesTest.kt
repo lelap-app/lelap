@@ -1,6 +1,7 @@
 package app.lelap.audio
 
 import android.media.AudioManager
+import androidx.media3.common.Player
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,6 +55,17 @@ private class FakePort : PlaybackRules.Port {
 class PlaybackRulesTest {
   private val port = FakePort()
   private val rules = PlaybackRules(port).also { port.rules = it }
+
+  @Test
+  fun `a pause while the book waits for data is noted, as nothing else reports it`() {
+    assertTrue(pausedWhileWaiting(playWhenReady = false, playbackState = Player.STATE_BUFFERING))
+  }
+
+  @Test
+  fun `a pause of a playing book and a stall that goes on are not noted twice`() {
+    assertFalse(pausedWhileWaiting(playWhenReady = false, playbackState = Player.STATE_READY))
+    assertFalse(pausedWhileWaiting(playWhenReady = true, playbackState = Player.STATE_BUFFERING))
+  }
 
   @Test fun userPauseFreezesSleepTimerAndAbandonsFocus() {
     port.play()
