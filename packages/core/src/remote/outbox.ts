@@ -102,6 +102,25 @@ export function placeFailed(db: Db, row: PendingPlace, now: number): void {
     .run();
 }
 
+const TASK_RETRY_MS = 2_000;
+
+/**
+ * Sends every waiting place while a background task runs, and what failed once more before it
+ * ends (M123). A swiped-away app takes its add-ons' sandboxes down when its JavaScript next runs,
+ * which is this task: the first try can fail on that, and with the app closed no timer runs for
+ * the next one. `flush` sends what waits and never throws.
+ */
+export async function sendPlacesInTask(
+  db: Db,
+  flush: () => Promise<void>,
+  wait: (ms: number) => Promise<void>,
+): Promise<void> {
+  await flush();
+  if (nextPlaceDue(db) === null) return;
+  await wait(TASK_RETRY_MS);
+  await flush();
+}
+
 /** Forgets what waits for a server, such as when it is removed. */
 export function forgetPlaces(db: Db, rootId: string): void {
   db.delete(placeOutbox).where(eq(placeOutbox.rootId, rootId)).run();
