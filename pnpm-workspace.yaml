@@ -29,6 +29,11 @@ overrides:
   # GHSA-9j36-46c5-8qff: css-what before 8.1.0. css-select 5 (react-native-svg) and 6 (svgo, for
   # Astro) still ask for ^6 and ^7, with no release that moves up.
   'css-what@<8.1.0': ^8.1.0
+  # GHSA-67qx-9g9r-35qr, GHSA-42h4-gpjh-8xhf and four more, all fixed in domutils 4.1.0. Only
+  # css-select asks for it, and css-select before 7 can't use 4 (helpers it calls are gone), so both
+  # move. Neither is in the app's bundles.
+  'domutils@<4.1.0': ^4.1.2
+  'css-select@<7': ^7.0.0
   # Not a security fix: astro 7.5 lets @emnapi/runtime 2.0.0-beta.3 in beside @emnapi/core 1.x,
   # and that pair crashes astro check (setLastError is not a function). Drop once core is on 2.
   '@emnapi/runtime@>=2.0.0-0': ^1.11.3
