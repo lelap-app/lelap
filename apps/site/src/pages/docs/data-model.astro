@@ -271,9 +271,8 @@ const toc: [string, string][] = [
   <h2 id="podcast">Podcast meta</h2>
   <p>
     A podcast with a <code>feed</code>: the app subscribes to the RSS feed and reads new episodes
-    from it directly. Without a feed, put the episodes in a catalog as items of type{' '}
-    <code>episode</code>, with the same IDs as in <code>episodes</code>: Lelap doesn’t list a
-    podcast’s <code>episodes</code> on its page yet. See{' '}
+    from it directly. Without a feed, the podcast’s page lists its <code>episodes</code>, and each
+    opens as an item of type <code>episode</code>. See{' '}
     <a href="/docs/protocol/#episode">episode IDs</a>.
   </p>
   <CodeBlock code={podcast} label={`GET ${podcastUrl}`} />
