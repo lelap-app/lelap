@@ -4,13 +4,21 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../../test/db';
 import { getBook, listBooks } from '../library/queries';
-import { addRemoteRoot, applyScan, listRoots, remoteName } from '../library/scan';
+import {
+  addRemoteRoot,
+  applyScan,
+  listRoots,
+  remoteName,
+  setServerRefused,
+  updateRemoteRoot,
+} from '../library/scan';
 import { DEFAULT_PROFILE_ID as ME } from '../profiles';
 import { saveProgress } from '../progress';
 import type { RemoteSource } from '../schema';
 import {
   jellyfinAuthorization,
   jellyfinItemId,
+  jellyfinPlayedSince,
   jellyfinPeople,
   jellyfinScan,
   jellyfinStream,
@@ -21,6 +29,7 @@ import {
   reportJellyfinProgress,
   signInJellyfin,
 } from './jellyfin';
+import { isKeyRefused } from './audiobookshelf';
 import { applyRemotePlaces, setRemoteCovers } from './places';
 
 const fixture = (name: string): unknown =>
@@ -194,7 +203,8 @@ describe('Jellyfin', () => {
         : null,
     );
     await reportJellyfinProgress(fetcher, source, 'item', 61_234, 'pause');
-    await markJellyfinPlayed(fetcher, source, 'item');
+    const at = Date.parse('2026-12-23T02:00:00Z');
+    await markJellyfinPlayed(fetcher, source, 'item', at);
     expect(seen[0]?.url.pathname).toBe('/jellyfin/Sessions/Playing/Progress');
     expect(JSON.parse(String(seen[0]?.init?.body))).toMatchObject({
       ItemId: 'item',
@@ -206,6 +216,58 @@ describe('Jellyfin', () => {
       '/jellyfin/UserPlayedItems/item',
       `/jellyfin/Users/${source.userId}/PlayedItems/item`,
     ]);
+    // On new and older servers alike it is dated by when the listener finished, so a book marked
+    // only in part goes on where it stopped when it is sent again.
+    expect(seen.slice(1).map((s) => s.url.searchParams.get('datePlayed'))).toEqual([
+      '2026-12-23T02:00:00.000Z',
+      '2026-12-23T02:00:00.000Z',
+    ]);
+  });
+});
+
+describe('A place that comes late to Jellyfin', () => {
+  const MIN = 60_000;
+  const NOW = Date.parse('2026-12-23T12:00:00Z');
+  /** A server where these items were last played then, its clock this far ahead. */
+  const played = (at: Record<string, number>, aheadMs = 0) =>
+    server((url) =>
+      url.pathname === '/jellyfin/Items'
+        ? Response.json(
+            {
+              Items: (url.searchParams.get('ids') ?? '').split(',').map((Id) => ({
+                Id,
+                UserData: {
+                  PlaybackPositionTicks: 0,
+                  Played: false,
+                  ...(at[Id] ? { LastPlayedDate: new Date(at[Id] + aheadMs).toISOString() } : {}),
+                },
+              })),
+              TotalRecordCount: 2,
+            },
+            { headers: { Date: new Date(NOW + aheadMs).toUTCString() } },
+          )
+        : null,
+    );
+  const since = (at: Record<string, number>, place: number, aheadMs = 0) =>
+    jellyfinPlayedSince(played(at, aheadMs).fetcher, source, ['one', 'two'], place, NOW);
+
+  it('gives way when a part of the book was played on the server since', async () => {
+    expect(await since({ two: NOW - 10 * MIN }, NOW - 20 * MIN)).toBe(true);
+    expect(await since({ two: NOW - 30 * MIN }, NOW - 20 * MIN)).toBe(false);
+    expect(await since({}, NOW - 20 * MIN)).toBe(false);
+  });
+
+  it("isn't taken for older than the start Lelap itself sent just before it", async () => {
+    expect(await since({ one: NOW - 20 * MIN + 5_000 }, NOW - 20 * MIN)).toBe(false);
+    // On a server whose clock runs an hour ahead, too.
+    expect(await since({ one: NOW - 40 * MIN }, NOW - 20 * MIN, 60 * MIN)).toBe(false);
+  });
+
+  it('asks about a long book in several requests', async () => {
+    const ids = Array.from({ length: 120 }, (_, i) => `i${i}`);
+    const { fetcher, seen } = played({ i119: NOW });
+    expect(await jellyfinPlayedSince(fetcher, source, ids, NOW - 20 * MIN, NOW)).toBe(true);
+    expect(seen.length).toBeGreaterThan(1);
   });
 });
 
@@ -288,6 +350,49 @@ describe('Jellyfin in the library', () => {
     );
     applyRemotePlaces(db, ME, newer, 11);
     expect(getBook(db, ME, machine?.id ?? '')?.book.bookPositionMs).toBe(60_000);
+  });
+
+  it('marks a login that stopped working, and a new one keeps the server, books and places', async () => {
+    const { db, rootId, scan } = await scanned();
+    const remote: RemoteSource = { type: 'jellyfin', ...source };
+    applyRemotePlaces(db, ME, scan.places, 10);
+    const shelf = () =>
+      listBooks(db, ME, 'title').map((b) => [
+        b.id,
+        getBook(db, ME, b.id)?.book.bookPositionMs ?? null,
+      ]);
+    const before = shelf();
+    expect(before.some(([, at]) => Number(at) > 0)).toBe(true);
+    const location = listRoots(db)[0]?.location;
+
+    // The password was changed on the server, which ended the token.
+    const changed = server(() => new Response('', { status: 401 }));
+    const error = await listJellyfinItems(changed.fetcher, source).catch((e: unknown) => e);
+    expect(isKeyRefused(error)).toBe(true);
+    expect(setServerRefused(db, rootId, 'login', 11)).toBe(true);
+    expect(setServerRefused(db, rootId, 'login', 12)).toBe(false);
+    // Only SFTP has a host key.
+    expect(setServerRefused(db, rootId, 'host-key', 12)).toBe(false);
+    expect(listRoots(db)[0]?.remote).toEqual({ ...remote, refused: 'login' });
+
+    // Log in: the new token replaces the old one in place, without the mark.
+    updateRemoteRoot(db, rootId, { ...remote, token: 'new-token' }, 13);
+    expect(listRoots(db)).toHaveLength(1);
+    expect(listRoots(db)[0]).toMatchObject({ id: rootId, location });
+    expect(listRoots(db)[0]?.remote).toEqual({ ...remote, token: 'new-token' });
+    expect(shelf()).toEqual(before);
+  });
+
+  it('leaves a new login alone when a request with the old one is refused late', async () => {
+    const { db, rootId } = await scanned();
+    const old: RemoteSource = { type: 'jellyfin', ...source };
+    const renewed: RemoteSource = { ...old, token: 'new-token' };
+    // A scan began with the old token; the listener logged in again while it ran.
+    updateRemoteRoot(db, rootId, renewed, 11);
+    expect(setServerRefused(db, rootId, 'login', 12, old)).toBe(false);
+    expect(listRoots(db)[0]?.remote).toEqual(renewed);
+    expect(setServerRefused(db, rootId, 'login', 13, renewed)).toBe(true);
+    expect(listRoots(db)[0]?.remote).toEqual({ ...renewed, refused: 'login' });
   });
 
   it('finishes a book whose parts are all played on the server', async () => {

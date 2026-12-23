@@ -87,6 +87,12 @@ function entries(text, type, folder) {
   return out;
 }
 
+/** Fails the whole listing: leaving out the rest would mark those books missing. */
+const tooBig = (what) =>
+  new Error(
+    `This folder is larger than Lelap reads: it stopped after ${what}. Enter the address of a folder that holds only your audiobooks.`,
+  );
+
 async function list(settings) {
   const root = folderUrl(settings.url);
   const headers = settings.user
@@ -97,7 +103,8 @@ async function list(settings) {
   const seen = new Set();
   while (queue.length > 0) {
     const { url, path } = queue.shift();
-    if (seen.has(url.href) || seen.size >= MAX_FOLDERS) continue;
+    if (seen.has(url.href)) continue;
+    if (seen.size >= MAX_FOLDERS) throw tooBig('2,000 folders');
     seen.add(url.href);
     const response = await lelap.fetch(url.href, { headers });
     // A folder that can't be read fails the whole listing, so no book is marked missing for it.
@@ -108,7 +115,8 @@ async function list(settings) {
       const entryPath = path ? `${path}/${entry.name}` : entry.name;
       if (entry.folder) {
         queue.push({ url: entry.url, path: entryPath });
-      } else if ((AUDIO.test(entry.name) || IMAGE.test(entry.name)) && files.length < MAX_FILES) {
+      } else if (AUDIO.test(entry.name) || (IMAGE.test(entry.name) && files.length < MAX_FILES)) {
+        if (files.length >= MAX_FILES) throw tooBig('50,000 files');
         files.push({
           path: entryPath,
           url: entry.url.href,

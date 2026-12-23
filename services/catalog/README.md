@@ -85,7 +85,7 @@ read -rs VALUE && pnpm exec cf workers secrets update PODCASTINDEX_SECRET --work
 - the `CLOUDFLARE_ACCOUNT_ID` variable;
 - the `CATALOG_DOMAIN` variable in the `web` environment (`catalog.lelap.app` for lelap.app).
   `cloudflare.config.ts` reads it while building and attaches it as the custom domain, with its
-  DNS record. Leave it unset to use only the `workers.dev` URL.
+  DNS record; the Worker then answers there only. Leave it unset to use the `workers.dev` URL.
 
 The config holds no host, so forks and self-hosters deploy to their own domain. To deploy by hand:
 `CATALOG_DOMAIN=catalog.<domain> pnpm --filter @lelap/catalog run deploy` (`run` matters:

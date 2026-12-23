@@ -30,6 +30,8 @@ import {
   type Op,
   restoreOwnChapterNames,
 } from './ops';
+import { keepWaitingSync } from '../importWaiting';
+import { nameUnnamedServers, newerListsByOne } from '../remote/sharedNames';
 import {
   applySnapshot,
   openSnapshot,
@@ -180,6 +182,29 @@ export function sealMembership(db: Db, now: number): void {
   else if (box.sealing && !isSealed(stored.key)) saveMembership(db, stored, now);
 }
 
+/**
+ * At start: gives servers from add-ons, added before they had one, a name every device shares
+ * (M16). What was synced about their books matched nothing elsewhere, so this device then sends
+ * and reads everything once more; the times stay, so the newest change still wins.
+ */
+export function nameAddonServers(db: Db, now: number): void {
+  db.transaction((tx) => {
+    if (nameUnnamedServers(tx, now) === 0) return;
+    const stored = readMembership(tx);
+    if (!stored) return;
+    // As stored: its key stays sealed, so this works when the key can't be opened just now.
+    const value = JSON.stringify({ ...stored, cursor: 0, pushedAt: 0 });
+    tx.update(syncState).set({ value, updatedAt: now }).where(eq(syncState.key, STATE_KEY)).run();
+    markDone(tx, NAMED_KEY, now);
+  });
+}
+
+/**
+ * Set from when servers got their shared names until everything was sent once more (M16); `read`
+ * once the group was read again.
+ */
+const NAMED_KEY = 'serversNamed';
+
 function member(
   groupId: string,
   key: Uint8Array,
@@ -318,6 +343,14 @@ export async function syncNow(
   const result: SyncResult = { pulled: 0, pushed: 0, handoffs: [] };
 
   let cursor = membership.cursor;
+  // Read from the start, the group's messages bring back what was removed here since: the messages
+  // with those removals are this device's own, which it skips, or not sent yet. So they go again
+  // after each page: the next one may never come.
+  const removed = cursor === 0 ? collectOps(db, -1).filter((op) => op.type === 'delete') : [];
+  const came: Op[] = [];
+  const removeAgain = () => {
+    if (removed.length > 0) applyOps(db, removed, now, newId);
+  };
   for (;;) {
     let page: Awaited<ReturnType<SyncClient['pull']>>;
     try {
@@ -333,6 +366,8 @@ export async function syncNow(
         const snapshot = await readSnapshot(client, membership.groupId, token, enc);
         if (snapshot.covers <= cursor) throw error;
         const applied = applySnapshot(db, snapshot.entries, now, newId);
+        for (const entry of snapshot.entries) for (const op of entry.ops) came.push(op);
+        removeAgain();
         result.pulled += applied.pulled;
         result.handoffs.push(...applied.handoffs);
         cursor = snapshot.covers;
@@ -346,14 +381,27 @@ export async function syncNow(
       if (envelope === null || envelope === 'newer') continue;
       const handoffs = applyOps(db, envelope.ops, now, newId);
       result.pulled += envelope.ops.length;
+      for (const op of envelope.ops) came.push(op);
       for (const h of handoffs) result.handoffs.push({ ...h, deviceName: envelope.name });
     }
+    removeAgain();
     cursor = Math.max(cursor, page.last);
     if (page.messages.length < PULL_LIMIT) break;
   }
 
-  // Once per device: shows a version before M45 kept without their intro and outro.
-  if (!isDone(db, SKIPS_KEY)) {
+  // A place in a book this device doesn't have yet waits for the scan that brings it.
+  if (came.length > 0) keepWaitingSync(db, [...came, ...removed], now);
+  const named = db.select().from(syncState).where(eq(syncState.key, NAMED_KEY)).get();
+  if (named?.value === '1') {
+    db.transaction((tx) => {
+      newerListsByOne(tx);
+      tx.update(syncState).set({ value: 'read' }).where(eq(syncState.key, NAMED_KEY)).run();
+    });
+  }
+
+  // Once per device: shows a version before M45 kept without their intro and outro. It goes by
+  // what this device last sent, which naming the servers cleared, so then it waits a sync.
+  if (!named && !isDone(db, SKIPS_KEY)) {
     await fillSkipsFromGroup(db, client, membership, token, enc, now).catch(() => {});
   }
   // Once per device: own chapter names that beta 11 emptied, from the group's copy (M124).
@@ -394,6 +442,7 @@ export async function syncNow(
   result.pushed = ops.length;
 
   saveMembership(db, { ...current, pushedAt: now, lastSyncAt: now }, now);
+  if (named) db.delete(syncState).where(eq(syncState.key, NAMED_KEY)).run();
   return result;
 }
 

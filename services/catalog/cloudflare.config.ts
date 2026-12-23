@@ -17,7 +17,8 @@ export default defineConfig({
     name,
     compatibilityDate: '2026-11-01',
     entrypoint: './src/index.ts',
-    workersDev: true,
+    workersDev: !domain,
+    previewUrls: !domain,
     ...(domain ? { domains: [domain] } : {}),
     env: {
       SOURCE_URL: bindings.text('https://github.com/lelap-app/lelap'),

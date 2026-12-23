@@ -7,6 +7,7 @@ import {
   duePlaces,
   getBook,
   jellyfinItemId,
+  jellyfinPlayedSince,
   listRoots,
   markJellyfinPlayed,
   nextPlaceDue,
@@ -20,6 +21,7 @@ import {
   RemoteError,
   reportAudiobookshelfProgress,
   reportJellyfinProgress,
+  reportLateAudiobookshelfProgress,
   sameAddonCode,
   ScrobbleTracker,
   startsBeforePlace,
@@ -33,6 +35,7 @@ import { offersPlaces } from '@lelap/sdk';
 import { atServer } from './addresses';
 import { codeFingerprint, sourceManifest } from './addonSources';
 import { withKey } from './audiobookshelf';
+import { withLogin } from './jellyfin';
 import { db } from './db';
 import type { PlayerState } from './platform/audio';
 import { callAddonPlace } from './sandbox';
@@ -157,15 +160,35 @@ export function queueJournalPlace(
 
 type Place = ReturnType<typeof placeToSend> & { retried: boolean };
 
+/**
+ * Whether a place that comes late must give way: the book was played on the server since, and the
+ * next scan brings that place here. Audiobookshelf and add-ons see to it as they save.
+ */
+async function playedSince(root: Root, files: Part[], place: Place): Promise<boolean> {
+  const remote = root.remote;
+  if (!place.retried || remote?.type !== 'jellyfin') return false;
+  const ids = files.flatMap((f) => jellyfinItemId(f.location) ?? []);
+  return withLogin(
+    root.id,
+    remote,
+    atServer(root.id, remote, (at) => jellyfinPlayedSince(send, at, ids, place.at, Date.now())),
+  );
+}
+
 /** Sends one place; false when the server will never take it, such as for a file it dropped. */
-async function sendPlace(root: Root, files: Part[], place: Place, at: number): Promise<boolean> {
+async function sendPlace(root: Root, files: Part[], place: Place): Promise<boolean> {
   const remote = root.remote;
   const finished = place.event === 'finish';
   if (remote?.type === 'jellyfin') {
     if (finished) {
       for (const part of files) {
         const id = jellyfinItemId(part.location);
-        if (id) await atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id));
+        if (!id) continue;
+        await withLogin(
+          root.id,
+          remote,
+          atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id, place.at)),
+        );
       }
       return true;
     }
@@ -179,22 +202,32 @@ async function sendPlace(root: Root, files: Part[], place: Place, at: number): P
         : place.event === 'start'
           ? 'start'
           : 'progress';
-    await atServer(root.id, remote, (at) =>
-      reportJellyfinProgress(send, at, id, file.positionMs, state),
+    await withLogin(
+      root.id,
+      remote,
+      atServer(root.id, remote, (at) =>
+        reportJellyfinProgress(send, at, id, file.positionMs, state),
+      ),
     );
     return true;
   }
   if (remote?.type === 'audiobookshelf') {
     const itemId = audiobookshelfItemId(files[0]?.location ?? '');
     if (!itemId) return false;
+    const whole = {
+      positionMs: place.positionMs,
+      durationMs: files.reduce((sum, p) => sum + Math.max(0, p.durationMs), 0),
+      finished,
+    };
     await withKey(
       root.id,
       atServer(root.id, remote, (at) =>
-        reportAudiobookshelfProgress(send, at.url, at.token, itemId, {
-          positionMs: place.positionMs,
-          durationMs: files.reduce((sum, p) => sum + Math.max(0, p.durationMs), 0),
-          finished,
-        }),
+        place.retried
+          ? reportLateAudiobookshelfProgress(send, at.url, at.token, itemId, {
+              ...whole,
+              at: place.at,
+            })
+          : reportAudiobookshelfProgress(send, at.url, at.token, itemId, whole),
       ),
     );
     return true;
@@ -210,7 +243,7 @@ async function sendPlace(root: Root, files: Part[], place: Place, at: number): P
     const report = addonPlaceReport(root.location, files, {
       location: file.location,
       positionMs: file.positionMs,
-      when: at,
+      when: place.at,
       finished,
     });
     if (!report) return false;
@@ -255,7 +288,9 @@ async function sendDue(now: number, all: boolean): Promise<void> {
     const retried = row.attempts > 0 || now - row.at > LATE_MS;
     const place = { ...placeToSend(db, server.owner, row), retried };
     try {
-      await sendPlace(server.root, files, place, row.at);
+      if (!(await playedSince(server.root, files, place))) {
+        await sendPlace(server.root, files, place);
+      }
       placeDone(db, row);
     } catch (error) {
       if (isPermanent(error)) {

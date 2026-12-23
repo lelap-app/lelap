@@ -82,4 +82,30 @@ describe('sync on Node SQLite', () => {
     expect(await store.group('i'.repeat(32))).toBeNull();
     expect(await store.group('g'.repeat(32))).not.toBeNull();
   });
+
+  it('shares one size limit between unfinished snapshot uploads, as on D1', async () => {
+    const db = new DatabaseSync(':memory:');
+    migrate(db, migrations);
+    const store = sqliteStore(db);
+    const group = 'g'.repeat(32);
+    await store.createGroup(group, 'h', 1_000);
+    await store.append(group, 'd', ['aaaa', 'bbbb'], 2_000);
+    const two = (await store.read(group, 0, 10))[1]?.seq ?? 0;
+    const held = () =>
+      (
+        db.prepare('SELECT SUM(LENGTH(data)) AS bytes FROM snapshot_parts').get() as {
+          bytes: number;
+        }
+      ).bytes;
+    for (let i = 0; i < 5; i++)
+      expect(await store.stageParts(group, `u${i}`, two + 10 - i, 0, ['x'.repeat(40)], 100)).toBe(
+        true,
+      );
+    expect(held()).toBeLessThanOrEqual(100);
+    // One left behind never keeps the next snapshot out.
+    expect(await store.stageParts(group, 'full', two + 50, 0, ['x'.repeat(100)], 100)).toBe(true);
+    expect(await store.stageParts(group, 'next', two, 0, ['snap'], 100)).toBe(true);
+    expect(await store.commitSnapshot(group, 'next', two, 1, 3_000)).toBe(true);
+    expect(held()).toBe(4);
+  });
 });

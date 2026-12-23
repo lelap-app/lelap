@@ -221,6 +221,20 @@ describe('HTTP folder', () => {
     );
     await expect(list()).rejects.toThrow('HTTP 403');
   });
+
+  it('fails a listing larger than the app reads, so no book is marked missing', async () => {
+    const names = (n: number, end: string) => Array.from({ length: n }, (_, i) => `${i}${end}`);
+    const files = run({ url: 'http://nas.local/b/' }, () => ({
+      status: 200,
+      body: page(...names(50_001, '.mp3')),
+    }));
+    await expect(files.list()).rejects.toThrow('it stopped after 50,000 files');
+    const folders = run({ url: 'http://nas.local/b/' }, (url) => ({
+      status: 200,
+      body: url === 'http://nas.local/b/' ? page(...names(2_000, '/')) : page('a.mp3'),
+    }));
+    await expect(folders.list()).rejects.toThrow('it stopped after 2,000 folders');
+  });
 });
 
 // Answers recorded from Navidrome 0.64 with two libraries, “Music Library” and “Audiobooks”.
@@ -238,7 +252,15 @@ describe('Subsonic', () => {
 
   /** A Subsonic server from the recorded answers, checking every token it gets. */
   function navidrome(
-    options: { openSubsonic?: boolean; password?: string; clockAheadMs?: number } = {},
+    options: {
+      openSubsonic?: boolean;
+      password?: string;
+      clockAheadMs?: number;
+      /** This many songs of the genre, in books of 100, in place of the recorded ones. */
+      songs?: number;
+      /** The server's bookmarks by song, instead of the recorded one; it stamps new ones itself. */
+      marks?: Map<string, { position: number; comment: string; changed: string }>;
+    } = {},
   ) {
     const calls: Call[] = [];
     const salts = new Set<string>();
@@ -279,6 +301,20 @@ describe('Subsonic', () => {
         case 'getMusicFolders':
           return json(recorded('getMusicFolders'));
         case 'getSongsByGenre':
+          if (options.songs !== undefined) {
+            const from = Number(params.get('offset'));
+            const count = Math.min(Number(params.get('count')), options.songs - from);
+            const song = Array.from({ length: Math.max(0, count) }, (_, i) => ({
+              id: `s${from + i}`,
+              albumId: `a${Math.floor((from + i) / 100)}`,
+              album: `Book ${Math.floor((from + i) / 100)}`,
+              artist: 'Ada Writer',
+              suffix: 'mp3',
+            }));
+            return json(
+              JSON.stringify({ 'subsonic-response': { status: 'ok', songsByGenre: { song } } }),
+            );
+          }
           return json(
             recorded(
               folder === '2' ? 'getSongsByGenre-Audiobook-folder2' : 'getSongsByGenre-Audiobook',
@@ -289,12 +325,32 @@ describe('Subsonic', () => {
         case 'getAlbum':
           return json(recorded(`getAlbum-${params.get('id')}`));
         case 'getBookmarks':
-          return json(recorded('getBookmarks'));
+          return json(
+            options.marks
+              ? JSON.stringify({
+                  'subsonic-response': {
+                    status: 'ok',
+                    bookmarks: {
+                      bookmark: [...options.marks].map(([id, mark]) => ({
+                        ...mark,
+                        entry: { id },
+                      })),
+                    },
+                  },
+                })
+              : recorded('getBookmarks'),
+          );
         case 'createBookmark':
+          options.marks?.set(params.get('id') ?? '', {
+            position: Number(params.get('position')),
+            comment: params.get('comment') ?? '',
+            changed: new Date().toISOString(),
+          });
           bookmarks.set(params.get('id') ?? '', Number(params.get('position')));
           return json(recorded('ping'));
         case 'deleteBookmark':
           bookmarks.delete(params.get('id') ?? '');
+          options.marks?.delete(params.get('id') ?? '');
           return json(recorded('ping'));
         default:
           return { status: 404, body: '' };
@@ -411,12 +467,24 @@ describe('Subsonic', () => {
     const file = (f: typeof first) => ({ path: f?.path ?? '', url: f?.url ?? '' });
     const book = [file(first), file(second)];
     // The recorded bookmark is on Chapter 2; the listener went back to Chapter 1.
-    await source.place({ file: book[0], files: book, positionMs: 1200, at: 5, finished: false });
+    await source.place({
+      file: book[0],
+      files: book,
+      positionMs: 1200,
+      at: Date.now(),
+      finished: false,
+    });
     expect([...nd.bookmarks]).toEqual([['6OBZNgINrkxkmI2U4zOkfC', 1200]]);
     const deleted = nd.calls.filter((c) => c.method === 'deleteBookmark');
     expect(deleted.map((c) => c.params.get('id'))).toEqual(['4u80kfxwui4N7DyyzPd2G1']);
 
-    await source.place({ file: book[1], files: book, positionMs: 3000, at: 9, finished: true });
+    await source.place({
+      file: book[1],
+      files: book,
+      positionMs: 3000,
+      at: Date.now(),
+      finished: true,
+    });
     expect(nd.bookmarks.size).toBe(0);
   });
 
@@ -430,7 +498,7 @@ describe('Subsonic', () => {
       file,
       files: [file],
       positionMs: 700,
-      at: 5,
+      at: Date.now(),
       finished: false,
     });
     const saved = nd.calls.find((c) => c.method === 'createBookmark');
@@ -457,11 +525,96 @@ describe('Subsonic', () => {
       file: book[0],
       files: book,
       positionMs: 700,
-      at: 5,
+      at: Date.now(),
       finished: false,
     });
     const deleted = nd.calls.filter((c) => c.method === 'deleteBookmark');
     expect(deleted.map((c) => c.params.get('id'))).toEqual(['4u80kfxwui4N7DyyzPd2G1']);
+  });
+
+  it('fails a listing larger than the app reads, so no book is marked missing', async () => {
+    const full = await run(login, navidrome({ songs: 50_000 }).server).list();
+    expect(full.files).toHaveLength(50_000);
+    await expect(run(login, navidrome({ songs: 50_001 }).server).list()).rejects.toThrow(
+      'it stopped after 50,000 files',
+    );
+  });
+
+  describe('with a place that comes late', () => {
+    const MIN = 60_000;
+    const stream = (id: string) =>
+      `http://nas.local:4533/rest/stream?id=${id}&format=raw&v=1.16.1&c=lelap`;
+    const [ONE, TWO] = ['6OBZNgINrkxkmI2U4zOkfC', '4u80kfxwui4N7DyyzPd2G1'];
+    const book = [
+      { path: 'Ada Writer/The Quiet Town/001 Chapter 1.mp3', url: stream(ONE) },
+      { path: 'Ada Writer/The Quiet Town/002 Chapter 2.mp3', url: stream(TWO) },
+    ];
+    /** A server with these bookmarks, and Lelap's add-on on it. */
+    const server = (...marks: [id: string, position: number, comment: string, at: number][]) => {
+      const kept = new Map(
+        marks.map(([id, position, comment, at]) => [
+          id,
+          { position, comment, changed: new Date(at).toISOString() },
+        ]),
+      );
+      const { place, list } = run(login, navidrome({ marks: kept }).server);
+      return {
+        send: (positionMs: number, at: number, finished = false) =>
+          place({ file: book[0], files: book, positionMs, at, finished }),
+        places: () => [...kept].map(([id, mark]) => [id, mark.position]),
+        list,
+      };
+    };
+
+    it("leaves another player's newer bookmark alone", async () => {
+      const theirs = Date.now() - 30 * MIN;
+      const nd = server([TWO, 1500, '', theirs]);
+      expect(await nd.send(700, theirs - MIN)).toEqual({ saved: false });
+      expect(await nd.send(700, theirs - MIN, true)).toEqual({ saved: false });
+      expect(nd.places()).toEqual([[TWO, 1500]]);
+      // A place newer than theirs goes, however late it comes.
+      expect(await nd.send(700, theirs + MIN)).toEqual({ saved: true });
+      expect(nd.places()).toEqual([[ONE, 700]]);
+    });
+
+    it("doesn't take a place Lelap itself sent late for a newer one", async () => {
+      const now = Date.now();
+      const nd = server();
+      // Listened to 60 and 40 minutes ago; both reach the server now, one after the other.
+      expect(await nd.send(600, now - 60 * MIN)).toEqual({ saved: true });
+      expect(await nd.send(1800, now - 40 * MIN)).toEqual({ saved: true });
+      expect(nd.places()).toEqual([[ONE, 1800]]);
+      // An older one still doesn't replace it, such as from Lelap on another device.
+      expect(await nd.send(900, now - 50 * MIN)).toEqual({ saved: false });
+      expect(nd.places()).toEqual([[ONE, 1800]]);
+    });
+
+    it('clears the bookmark of a book that ended before its last place was sent', async () => {
+      const now = Date.now();
+      const nd = server();
+      await nd.send(2900, now - 60 * MIN + 2_000);
+      expect(await nd.send(3000, now - 60 * MIN, true)).toEqual({ saved: true });
+      expect(nd.places()).toEqual([]);
+    });
+
+    it("replaces a bookmark from an older Lelap, which doesn't say when it was listened to", async () => {
+      const now = Date.now();
+      const nd = server([ONE, 600, 'Lelap', now - 10 * MIN]);
+      expect(await nd.send(1800, now - 20 * MIN)).toEqual({ saved: true });
+      expect(nd.places()).toEqual([[ONE, 1800]]);
+    });
+
+    it('lists a place Lelap sent late with the time it was listened to', async () => {
+      const at = Date.now() - 60 * MIN;
+      const nd = server();
+      await nd.send(600, at);
+      const placed = (await nd.list()).files.filter((f) => f.place);
+      expect(placed.map((f) => f.place)).toEqual([{ positionMs: 600, at }]);
+      // A clock that was wrong when it was sent: never later than the server got it.
+      const wrong = server([ONE, 600, `Lelap ${new Date(at + 900 * MIN).toISOString()}`, at]);
+      const times = (await wrong.list()).files.flatMap((f) => (f.place ? [f.place.at] : []));
+      expect(times).toEqual([at]);
+    });
   });
 
   it('puts bookmark times on the phone’s clock when the server’s runs ahead', async () => {
@@ -492,10 +645,25 @@ describe('Emby', () => {
   type Call = { method: string; path: string; url: string; headers: Record<string, string> };
 
   /** An Emby server from the recorded answers, checking the login on every call. */
-  function server(options: { password?: string; nameOrderSkips?: string } = {}) {
+  function server(
+    options: {
+      password?: string;
+      nameOrderSkips?: string;
+      /** This many tracks in the library, in place of the recorded ones. */
+      tracks?: number;
+      clockAheadMs?: number;
+    } = {},
+  ) {
     const calls: Call[] = [];
     const saved = new Map<string, unknown>();
-    const json = (body: string): Reply => ({ status: 200, type: 'application/json', body });
+    const json = (body: string): Reply => ({
+      status: 200,
+      type: 'application/json',
+      body,
+      ...(options.clockAheadMs === undefined
+        ? {}
+        : { date: new Date(Date.now() + options.clockAheadMs).toUTCString() }),
+    });
     // A listing by name that lost an item between pages, with the count Emby gave.
     const skipping = (body: string): string => {
       const all = JSON.parse(body) as { Items: { Id: string }[]; TotalRecordCount: number };
@@ -520,8 +688,25 @@ describe('Emby', () => {
       if (path === '/Users' && token === API_KEY) return json(emby('Users'));
       if (path === `/Users/${USER}/Views`) return json(emby('Views'));
       if (path === `/Users/${USER}/Items` && address.searchParams.get('ParentId') === '3') {
+        if (options.tracks !== undefined) {
+          const from = Number(address.searchParams.get('StartIndex'));
+          const count = Math.min(Number(address.searchParams.get('Limit')), options.tracks - from);
+          const Items = Array.from({ length: Math.max(0, count) }, (_, i) => ({
+            Id: `t${from + i}`,
+            AlbumId: `a${Math.floor((from + i) / 100)}`,
+            Album: `Book ${Math.floor((from + i) / 100)}`,
+            AlbumArtist: 'Ada Writer',
+            Container: 'mp3',
+          }));
+          return json(JSON.stringify({ Items, TotalRecordCount: options.tracks }));
+        }
         const byName = address.searchParams.get('SortBy') === 'SortName';
         return json(byName && options.nameOrderSkips ? skipping(emby('Items-3')) : emby('Items-3'));
+      }
+      const ids = address.searchParams.get('Ids')?.split(',');
+      if (ids && address.searchParams.get('Fields') === 'UserDataLastPlayedDate') {
+        const all = JSON.parse(emby('Items-3')) as { Items: { Id: string }[] };
+        return json(JSON.stringify({ Items: all.Items.filter((i) => ids.includes(i.Id)) }));
       }
       if (path === `/Users/${USER}/Items` && address.searchParams.has('Ids')) {
         return json(emby('Items-folders'));
@@ -659,6 +844,14 @@ describe('Emby', () => {
     expect(String(error)).not.toContain('nas.local');
   });
 
+  it('fails a listing larger than the app reads, so no book is marked missing', async () => {
+    const full = await run(login, server({ tracks: 50_000 }).answer).list();
+    expect(full.files).toHaveLength(50_000);
+    await expect(run(login, server({ tracks: 50_001 }).answer).list()).rejects.toThrow(
+      'it stopped after 50,000 files',
+    );
+  });
+
   it('saves the place as the user’s data, and marks the item played at the end', async () => {
     const recorded = server();
     const source = run(login, recorded.answer);
@@ -677,6 +870,33 @@ describe('Emby', () => {
     expect(recorded.saved.get('10')).toMatchObject({ Played: true, PlaybackPositionTicks: 0 });
   });
 
+  it('leaves a newer place on the server alone when one comes late', async () => {
+    const book = ['11', '10'].map((id, i) => ({
+      path: `Frances Hodgson Burnett/The Secret Garden/00${i + 1} Chapter ${i + 1}.mp3`,
+      url: `http://nas.local:8096/emby/Audio/${id}/stream?static=true`,
+    }));
+    // The recorded place is on Chapter 2 (item 10), set at this time.
+    const theirs = Date.parse('2026-11-18T02:30:00Z');
+    const late = async (at: number, finished = false, clockAheadMs?: number) => {
+      const recorded = server(clockAheadMs === undefined ? {} : { clockAheadMs });
+      const saved = await run(login, recorded.answer).place({
+        file: book[0],
+        files: book,
+        positionMs: 700,
+        at,
+        finished,
+      });
+      return { saved, sent: [...recorded.saved.keys()] };
+    };
+    expect(await late(theirs - 60_000)).toEqual({ saved: { saved: false }, sent: [] });
+    expect(await late(theirs - 60_000, true)).toEqual({ saved: { saved: false }, sent: [] });
+    expect(await late(theirs + 60_000)).toEqual({ saved: { saved: true }, sent: ['11'] });
+    // The end of a book, folded in with a time just before the last place Lelap sent.
+    expect(await late(theirs - 2_000, true)).toEqual({ saved: { saved: true }, sent: ['11'] });
+    // Newer only by the server's clock, which runs an hour ahead.
+    expect((await late(theirs - 60_000, false, 3_600_000)).sent).toEqual(['11']);
+  });
+
   it('signs in again to save a place in a sandbox that never listed the library', async () => {
     const recorded = server();
     const file = {
@@ -687,7 +907,7 @@ describe('Emby', () => {
       file,
       files: [file],
       positionMs: 700,
-      at: 5,
+      at: Date.now(),
       finished: false,
     });
     expect(recorded.calls.map((c) => c.path)).toEqual([
@@ -1087,6 +1307,15 @@ describe('Plex', () => {
     });
     expect(big.saved.map((s) => s.params.get('key'))).toEqual(['112']);
     expect(big.calls.filter((c) => c.url.includes('/library/sections/2/all'))).toHaveLength(1);
+  });
+
+  it('fails a listing larger than the app reads, so no book is marked missing', async () => {
+    const source = await signedIn(world().answer);
+    const full = await run(source.values, world({ pages: 2 }).answer).list();
+    expect(full.files.length).toBeGreaterThan(900);
+    await expect(run(source.values, world({ pages: 101 }).answer).list()).rejects.toThrow(
+      'it stopped after 50,000 files',
+    );
   });
 
   it('hands back the addresses plex.tv names when the form’s no longer answer', async () => {

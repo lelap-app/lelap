@@ -4,7 +4,7 @@ import { and, eq, like } from 'drizzle-orm';
 
 import type { Db } from '../db';
 import { bookIndex, findBook } from '../importers/match';
-import type { LibraryBook } from '../library/queries';
+import { type LibraryBook, onDevice } from '../library/queries';
 import { settings } from '../schema';
 import { type Fetcher, fetchMeta, type InstalledAddon } from './client';
 import { findSources, type Sources, sourceRequests, workIds } from './sources';
@@ -13,7 +13,8 @@ import { findStreamedBook } from './streamed';
 
 /**
  * Where a catalog item can be heard from, for the badge on its cover. `local` is a file or a
- * finished download on this device; `stream` names the first add-on that has a stream for it;
+ * finished download on this device; `stream` names the listener's
+ * server that holds it, or else the first add-on that has a stream for it;
  * `none` means every add-on that could have one answered without.
  */
 export type Availability = { kind: 'local' } | { kind: 'stream'; addon: string } | { kind: 'none' };
@@ -30,11 +31,12 @@ export const sourceCacheKey = (
 ) => `${revision}\n${workKey(work)}`;
 
 /**
- * Finds items already on this device: a streamed book whose download finished, or a book from a
- * library folder with the same title and author. Reads the library once, on the first lookup;
- * make a new one when the library changes.
+ * Finds items already in the library: `local` for a finished download or a book in the phone's
+ * folder, `stream` with the server's name for one on a server of the listener's that is not
+ * downloaded, null for anything else. A book from a folder or server is known by its title and
+ * author. Reads the library once, on the first lookup; make a new one when the library changes.
  */
-export function localLookup(db: Db, profileId: string): (work: WorkRef) => boolean {
+export function libraryLookup(db: Db, profileId: string): (work: WorkRef) => Availability | null {
   let index: Map<string, LibraryBook[]> | null = null;
   let downloaded: Set<string> | null = null;
   const load = () => {
@@ -44,13 +46,15 @@ export function localLookup(db: Db, profileId: string): (work: WorkRef) => boole
     return { index, downloaded };
   };
   // Screens ask again on every render; remember the answers.
-  const answers = new Map<string, boolean>();
-  const lookup = (work: WorkRef) => {
+  const answers = new Map<string, Availability | null>();
+  const lookup = (work: WorkRef): Availability | null => {
     const { index, downloaded } = load();
     const streamed = findStreamedBook(db, work.type, work.id);
-    if (streamed !== null && downloaded.has(streamed)) return true;
-    if (work.type !== 'audiobook') return false;
-    return findBook(index, work.name, work.author ? [work.author] : [])?.source === 'local';
+    if (streamed !== null && downloaded.has(streamed)) return { kind: 'local' };
+    if (work.type !== 'audiobook') return null;
+    const book = findBook(index, work.name, work.author ? [work.author] : []);
+    if (book?.source !== 'local') return null;
+    return onDevice(book) ? { kind: 'local' } : { kind: 'stream', addon: book.server ?? '' };
   };
   return (work) => {
     const key = workKey(work);
