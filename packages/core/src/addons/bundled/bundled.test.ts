@@ -651,11 +651,19 @@ describe('Emby', () => {
       nameOrderSkips?: string;
       /** This many tracks in the library, in place of the recorded ones. */
       tracks?: number;
+      clockAheadMs?: number;
     } = {},
   ) {
     const calls: Call[] = [];
     const saved = new Map<string, unknown>();
-    const json = (body: string): Reply => ({ status: 200, type: 'application/json', body });
+    const json = (body: string): Reply => ({
+      status: 200,
+      type: 'application/json',
+      body,
+      ...(options.clockAheadMs === undefined
+        ? {}
+        : { date: new Date(Date.now() + options.clockAheadMs).toUTCString() }),
+    });
     // A listing by name that lost an item between pages, with the count Emby gave.
     const skipping = (body: string): string => {
       const all = JSON.parse(body) as { Items: { Id: string }[]; TotalRecordCount: number };
@@ -694,6 +702,11 @@ describe('Emby', () => {
         }
         const byName = address.searchParams.get('SortBy') === 'SortName';
         return json(byName && options.nameOrderSkips ? skipping(emby('Items-3')) : emby('Items-3'));
+      }
+      const ids = address.searchParams.get('Ids')?.split(',');
+      if (ids && address.searchParams.get('Fields') === 'UserDataLastPlayedDate') {
+        const all = JSON.parse(emby('Items-3')) as { Items: { Id: string }[] };
+        return json(JSON.stringify({ Items: all.Items.filter((i) => ids.includes(i.Id)) }));
       }
       if (path === `/Users/${USER}/Items` && address.searchParams.has('Ids')) {
         return json(emby('Items-folders'));
@@ -857,6 +870,33 @@ describe('Emby', () => {
     expect(recorded.saved.get('10')).toMatchObject({ Played: true, PlaybackPositionTicks: 0 });
   });
 
+  it('leaves a newer place on the server alone when one comes late', async () => {
+    const book = ['11', '10'].map((id, i) => ({
+      path: `Frances Hodgson Burnett/The Secret Garden/00${i + 1} Chapter ${i + 1}.mp3`,
+      url: `http://nas.local:8096/emby/Audio/${id}/stream?static=true`,
+    }));
+    // The recorded place is on Chapter 2 (item 10), set at this time.
+    const theirs = Date.parse('2026-11-18T02:30:00Z');
+    const late = async (at: number, finished = false, clockAheadMs?: number) => {
+      const recorded = server(clockAheadMs === undefined ? {} : { clockAheadMs });
+      const saved = await run(login, recorded.answer).place({
+        file: book[0],
+        files: book,
+        positionMs: 700,
+        at,
+        finished,
+      });
+      return { saved, sent: [...recorded.saved.keys()] };
+    };
+    expect(await late(theirs - 60_000)).toEqual({ saved: { saved: false }, sent: [] });
+    expect(await late(theirs - 60_000, true)).toEqual({ saved: { saved: false }, sent: [] });
+    expect(await late(theirs + 60_000)).toEqual({ saved: { saved: true }, sent: ['11'] });
+    // The end of a book, folded in with a time just before the last place Lelap sent.
+    expect(await late(theirs - 2_000, true)).toEqual({ saved: { saved: true }, sent: ['11'] });
+    // Newer only by the server's clock, which runs an hour ahead.
+    expect((await late(theirs - 60_000, false, 3_600_000)).sent).toEqual(['11']);
+  });
+
   it('signs in again to save a place in a sandbox that never listed the library', async () => {
     const recorded = server();
     const file = {
@@ -867,7 +907,7 @@ describe('Emby', () => {
       file,
       files: [file],
       positionMs: 700,
-      at: 5,
+      at: Date.now(),
       finished: false,
     });
     expect(recorded.calls.map((c) => c.path)).toEqual([

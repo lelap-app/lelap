@@ -3,7 +3,7 @@
 export const BUNDLED_FILES: { file: string; sha256: string; manifest: unknown }[] = [
   {
     file: 'emby.js',
-    sha256: 'b637e751a2a3160816cbe7a495e2ab52b722004f37ac862970be1f5d74d0ab8d',
+    sha256: '27fe2f58317ff407ca71428d7e8851cea4d8ccc5cef8fe1c0ea53953de8673ec',
     manifest: {
       id: 'app.lelap.emby',
       version: '1.0.0',

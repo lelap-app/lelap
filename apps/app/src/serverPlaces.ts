@@ -7,6 +7,7 @@ import {
   duePlaces,
   getBook,
   jellyfinItemId,
+  jellyfinPlayedSince,
   listRoots,
   markJellyfinPlayed,
   nextPlaceDue,
@@ -20,6 +21,7 @@ import {
   RemoteError,
   reportAudiobookshelfProgress,
   reportJellyfinProgress,
+  reportLateAudiobookshelfProgress,
   sameAddonCode,
   ScrobbleTracker,
   startsBeforePlace,
@@ -158,6 +160,21 @@ export function queueJournalPlace(
 
 type Place = ReturnType<typeof placeToSend> & { retried: boolean };
 
+/**
+ * Whether a place that comes late must give way: the book was played on the server since, and the
+ * next scan brings that place here. Audiobookshelf and add-ons see to it as they save.
+ */
+async function playedSince(root: Root, files: Part[], place: Place): Promise<boolean> {
+  const remote = root.remote;
+  if (!place.retried || remote?.type !== 'jellyfin') return false;
+  const ids = files.flatMap((f) => jellyfinItemId(f.location) ?? []);
+  return withLogin(
+    root.id,
+    remote,
+    atServer(root.id, remote, (at) => jellyfinPlayedSince(send, at, ids, place.at, Date.now())),
+  );
+}
+
 /** Sends one place; false when the server will never take it, such as for a file it dropped. */
 async function sendPlace(root: Root, files: Part[], place: Place): Promise<boolean> {
   const remote = root.remote;
@@ -170,7 +187,7 @@ async function sendPlace(root: Root, files: Part[], place: Place): Promise<boole
         await withLogin(
           root.id,
           remote,
-          atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id)),
+          atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id, place.at)),
         );
       }
       return true;
@@ -197,14 +214,20 @@ async function sendPlace(root: Root, files: Part[], place: Place): Promise<boole
   if (remote?.type === 'audiobookshelf') {
     const itemId = audiobookshelfItemId(files[0]?.location ?? '');
     if (!itemId) return false;
+    const whole = {
+      positionMs: place.positionMs,
+      durationMs: files.reduce((sum, p) => sum + Math.max(0, p.durationMs), 0),
+      finished,
+    };
     await withKey(
       root.id,
       atServer(root.id, remote, (at) =>
-        reportAudiobookshelfProgress(send, at.url, at.token, itemId, {
-          positionMs: place.positionMs,
-          durationMs: files.reduce((sum, p) => sum + Math.max(0, p.durationMs), 0),
-          finished,
-        }),
+        place.retried
+          ? reportLateAudiobookshelfProgress(send, at.url, at.token, itemId, {
+              ...whole,
+              at: place.at,
+            })
+          : reportAudiobookshelfProgress(send, at.url, at.token, itemId, whole),
       ),
     );
     return true;
@@ -265,7 +288,9 @@ async function sendDue(now: number, all: boolean): Promise<void> {
     const retried = row.attempts > 0 || now - row.at > LATE_MS;
     const place = { ...placeToSend(db, server.owner, row), retried };
     try {
-      await sendPlace(server.root, files, place);
+      if (!(await playedSince(server.root, files, place))) {
+        await sendPlace(server.root, files, place);
+      }
       placeDone(db, row);
     } catch (error) {
       if (isPermanent(error)) {
