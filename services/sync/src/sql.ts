@@ -23,6 +23,17 @@ export const SQL = {
   /** A new upload makes other unfinished ones for the same or an older point pointless. */
   dropOtherUploads: `DELETE FROM snapshot_parts WHERE group_id = ?1 AND covers <= ?2 AND upload <> ?3
       AND upload <> (SELECT snapshot_upload FROM groups WHERE id = ?1)`,
+  /**
+   * The group's unfinished uploads share one size limit. When `?6` more bytes as parts `?4` up to
+   * `?5` would pass it, the others make way for the one being written, so one that was left
+   * behind never blocks the next snapshot. Runs in the batch that adds the parts.
+   */
+  makeRoom: `DELETE FROM snapshot_parts WHERE group_id = ?1 AND upload <> ?2
+      AND upload <> (SELECT snapshot_upload FROM groups WHERE id = ?1)
+      AND ?3 > (SELECT snapshot_seq FROM groups WHERE id = ?1)
+      AND ?6 + (SELECT COALESCE(SUM(LENGTH(data)), 0) FROM snapshot_parts
+        WHERE group_id = ?1 AND upload <> (SELECT snapshot_upload FROM groups WHERE id = ?1)
+          AND NOT (upload = ?2 AND idx >= ?4 AND idx < ?5)) > ?7`,
   // Checked here as well as in the route, so a part never lands once its snapshot is not newer.
   putPart: `INSERT OR REPLACE INTO snapshot_parts (group_id, upload, covers, idx, data)
       SELECT ?1, ?2, ?3, ?4, ?5 WHERE ?3 > (SELECT snapshot_seq FROM groups WHERE id = ?1)`,
