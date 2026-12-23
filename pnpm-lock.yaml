@@ -712,8 +712,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/sdk
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -737,8 +737,8 @@ importers:
   services/proxy:
     dependencies:
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261214.1
@@ -759,8 +759,8 @@ importers:
   services/status:
     dependencies:
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261214.1
@@ -787,8 +787,8 @@ importers:
   services/sync:
     dependencies:
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261214.1
@@ -827,8 +827,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/sdk
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261214.1
@@ -849,8 +849,8 @@ importers:
   services/updates:
     dependencies:
       hono:
-        specifier: ^4.13.23
-        version: 4.13.23
+        specifier: ^5.0.3
+        version: 5.0.3
     devDependencies:
       '@cloudflare/workers-types':
         specifier: ^5.20261214.1
@@ -4966,9 +4966,9 @@ packages:
   hls.js@1.7.5:
     resolution: {integrity: sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==}
 
-  hono@4.13.23:
-    resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -12889,7 +12889,7 @@ snapshots:
 
   hls.js@1.7.5: {}
 
-  hono@4.13.23: {}
+  hono@5.0.3: {}
 
   hookified@1.15.1: {}
 
