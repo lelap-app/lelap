@@ -154,3 +154,29 @@ offline, the background engine, sync on one device, and UI features.
 - **Notes:** a home sync server on plain http is refused unless a server at the same address was
   added in the app, and the Sync page then shows the raw “fetch failed: …”. The pairing code's
   countdown keeps `uiautomator dump` from finding an idle screen; take a screenshot.
+
+### Round 6 (2026-12-23)
+
+- **Build:** release builds of the 0.1.6 code with the dependency updates of
+  [#406](https://github.com/lelap-app/lelap/pull/406), signed with a debug key, on one Android 17
+  emulator. The fixes below were added as they came. Made-up books and shows from small servers on
+  the Mac: WebDAV, a stand-in for Navidrome, a podcast feed and an add-on whose links die. Not on a
+  phone, and not against a real server.
+- **Passed:** 55 checks, first those where a listener could lose a place, a download or a login:
+  M2, M3, M4, M5, M9, M10, M16, M24, M29, M47, M53, M63, M64, M65, M82, M100, M123 and M128. Three
+  of them only with a fix below.
+- **Found and fixed:** downloads inside the library folder came in as extra books
+  ([#429](https://github.com/lelap-app/lelap/pull/429)); a download that finished after the folder
+  changed was fetched again ([#431](https://github.com/lelap-app/lelap/pull/431)); a pause with
+  Lelap closed didn't always reach the server, and a late place could replace a newer one
+  ([#434](https://github.com/lelap-app/lelap/pull/434)); a book that stopped with an error started
+  by itself when its download finished, and couldn't be played after a new login until a restart
+  ([#435](https://github.com/lelap-app/lelap/pull/435)); a pause while a streamed book waited for
+  data wasn't sent ([#437](https://github.com/lelap-app/lelap/pull/437)).
+- **Not tried:** the official files of earlier versions (M16's update from 0.1.5, M40), an HTTP
+  folder, Android Auto, casting, long listening with the screen off, and a failed download in the
+  diagnostics log (M47).
+- **Notes:** small wording faults left: importing one podcast says “1 podcasts added”, and a feed
+  on plain http shows “fetch failed: …” before the reason. A pause in flight mode counts as late
+  after 30 seconds, so wait longer than that before going back online. `uiautomator` finds no idle
+  screen when two dumps run at once.
