@@ -70,7 +70,7 @@ import { copyTo, NETFS_ERRORS } from './platform/netfs';
 import { fileAccess } from './remote';
 import { forgetServerPlaceParts } from './serverPlaces';
 import { saveWebCover } from './webCovers';
-import { checkPlainHttp, updatePlainHttp } from './plainHttp';
+import { updatePlainHttp } from './plainHttp';
 
 export type ScanResult = { added: number; missing: number } | { error: 'permission' | 'no-folder' };
 
@@ -199,12 +199,10 @@ async function fetchFolderCover(root: Root, file: ListedFile): Promise<string | 
   try {
     if (root.remote?.type === 'smb' || root.remote?.type === 'sftp') {
       await copyTo(access.uri, access.headers, pathOf(part));
-    } else if (hasDigestLogin(access.headers)) {
-      // Expo can't answer a Digest login (M135); the native code does.
-      await saveRemote(access.uri, access.headers, pathOf(part));
     } else {
-      checkPlainHttp(access.uri);
-      await File.downloadFileAsync(access.uri, part, { headers: access.headers });
+      // Not Expo's download: it can't answer a Digest login (M135), and follows a redirect
+      // without asking whether plain http may go there (M19).
+      await saveRemote(access.uri, access.headers, pathOf(part));
     }
     await part.move(target);
   } catch (error) {
