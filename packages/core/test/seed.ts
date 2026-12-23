@@ -59,3 +59,13 @@ export function seedBook(
   }
   return bookId;
 }
+
+/** Turns the test root into a server of the listener's, so its books stream until downloaded. */
+export function putOnServer(db: Db, name = 'Attic'): void {
+  db.update(libraryRoots)
+    .set({
+      name,
+      remote: { type: 'webdav', url: 'https://dav.example', username: '', password: '' },
+    })
+    .run();
+}

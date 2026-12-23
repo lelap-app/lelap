@@ -13,8 +13,8 @@ export {
   takesSecondAddress,
   tryAddresses,
 } from './addresses';
-export { basicAuth, type Fetch as RemoteFetch, RemoteError } from './http';
-export { listS3, objectUrl, parseS3Uri, presignGet, type S3Source } from './s3';
+export { basicAuth, type Fetch as RemoteFetch, isLoginRefused, RemoteError } from './http';
+export { checkS3, listS3, objectUrl, parseS3Uri, presignGet, type S3Source } from './s3';
 export { checkWebdav, listWebdav, webdavHeaders, type WebdavSource } from './webdav';
 export {
   DEFAULT_PORT as NETFS_DEFAULT_PORT,

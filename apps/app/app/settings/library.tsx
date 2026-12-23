@@ -28,7 +28,7 @@ import { chooseFolder, scanLibrary, scanProblem } from '../../src/scan';
 import { LinkRow, Row, SectionHeader, SettingsPage } from '../../src/settings/rows';
 import { useSettingsState } from '../../src/settings/state';
 
-/** A server that refused the login Lelap keeps for it (SMB, SFTP, Jellyfin). */
+/** A server that refused the login Lelap keeps for it (all but add-ons and Audiobookshelf). */
 const refusedLogin = (remote: RemoteSource | null) =>
   remote !== null && 'refused' in remote && remote.refused === 'login';
 
@@ -83,7 +83,7 @@ export default function LibrarySettings() {
           <Row label={t('Look for new and changed files')}>
             <TextButton
               text={scanning ? t('Scanning…') : t('Rescan')}
-              disabled={scanning || !root}
+              disabled={scanning || (!root && servers.length === 0)}
               onPress={() => void rescan()}
             />
           </Row>
