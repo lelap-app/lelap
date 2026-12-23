@@ -475,6 +475,36 @@ describe('downloads from a server of the listener’s own', () => {
     expect(keepSavedParts(db, bookId, 80)).toBeNull();
   });
 
+  it('finds each part’s file again when the SD card comes back (M10)', () => {
+    const out = status(bookId, { state: 'stopped', unavailable: true });
+    const back = (files: string[], now: number) =>
+      applyDownloadStatuses(db, DIR, [status(bookId, { state: 'done', files })], now);
+    downloadAll(10);
+    // Before its new part is downloaded, and after.
+    gainFile(0);
+    applyDownloadStatuses(db, DIR, [out], 20);
+    expect(paths()).toEqual([null, null, null]);
+    back(['001.mp3', '002.mp3'], 30);
+    expect(paths()).toEqual(at(null, '001.mp3', '002.mp3'));
+    const files = downloadAll(40);
+    expect(files).toEqual(['new.mp3', '001.mp3', '002.mp3']);
+    applyDownloadStatuses(db, DIR, [out], 50);
+    // Asked again meanwhile, the parts keep their names.
+    expect(planDownload(db, bookId).files.map((f) => f.name)).toEqual(files);
+    expect(keepSavedParts(db, bookId, 52)?.files.map((f) => f.name)).toEqual(files);
+    applyDownloadStatuses(db, DIR, [out], 55);
+    back(files, 60);
+    expect(paths()).toEqual(at(...files));
+    // Removed while the card is out, the book starts over with the next download.
+    applyDownloadStatuses(db, DIR, [out], 70);
+    removeDownload(db, bookId, 80);
+    expect(planDownload(db, bookId).files.map((f) => f.name)).toEqual([
+      '001.mp3',
+      '002.mp3',
+      '003.mp3',
+    ]);
+  });
+
   it('gives a new part no other part’s file when one also left the server (M10)', () => {
     downloadAll(10);
     const done = status(bookId, { state: 'done', files: ['001.mp3', '002.mp3'] });
