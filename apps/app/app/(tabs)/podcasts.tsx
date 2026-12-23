@@ -128,14 +128,17 @@ export default function PodcastsScreen() {
                     onPress={() => void add()}
                   />
                 </View>
-                <View className="flex-row gap-4">
+                {/* Side by side, or one under the other when the text is large. */}
+                <View className="flex-row flex-wrap gap-x-4 gap-y-2">
                   <TextButton
+                    className="max-w-full"
                     text={t('Bring podcasts from another app')}
                     disabled={busy}
                     onPress={() => void importFile()}
                   />
                   {subs.length > 0 && (
                     <TextButton
+                      className="max-w-full"
                       text={t('Save your podcasts as a file')}
                       onPress={() => void shareText('lelap-subscriptions.opml', exportOpml())}
                     />
