@@ -505,6 +505,27 @@ describe('downloads from a server of the listener’s own', () => {
     ]);
   });
 
+  it('streams a book whose new parts failed while the SD card is out (M10)', () => {
+    downloadAll(10);
+    gainFile(2);
+    requestDownload(db, planDownload(db, bookId), null, 20);
+    const failed = { state: 'failed' as const, error: 'No space left.' };
+    const files = ['001.mp3', '002.mp3'];
+    applyDownloadStatuses(db, DIR, [status(bookId, { ...failed, files })], 30);
+    expect(paths()).toEqual(at('001.mp3', '002.mp3', null));
+
+    const out = status(bookId, { ...failed, unavailable: true });
+    expect(applyDownloadStatuses(db, DIR, [out], 40).changed).toEqual([bookId]);
+    expect(paths()).toEqual([null, null, null]);
+    expect(getDownload(db, bookId)).toMatchObject({ state: 'failed', error: 'No space left.' });
+    expect(applyDownloadStatuses(db, DIR, [out], 50).changed).toEqual([]);
+
+    const back = status(bookId, { ...failed, files });
+    expect(applyDownloadStatuses(db, DIR, [back], 60).changed).toEqual([bookId]);
+    expect(paths()).toEqual(at('001.mp3', '002.mp3', null));
+    expect(applyDownloadStatuses(db, DIR, [back], 70).changed).toEqual([]);
+  });
+
   it('gives a new part no other part’s file when one also left the server (M10)', () => {
     downloadAll(10);
     const done = status(bookId, { state: 'done', files: ['001.mp3', '002.mp3'] });
