@@ -686,13 +686,15 @@ export function setAudiobookshelfKeyRefused(
 /**
  * Marks an SMB, SFTP or Jellyfin server that refused its login (or, for SFTP, showed another host
  * key), or clears the mark once a request worked; Settings shows it. The sealed login is left as it
- * is. Returns whether anything changed.
+ * is. `asked` is the server as the request had it: a login entered again since then is not marked
+ * for the old one's refusal. Returns whether anything changed.
  */
 export function setServerRefused(
   db: Db,
   rootId: string,
   refused: 'login' | 'host-key' | null,
   now: number,
+  asked?: RemoteSource | null,
 ): boolean {
   const row = db.select().from(libraryRoots).where(eq(libraryRoots.id, rootId)).get();
   const remote = row?.remote;
@@ -700,6 +702,9 @@ export function setServerRefused(
     return false;
   if ((remote.refused ?? null) === refused) return false;
   if (remote.type !== 'sftp' && refused === 'host-key') return false;
+  if (refused === 'login' && asked && secretBox().open(secretOf(remote)) !== secretOf(asked)) {
+    return false;
+  }
   const rest = { ...remote };
   delete rest.refused;
   db.update(libraryRoots)

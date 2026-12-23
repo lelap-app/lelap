@@ -169,6 +169,7 @@ async function sendPlace(root: Root, files: Part[], place: Place, at: number): P
         if (!id) continue;
         await withLogin(
           root.id,
+          remote,
           atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id)),
         );
       }
@@ -186,6 +187,7 @@ async function sendPlace(root: Root, files: Part[], place: Place, at: number): P
           : 'progress';
     await withLogin(
       root.id,
+      remote,
       atServer(root.id, remote, (at) =>
         reportJellyfinProgress(send, at, id, file.positionMs, state),
       ),
