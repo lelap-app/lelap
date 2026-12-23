@@ -345,7 +345,8 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
         problems.set(root.id, error instanceof Error ? error.message : String(error));
       }
       // A refused login or a changed host key shows in Settings until a scan works again.
-      if (isCode(error, NETFS_ERRORS.login)) setServerRefused(db, root.id, 'login', Date.now());
+      if (isCode(error, NETFS_ERRORS.login))
+        setServerRefused(db, root.id, 'login', Date.now(), root.remote);
       if (isCode(error, NETFS_ERRORS.hostKeyChanged)) {
         setServerRefused(db, root.id, 'host-key', Date.now());
       }
@@ -420,6 +421,7 @@ async function scanJellyfin(
   if (root.needsLogin) throw new Error(t('The Jellyfin login is needed again.'));
   const items = await withLogin(
     root.id,
+    remote,
     atServer(root.id, remote, (at) => listJellyfinItems((u, i) => fetch(u, i), at)),
   );
   const scan = jellyfinScan(remote, items);
