@@ -45,6 +45,27 @@ export type NativeDownloadStatus = {
   error: string | null;
 };
 
+const POLL_MOVING_MS = 1_500;
+const POLL_STAYING_MS = 10_000;
+
+/**
+ * How often to ask where downloads are while some are not in the chosen folder. A download that was
+ * running when the folder changed moves a few seconds after it finishes, with nothing on the app's
+ * side to say so: until the app looks, the book plays from the old copy and takes up twice the
+ * space.
+ */
+export function moveCheckInterval(location: {
+  moving: boolean;
+  waiting: number;
+  available: boolean;
+  error: string | null;
+}): number | false {
+  if (location.moving) return POLL_MOVING_MS;
+  // A folder out of reach or a move that stopped waits for the listener, not for time.
+  if (location.waiting === 0 || !location.available || location.error) return false;
+  return POLL_STAYING_MS;
+}
+
 /** A URI the player and image views read: content URIs as they are, paths as `file://`. */
 export const localFileUri = (path: string): string =>
   path.startsWith('content://') ? path : `file://${path}`;
