@@ -351,7 +351,7 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
         isCode(error, NETFS_ERRORS.login) ||
         ((kind === 'webdav' || kind === 's3') && isLoginRefused(kind, error))
       ) {
-        setServerRefused(db, root.id, 'login', Date.now());
+        setServerRefused(db, root.id, 'login', Date.now(), root.remote);
       }
       if (isCode(error, NETFS_ERRORS.hostKeyChanged)) {
         setServerRefused(db, root.id, 'host-key', Date.now());
@@ -427,6 +427,7 @@ async function scanJellyfin(
   if (root.needsLogin) throw new Error(t('The Jellyfin login is needed again.'));
   const items = await withLogin(
     root.id,
+    remote,
     atServer(root.id, remote, (at) => listJellyfinItems((u, i) => fetch(u, i), at)),
   );
   const scan = jellyfinScan(remote, items);

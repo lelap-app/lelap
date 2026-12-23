@@ -329,6 +329,18 @@ describe('Jellyfin in the library', () => {
     expect(shelf()).toEqual(before);
   });
 
+  it('leaves a new login alone when a request with the old one is refused late', async () => {
+    const { db, rootId } = await scanned();
+    const old: RemoteSource = { type: 'jellyfin', ...source };
+    const renewed: RemoteSource = { ...old, token: 'new-token' };
+    // A scan began with the old token; the listener logged in again while it ran.
+    updateRemoteRoot(db, rootId, renewed, 11);
+    expect(setServerRefused(db, rootId, 'login', 12, old)).toBe(false);
+    expect(listRoots(db)[0]?.remote).toEqual(renewed);
+    expect(setServerRefused(db, rootId, 'login', 13, renewed)).toBe(true);
+    expect(listRoots(db)[0]?.remote).toEqual({ ...renewed, refused: 'login' });
+  });
+
   it('finishes a book whose parts are all played on the server', async () => {
     const { db, scan } = await scanned();
     const dickens = listBooks(db, ME, 'title')[0];
