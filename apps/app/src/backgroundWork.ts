@@ -1,12 +1,12 @@
 // What the tasks in background.ts do: the refresh, and the server tasks the playback service asks
 // for (M123). Loaded when one runs, with or without a screen.
-import { appErrorEvent } from '@lelap/core';
+import { appErrorEvent, sendPlacesInTask } from '@lelap/core';
 import * as BackgroundTask from 'expo-background-task';
 import { AppState } from 'react-native';
 
 import { addWork } from './addons';
 import { refreshWanted } from './availability';
-import { openDb } from './db';
+import { db, openDb } from './db';
 import { loadDiagnosticsSwitch, logDiagnostic } from './diagnostics';
 import { foldJournal, playBook, relocateBook } from './player';
 import { refreshPodcasts } from './podcasts';
@@ -57,7 +57,11 @@ export async function runServerTask(data: ServerTask | undefined): Promise<void>
     } else {
       // With the app on screen its own player reports already queued the pause.
       if (AppState.currentState !== 'active') await foldJournal(false).catch(() => {});
-      await flushServerPlaces(true);
+      await sendPlacesInTask(
+        db,
+        () => flushServerPlaces(true),
+        (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      );
     }
   } catch (error) {
     logDiagnostic(appErrorEvent(error, 'error'));
