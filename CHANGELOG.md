@@ -2,6 +2,63 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.1.6 (2026-12-23)
+
+Your own servers: books keep their place across devices and reinstalls, and a server that refuses
+your login says so. It changes the app’s Android code, so 0.1.5 can’t get it over the air: install
+the new APK, or the update from Google Play. No database changes and no new permissions.
+
+Update Lelap on all your devices: places in books from Subsonic, OPDS, HTTP folder, Emby and Plex
+servers only match between devices that both have this version.
+
+### New
+
+- When Jellyfin, a WebDAV server or an S3 bucket stops taking your login, such as after a new
+  password, Settings says so and has a “Log in” button. The server, its books and your places stay.
+  (#414, #422)
+- A downloaded book that got new files on your server says so, and “Download new parts” fetches only
+  those. (#411)
+- A podcast from an add-on that has no feed address shows its episodes. (#419)
+
+### Improved
+
+- Books from Subsonic, OPDS, HTTP folder, Emby and Plex servers keep their places, bookmarks, tags,
+  lists and ratings between synced devices, and when you add the server again after a reinstall. A
+  backup file made before this version still can’t match them. (#420)
+- A place, bookmark, tag or Up next entry that syncs before its book is on the device waits up to 90
+  days for it, instead of being lost. (#424)
+- Books on your own server count as on the phone only once they are downloaded: in smart lists with
+  “Ready offline only”, in Android Auto and on covers. Without a connection the Library dims the
+  others. (#410)
+- An open Sync page says when another device has reset sync. (#412)
+
+### Fixed
+
+- A place that reaches your server late, such as after flight mode, no longer replaces a newer one
+  from another player on Subsonic, Jellyfin, Audiobookshelf and Emby. (#416, #423)
+- A Plex, Emby, Subsonic or HTTP folder library with more than 50,000 files no longer has its other
+  books marked as missing. The server’s row in Settings says that the library is too large, and new
+  books don’t appear until you narrow it down. (#417)
+- Rescan in Settings works with only servers and no folder on the phone. (#410)
+- The buttons that import and export podcasts stay on the screen with large text. (#418)
+- Covers from servers and catalogs follow the same rule about plain http as everything else, also
+  when the server sends them on to another address. (#413)
+
+### Self-hosting and add-on developers
+
+- The sync server limits how much a group’s unfinished uploads may take up together.
+- On Cloudflare, a service with its own domain no longer answers on `workers.dev` as well. Without
+  one it still does.
+- Signing in to Hardcover is limited to 10 tries per address in 10 minutes. (#403)
+- The in-app add-on example asks for your server’s address in a form. (#409)
+
+### Known issues
+
+- Plex still takes a late place over a newer one of its own.
+- The changes to servers and sync were tested with stand-in servers, not yet with real ones.
+- Casting, Bluetooth and a whole night with the sleep timer haven’t been checked on a real phone for
+  this release yet; that comes before 1.0.
+
 ## 0.1.5 (2026-12-21)
 
 Fixes from test round 4, downloads from your own servers, and plain http to servers at home. It
