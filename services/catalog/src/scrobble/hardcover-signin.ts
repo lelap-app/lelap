@@ -1,6 +1,7 @@
 // The Hardcover sign-in pages, from the button to coming back.
 import { AddonError, allowedReturn, decodeConfig, encodeConfig, PAGE_STYLE } from '@lelap/sdk';
 
+import { addressKey } from '../address';
 import type { Grants } from './hardcover-grants';
 import {
   challengeFor,
@@ -101,7 +102,7 @@ export function hardcoverSignIn(
   const trades = new Map<string, { since: number; count: number }>();
   const mayTrade = (request: Request) => {
     // Cloudflare sets this; without it (Docker) every caller shares one count.
-    const address = request.headers.get('CF-Connecting-IP') ?? '';
+    const address = addressKey(request.headers.get('CF-Connecting-IP') ?? '');
     const at = now();
     let entry = trades.get(address);
     if (!entry || at - entry.since >= SIGN_IN_MS) {

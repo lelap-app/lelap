@@ -123,28 +123,56 @@ export function parseS3Uri(uri: string): { bucket: string; key: string } | null 
   return m?.[1] && m[2] ? { bucket: m[1], key: m[2] } : null;
 }
 
+/** S3's name for an error, such as `InvalidAccessKeyId`; undefined when the answer has none. */
+async function errorCode(response: Response): Promise<string | undefined> {
+  try {
+    const error = asArray((await parseXml(await response.text())).Error).find(isNode);
+    return textOf(error?.Code) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** One page of the bucket's list, signed with the keys. */
+async function listPage(
+  fetcher: Fetch,
+  source: S3Source,
+  query: Record<string, string>,
+  now: number,
+): Promise<string> {
+  const url = objectUrl(source, '');
+  const { amzDate, day } = stamps(now);
+  const headers = { host: url.host, 'x-amz-content-sha256': EMPTY_HASH, 'x-amz-date': amzDate };
+  const signature = sign(source, url, query, headers, EMPTY_HASH, amzDate, day);
+  const scope = `${day}/${source.region}/s3/aws4_request`;
+  const response = await fetcher(`${url.origin}${url.pathname}?${canonicalQuery(query)}`, {
+    headers: {
+      'x-amz-content-sha256': EMPTY_HASH,
+      'x-amz-date': amzDate,
+      Authorization: `AWS4-HMAC-SHA256 Credential=${source.accessKeyId}/${scope}, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=${signature}`,
+    },
+  });
+  if (!response.ok) throw failure(response.status, 'S3 bucket', await errorCode(response));
+  return response.text();
+}
+
+const prefixOf = (source: S3Source) => source.prefix.replace(/^\/+/, '');
+
+/** Checks the address and the keys by asking for one object only. */
+export async function checkS3(fetcher: Fetch, source: S3Source, now: number): Promise<void> {
+  const query = { 'list-type': '2', 'max-keys': '1', prefix: prefixOf(source) };
+  await listPage(fetcher, source, query, now);
+}
+
 /** Every object below the prefix, as library files (`s3://bucket/key`, signed when played). */
 export async function listS3(fetcher: Fetch, source: S3Source, now: number): Promise<ListedFile[]> {
-  const prefix = source.prefix.replace(/^\/+/, '');
+  const prefix = prefixOf(source);
   const files: ListedFile[] = [];
   let token: string | undefined;
   do {
-    const url = objectUrl(source, '');
     const query: Record<string, string> = { 'list-type': '2', prefix };
     if (token) query['continuation-token'] = token;
-    const { amzDate, day } = stamps(now);
-    const headers = { host: url.host, 'x-amz-content-sha256': EMPTY_HASH, 'x-amz-date': amzDate };
-    const signature = sign(source, url, query, headers, EMPTY_HASH, amzDate, day);
-    const scope = `${day}/${source.region}/s3/aws4_request`;
-    const response = await fetcher(`${url.origin}${url.pathname}?${canonicalQuery(query)}`, {
-      headers: {
-        'x-amz-content-sha256': EMPTY_HASH,
-        'x-amz-date': amzDate,
-        Authorization: `AWS4-HMAC-SHA256 Credential=${source.accessKeyId}/${scope}, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=${signature}`,
-      },
-    });
-    if (!response.ok) throw failure(response.status, 'S3 bucket');
-    const doc = await parseXml(await response.text());
+    const doc = await parseXml(await listPage(fetcher, source, query, now));
     const result = asArray(doc.ListBucketResult).find(isNode);
     for (const item of asArray(result?.Contents).filter(isNode)) {
       const key = textOf(item.Key);

@@ -77,7 +77,8 @@ export type Box = {
   isolated: boolean;
   /** Runs in a WebView without a screen (M123), not in the host component's. */
   screenless: boolean;
-  waiting: (() => void)[];
+  /** Calls that wait for the add-on to start. */
+  waiting: { go: () => void; fail: (e: Error) => void }[];
   calls: Map<string, Call>;
 };
 
@@ -157,6 +158,9 @@ export function closeSandbox(id: string): void {
     clearTimeout(call.timer);
     call.reject(new Error(t('The add-on stopped.')));
   }
+  // Those still waiting for it to start would otherwise wait out their time, and a place report
+  // holds up every place after it (M123).
+  for (const { fail } of box.waiting.splice(0)) fail(new Error(t('The add-on stopped.')));
   if (box.screenless) screenlessSandbox?.close(box.key);
   boxes.delete(id);
   changed();
@@ -223,7 +227,7 @@ export function sandboxMessage(key: string, data: string): void {
     if (box.ready) return;
     box.ready = true;
     box.isolated = m.isolated === true;
-    for (const go of box.waiting.splice(0)) go();
+    for (const { go } of box.waiting.splice(0)) go();
   } else if (m.t === 'result' && m.id) {
     const call = box.calls.get(m.id);
     if (!call) return;
@@ -288,9 +292,15 @@ async function call(
         () => reject(new Error(t('The add-on did not start.'))),
         CALL_TIMEOUT_MS,
       );
-      box.waiting.push(() => {
-        clearTimeout(timer);
-        resolve();
+      box.waiting.push({
+        go: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        fail: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
       });
     });
   }

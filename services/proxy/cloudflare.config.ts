@@ -11,7 +11,8 @@ export default defineConfig({
     name: 'lelap-proxy',
     compatibilityDate: '2026-11-01',
     entrypoint: './src/index.ts',
-    workersDev: true,
+    workersDev: !domain,
+    previewUrls: !domain,
     ...(domain ? { domains: [domain] } : {}),
     env: {
       // The web app's origin, such as https://listen.example.org; `*` allows any.

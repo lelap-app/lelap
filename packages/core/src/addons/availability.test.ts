@@ -2,6 +2,7 @@ import type { Manifest } from '@lelap/sdk';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../../test/db';
+import { putOnServer, seedBook } from '../../test/seed';
 import type { Db } from '../db';
 import { DEFAULT_PROFILE_ID as ME } from '../profiles';
 import { books, downloads } from '../schema';
@@ -11,7 +12,7 @@ import {
   type Availability,
   checkWanted,
   listWanted,
-  localLookup,
+  libraryLookup,
   rememberWanted,
   SourceCache,
   streamAvailability,
@@ -55,7 +56,7 @@ const work = (id: string, name = id, author?: string): WorkRef => ({
   ...(author ? { author } : {}),
 });
 
-describe('localLookup', () => {
+describe('libraryLookup', () => {
   let db: Db;
   beforeEach(() => {
     db = createTestDb();
@@ -85,14 +86,27 @@ describe('localLookup', () => {
         updatedAt: 1,
       })
       .run();
-    const isLocal = localLookup(db, ME);
-    expect(isLocal(work('ol:OL1W', 'Walden'))).toBe(true);
-    expect(isLocal(work('ol:OL2W', 'Dune', 'Herbert, Frank'))).toBe(true);
-    expect(isLocal(work('ol:OL3W', 'Emma'))).toBe(false);
+    const find = libraryLookup(db, ME);
+    expect(find(work('ol:OL1W', 'Walden'))).toEqual({ kind: 'local' });
+    expect(find(work('ol:OL2W', 'Dune', 'Herbert, Frank'))).toEqual({ kind: 'local' });
+    expect(find(work('ol:OL3W', 'Emma'))).toBeNull();
 
     // A hidden book no longer counts, so a wanted book asks the add-ons for a source.
     hideBooks(db, ME, ['b2'], 2);
-    expect(localLookup(db, ME)(work('ol:OL2W', 'Dune', 'Herbert, Frank'))).toBe(false);
+    expect(libraryLookup(db, ME)(work('ol:OL2W', 'Dune', 'Herbert, Frank'))).toBeNull();
+  });
+
+  it('names the server of a book that is not downloaded (M10)', () => {
+    const bookId = seedBook(db, 'Dune', [{ location: 'd', durationMs: 1 }]);
+    putOnServer(db, 'Attic');
+    expect(libraryLookup(db, ME)(work('ol:OL2W', 'Dune'))).toEqual({
+      kind: 'stream',
+      addon: 'Attic',
+    });
+    db.insert(downloads)
+      .values({ bookId, state: 'done', bytesTotal: 1, requestedAt: 1, updatedAt: 1 })
+      .run();
+    expect(libraryLookup(db, ME)(work('ol:OL2W', 'Dune'))).toEqual({ kind: 'local' });
   });
 
   it('does not count a streamed book that is not downloaded', () => {
@@ -103,7 +117,7 @@ describe('localLookup', () => {
       now: 1,
       newId: () => 'b1',
     });
-    expect(localLookup(db, ME)(work('ol:OL1W', 'Walden'))).toBe(false);
+    expect(libraryLookup(db, ME)(work('ol:OL1W', 'Walden'))).toBeNull();
   });
 });
 

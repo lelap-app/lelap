@@ -27,6 +27,7 @@ import {
   listAudiobookshelfItems,
   listAudiobookshelfLibraries,
   reportAudiobookshelfProgress,
+  reportLateAudiobookshelfProgress,
 } from './audiobookshelf';
 import { applyRemotePlaces, setRemoteCovers, setServerChapters } from './places';
 
@@ -243,10 +244,12 @@ describe('Audiobookshelf', () => {
     await reportAudiobookshelfProgress(fetcher, source.url, BEARER, 'li_carol', {
       ...place,
       finished: false,
+      at: 1_000,
     });
     await reportAudiobookshelfProgress(fetcher, source.url, BEARER, 'li_carol', {
       ...place,
       finished: true,
+      at: 2_000,
     });
     expect(seen[0]?.url.pathname).toBe('/audiobookshelf/api/me/progress/li_carol');
     expect(JSON.parse(String(seen[0]?.init?.body))).toEqual({
@@ -254,15 +257,80 @@ describe('Audiobookshelf', () => {
       duration: 3000,
       progress: 0.5001666666666666,
       isFinished: false,
+      lastUpdate: 1_000,
     });
-    expect(JSON.parse(String(seen[1]?.init?.body))).toEqual({ isFinished: true });
+    expect(JSON.parse(String(seen[1]?.init?.body))).toEqual({
+      isFinished: true,
+      finishedAt: 2_000,
+      lastUpdate: 2_000,
+    });
     const failing = server(() => new Response('', { status: 500 }));
     await expect(
       reportAudiobookshelfProgress(failing.fetcher, source.url, BEARER, 'x', {
         ...place,
         finished: false,
+        at: 1_000,
       }),
     ).rejects.toThrow('HTTP 500');
+  });
+
+  describe('a place that comes late', () => {
+    const MIN = 60_000;
+    /** Audiobookshelf 2.26 and later: it keeps `lastUpdate`, but not for a book it first hears of. */
+    const abs = (kept: { currentTime: number; lastUpdate: number } | null, aheadMs = 0) => {
+      let progress: Record<string, unknown> | null = kept;
+      const { fetcher } = server((_url, init) => {
+        const headers = { Date: new Date(Date.now() + aheadMs).toUTCString() };
+        if (init?.method !== 'PATCH') {
+          return progress
+            ? Response.json({ libraryItemId: 'li', ...progress }, { headers })
+            : new Response('', { status: 404, headers });
+        }
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        progress = { ...body, lastUpdate: progress ? body.lastUpdate : Date.now() + aheadMs };
+        return new Response(null, { status: 200, headers });
+      });
+      return {
+        send: (positionMs: number, at: number, finished = false) =>
+          reportLateAudiobookshelfProgress(fetcher, source.url, BEARER, 'li', {
+            positionMs,
+            durationMs: 3_000_000,
+            finished,
+            at,
+          }),
+        kept: () => progress,
+      };
+    };
+
+    it('gives way to a newer place in another player', async () => {
+      const theirs = { currentTime: 900, lastUpdate: Date.now() - 10 * MIN };
+      const server = abs(theirs);
+      await server.send(600_000, Date.now() - 20 * MIN);
+      expect(server.kept()).toEqual(theirs);
+      await server.send(600_000, Date.now() - 20 * MIN, true);
+      expect(server.kept()).toEqual(theirs);
+      await server.send(1_200_000, Date.now() - 5 * MIN);
+      expect(server.kept()).toMatchObject({ currentTime: 1200 });
+    });
+
+    it("isn't held back by a place Lelap itself sent late", async () => {
+      const now = Date.now();
+      const server = abs(null);
+      await server.send(600_000, now - 60 * MIN);
+      expect(server.kept()).toMatchObject({ lastUpdate: now - 60 * MIN });
+      await server.send(1_800_000, now - 40 * MIN);
+      expect(server.kept()).toMatchObject({ currentTime: 1800, lastUpdate: now - 40 * MIN });
+      // The end is folded in with a time just before the last place.
+      await server.send(0, now - 40 * MIN - 2_000, true);
+      expect(server.kept()).toMatchObject({ isFinished: true });
+    });
+
+    it('goes when only the server’s clock is ahead', async () => {
+      const at = Date.now() - 20 * MIN;
+      const server = abs({ currentTime: 900, lastUpdate: at + 40 * MIN }, 60 * MIN);
+      await server.send(1_200_000, at);
+      expect(server.kept()).toMatchObject({ currentTime: 1200 });
+    });
   });
 });
 

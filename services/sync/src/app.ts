@@ -233,7 +233,7 @@ export function createApp(
       return c.json({ error: 'A newer snapshot is already here.' }, 409);
     }
     // Uploads don't count towards the group's bytes until committed, so a full group can still
-    // be compacted; on its own an upload may be as large as the cap.
+    // be compacted. Unfinished ones share a limit of their own, as large as the cap.
     const stored = await store.stageParts(id, upload, covers, from, parts, limits.groupBytes);
     return stored ? c.body(null, 204) : c.json({ error: 'This snapshot is too large.' }, 413);
   });

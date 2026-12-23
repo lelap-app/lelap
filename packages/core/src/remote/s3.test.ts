@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { listS3, objectUrl, parseS3Uri, presignGet, type S3Source } from './s3';
+import { isLoginRefused } from './http';
+import { checkS3, listS3, objectUrl, parseS3Uri, presignGet, type S3Source } from './s3';
 
 // The example from AWS's documentation of query-string authentication.
 const AWS_EXAMPLE: S3Source = {
@@ -55,5 +56,44 @@ describe('S3', () => {
       ['Dune/02.mp3', 's3:books/audio/Dune/02.mp3', 's3://books/audio/Dune/02.mp3', 200],
     ]);
     expect(urls[1]).toContain('continuation-token=t2');
+  });
+
+  const answer = (status: number, body: string) => async () => new Response(body, { status });
+  const thrown = (promise: Promise<unknown>) => promise.catch((e: unknown) => e);
+
+  it.each(['InvalidAccessKeyId', 'SignatureDoesNotMatch', 'AccessDenied'])(
+    'takes %s as a refused login',
+    async (code) => {
+      const fetcher = answer(403, `<?xml version="1.0"?><Error><Code>${code}</Code></Error>`);
+      const error = await thrown(listS3(fetcher, AWS_EXAMPLE, 0));
+      expect(isLoginRefused('s3', error)).toBe(true);
+      expect(isLoginRefused('s3', await thrown(checkS3(fetcher, AWS_EXAMPLE, 0)))).toBe(true);
+    },
+  );
+
+  it('does not ask for a new login when only the clock is wrong, or the bucket is down', async () => {
+    const skewed = answer(403, '<Error><Code>RequestTimeTooSkewed</Code></Error>');
+    expect(isLoginRefused('s3', await thrown(listS3(skewed, AWS_EXAMPLE, 0)))).toBe(false);
+    const down = answer(503, 'Not XML at all');
+    expect(isLoginRefused('s3', await thrown(listS3(down, AWS_EXAMPLE, 0)))).toBe(false);
+    // An answer that is not S3's own, such as a proxy's page, is still a refusal.
+    const page = answer(403, '<html><p>No');
+    expect(isLoginRefused('s3', await thrown(listS3(page, AWS_EXAMPLE, 0)))).toBe(true);
+  });
+
+  it('checks the login with one object, not the whole bucket', async () => {
+    const urls: string[] = [];
+    await checkS3(
+      async (url) => {
+        urls.push(url);
+        return new Response(
+          '<ListBucketResult><IsTruncated>true</IsTruncated><NextContinuationToken>t2</NextContinuationToken></ListBucketResult>',
+        );
+      },
+      AWS_EXAMPLE,
+      0,
+    );
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toContain('max-keys=1');
   });
 });

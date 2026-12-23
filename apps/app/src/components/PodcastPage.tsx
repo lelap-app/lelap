@@ -44,6 +44,7 @@ import { Button } from './Button';
 import { Icon } from './Icon';
 import { LoadState } from './LoadState';
 import { ScreenHeader } from './ScreenHeader';
+import { AddonPodcastPage } from './AddonPodcastPage';
 import { queries, useAddons } from '../addons';
 import { BookCover } from './BookCover';
 import { newEpisodesBadges, useBadgesOn, withBadges } from './CoverBadges';
@@ -520,6 +521,20 @@ export function PodcastPage({
     if (params.id || !params.item) return;
     void (feedUrl ? fetched.refetch() : meta.refetch());
   };
+
+  // A podcast without a feed can still name its episodes (M3).
+  const listed = meta.data && !podcastId && !feedUrl ? meta.data.meta.episodes : undefined;
+  if (meta.data && listed?.length) {
+    return (
+      <AddonPodcastPage
+        meta={meta.data.meta}
+        addon={meta.data.addon}
+        episodes={listed}
+        onBack={onBack}
+        column={column}
+      />
+    );
+  }
 
   return (
     <>

@@ -6,6 +6,7 @@ import {
   createIdGenerator,
   type Db,
   migrateSafely,
+  nameAddonServers,
   type SaveResult,
   schema,
 } from '@lelap/core';
@@ -182,6 +183,7 @@ function open(): Promise<void> {
     await migrateSafely(database, () =>
       migrate(database as unknown as ExpoSQLiteDatabase<typeof schema>, migrations),
     );
+    nameAddonServers(database as unknown as Db, Date.now());
     startupMark('db-migrated');
     // In full when there are no chunks yet; otherwise only what the migrations changed.
     // Not through save(), which swallows errors: the old file goes only once the chunks are in.

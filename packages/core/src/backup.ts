@@ -5,6 +5,7 @@ import { listAddons } from './addons/repository';
 import type { Db } from './db';
 import type { IdGenerator } from './ids';
 import { keepWaiting } from './importWaiting';
+import { toExportNames } from './remote/sharedNames';
 import { applyOps, collectOps, type Op } from './sync/ops';
 
 // A full export is the same set of changes sync sends, unencrypted, plus the installed add-ons.
@@ -34,7 +35,7 @@ export function exportLibrary(db: Db, now: number): Backup {
     addons: listAddons(db)
       .filter((a) => !a.builtin)
       .map((a) => a.url),
-    changes: collectOps(db, -1),
+    changes: toExportNames(db, collectOps(db, -1)),
   };
 }
 

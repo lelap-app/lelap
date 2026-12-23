@@ -6,7 +6,14 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { t } from '../i18n';
 import { showAlert } from '../dialog';
 import { db } from '../db';
-import { deleteDownload, describeDownload, useDownloadStatuses } from '../downloads';
+import {
+  askNewParts,
+  cancelDownload,
+  deleteDownload,
+  describeDownload,
+  lacksNewParts,
+  useDownloadStatuses,
+} from '../downloads';
 import { formatBytes } from '../format';
 import { useLibrary } from '../player';
 import { profileId } from '../profile';
@@ -75,18 +82,22 @@ export function DownloadButton({
         {
           text: entry.state === 'done' ? t('Remove') : t('Cancel download'),
           style: 'destructive',
-          onPress: () => void run(() => deleteDownload(entry.bookId)),
+          onPress: () =>
+            void run(() =>
+              entry.state === 'done' ? deleteDownload(entry.bookId) : cancelDownload(entry.bookId),
+            ),
         },
       ],
     );
   const onPress = () => {
+    if (lacksNewParts(entry)) return askNewParts(entry, (task) => void run(task));
     if (!view.failed) return remove();
     showAlert(t('Download failed'), entry.error ?? undefined, [
       { text: t('Close'), style: 'cancel' },
       {
-        text: t('Remove'),
+        text: entry.savedParts > 0 ? t('Cancel download') : t('Remove'),
         style: 'destructive',
-        onPress: () => void run(() => deleteDownload(entry.bookId)),
+        onPress: () => void run(() => cancelDownload(entry.bookId)),
       },
       { text: t('Try again'), onPress: () => void run(start) },
     ]);
@@ -104,7 +115,13 @@ export function DownloadButton({
           {view.label}
         </Text>
         <Text className="text-amber">
-          {view.failed ? t('Retry') : entry.state === 'done' ? t('Remove') : t('Cancel')}
+          {view.failed
+            ? t('Retry')
+            : lacksNewParts(entry)
+              ? t('Download')
+              : entry.state === 'done'
+                ? t('Remove')
+                : t('Cancel')}
         </Text>
       </View>
       {view.progress !== null && (

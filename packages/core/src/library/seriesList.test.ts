@@ -72,6 +72,7 @@ const entry = (title: string, number: number | null, finished = false): SeriesBo
     coverPath: null,
     coverUrl: null,
     source: 'local',
+    server: null,
     downloaded: false,
     durationMs: 1,
     bookPositionMs: 0,

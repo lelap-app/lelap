@@ -1,6 +1,6 @@
 // Home and away addresses of a server (M146).
 import type { RemoteSource } from '../schema';
-import { basicAuth, type Fetch, fetchText, RemoteError } from './http';
+import { basicAuth, type Fetch, fetchText, RemoteError, withoutEndSlashes } from './http';
 import { netRootUri, type NetfsSource } from './netfs';
 
 /**
@@ -32,7 +32,7 @@ export function serverAddresses(remote: RemoteSource | null | undefined): string
   return also && base(also) !== base(remote.url) ? [remote.url, also] : [remote.url];
 }
 
-const base = (url: string) => url.trim().replace(/\/+$/, '');
+const base = (url: string) => withoutEndSlashes(url.trim());
 
 // The same address as typed (Jellyfin and Audiobookshelf build on that) and as a URL parser
 // writes it (WebDAV does): `HTTP://NAS:8080/My Books/` is `http://nas:8080/My%20Books`.
