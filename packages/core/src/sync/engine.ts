@@ -16,6 +16,7 @@ import {
   normalizeCode,
   open,
   pairingKeys,
+  type Scrypt,
   type Random,
   seal,
   toBase64Url,
@@ -272,11 +273,16 @@ const PAIRING_CONTEXT = 'lelap pairing';
  * Leaves the group secret on the server for ten minutes, sealed with a key from a new code. The
  * other device types the code to join.
  */
-export async function offerPairing(db: Db, client: SyncClient, random: Random): Promise<string> {
+export async function offerPairing(
+  db: Db,
+  client: SyncClient,
+  random: Random,
+  scrypt?: Scrypt,
+): Promise<string> {
   const membership = getMembership(db);
   if (!membership) throw new Error('This device does not sync yet.');
   const code = newPairingCode(random);
-  const { lookup, key } = await pairingKeys(code);
+  const { lookup, key } = await pairingKeys(code, scrypt);
   const secret = JSON.stringify({ groupId: membership.groupId, key: membership.key });
   await client.putPairing(lookup, seal(key, PAIRING_CONTEXT, secret, random));
   return code;
@@ -304,10 +310,11 @@ export async function joinWithCode(
   deviceName: string,
   random: Random,
   now: number,
+  scrypt?: Scrypt,
 ): Promise<SyncMembership> {
   const code = normalizeCode(typed);
   if (!code) throw new Error('That is not a pairing code. It looks like 7KQM-2XPA-9HRT.');
-  const { lookup, key } = await pairingKeys(code);
+  const { lookup, key } = await pairingKeys(code, scrypt);
   const blob = await client.takePairing(lookup);
   if (!blob) throw new Error('That code has expired or was already used. Make a new one.');
   const secret = open(key, PAIRING_CONTEXT, blob);

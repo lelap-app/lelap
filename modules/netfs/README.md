@@ -28,6 +28,9 @@ web app has none of this.
   check each request and redirect through `PlainHttp.check`, its interceptor or its Media3
   data source.
 
+- `scrypt` derives the key behind sync's pairing code (`pairingKeys` in `@lelap/core`). It is here
+  because this module already ships Bouncy Castle; the same work takes tens of seconds in Hermes.
+
 `audio`, `download`, `library`, `cast` and `widget` depend on this module for files with these
 addresses and for `PlainHttp`.
 

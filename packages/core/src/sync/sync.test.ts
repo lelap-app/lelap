@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, scryptSync } from 'node:crypto';
 
 import type { Meta, Stream } from '@lelap/sdk';
 import { eq } from 'drizzle-orm';
@@ -46,6 +46,7 @@ import {
   open,
   PAIRING_COST,
   pairingKeys,
+  type Scrypt,
   seal,
   setPairingCostForTests,
   toBase64Url,
@@ -122,6 +123,29 @@ describe('crypto', () => {
     } finally {
       setPairingCostForTests(TEST_PAIRING_COST);
     }
+  });
+
+  it("pairs through the platform's own scrypt, with a device that has none", async () => {
+    const calls: unknown[] = [];
+    const native: Scrypt = async (password, salt, cost) => {
+      calls.push([Buffer.from(password).toString(), Buffer.from(salt).toString(), cost]);
+      const { N, r, p, dkLen } = cost;
+      return new Uint8Array(scryptSync(password, salt, dkLen, { N, r, p }));
+    };
+    const [phone, laptop, tablet] = [createTestDb(), createTestDb(), createTestDb()];
+    const server = fakeServer();
+    await startSync(phone, server, 'Phone', random, 1);
+
+    const code = await offerPairing(phone, server, random, native);
+    expect(calls).toEqual([
+      [code, 'lelap pairing v1', { N: TEST_PAIRING_COST, r: 8, p: 1, dkLen: 64 }],
+    ]);
+    await joinWithCode(laptop, server, code, 'Laptop', random, 2);
+
+    const second = await offerPairing(laptop, server, random);
+    await joinWithCode(tablet, server, second, 'Tablet', random, 3, native);
+    expect(calls).toHaveLength(2);
+    expect(getMembership(tablet)?.groupId).toBe(getMembership(phone)?.groupId);
   });
 });
 
