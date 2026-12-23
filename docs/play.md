@@ -139,6 +139,40 @@ Both start from something the listener did and show a notification while they ru
 be deferred without the listener noticing (audio would stop, a download would wait until the app
 is opened again).
 
+## Local network access
+
+From 2027-08-25 Play wants [a declaration][local-network] from apps that target Android 17 and ask
+for `ACCESS_LOCAL_NETWORK`. The form isn't in Play Console yet (looked on 2026-12-23): Google says it
+prompts for it in June 2027. Its two questions are already public, and these are the answers.
+
+**Which user-facing features need the permission?** Media casting, and Other: the listener's own
+library servers at home.
+
+**Why is a device picker not sufficient?**
+
+> Lelap plays audiobooks and podcasts from servers the user runs at home, and casts them to speakers
+> at home. A picker covers neither.
+>
+> Home servers: the user types the address of their own server (SMB, SFTP, WebDAV, Audiobookshelf,
+> Jellyfin and others). Many of these are not announced over mDNS, so NsdManager's picker can't list
+> them. Lelap connects to the same server again later to look for new books, to download and to play.
+>
+> Casting: Sonos and other UPnP/DLNA speakers are found with SSDP, which NsdManager's picker doesn't
+> cover. The user can choose several speakers at once. For a book stored on the phone, the speaker
+> fetches the audio from the phone, which means accepting incoming local connections. Lelap doesn't
+> use the Google Cast SDK, so the System Output Switcher is not an option.
+>
+> Lelap asks only when the user opens the cast list or uses a server at home, and explains why first.
+> It looks for speakers only while the cast list is open, and connects only to the servers the user
+> added and the speakers they chose. The speakers it finds are remembered on the phone only. If the
+> user turns on sync, their library is end-to-end encrypted, so we can't read it. Without the
+> permission the rest of the app works as before.
+
+Check the answers against the app again before sending them. The help page also says the Output
+Switcher is not required for casting.
+
+[local-network]: https://support.google.com/googleplay/android-developer/answer/16935362
+
 ## Add-ons and code from outside Play
 
 The Device and Network Abuse policy forbids an app to download executable code from anywhere but
