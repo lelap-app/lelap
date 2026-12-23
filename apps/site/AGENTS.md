@@ -6,8 +6,7 @@ The landing page for lelap.app. Astro, static output, no client-side framework.
   and keep the copyright contact on the page.
 - **Config, not constants:** hosts, the repository URL and the released state come from `src/site.ts`,
   which reads `PUBLIC_LELAP_*` variables. Don't hard-code `lelap.app` in pages.
-- **Unreleased state:** while `site.released` is false, nothing may link to the APK or the web app;
-  they don't exist yet.
+- **Unreleased state:** while `site.released` is false, nothing may link to the APK or the web app.
 - **No third-party requests:** fonts come from `@fontsource-variable/*`, icons are inline SVG in
   `src/components/Icon.astro`. The privacy page promises this.
 - **JavaScript:** one small script, `public/theme.js`, loaded in `<head>` by `src/layouts/Base.astro`: it sets the saved theme

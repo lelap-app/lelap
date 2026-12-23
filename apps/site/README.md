@@ -58,4 +58,5 @@ every push to `main` that touches the site. One-time setup:
 5. Set up Cloudflare Email Routing for `copyright@lelap.app` and `privacy@lelap.app`; both are on
    the site.
 
-The terms and privacy pages are first drafts. Review them before launch.
+The terms and privacy pages still want a review: see Later in
+[M161](../../docs/milestones/m161.md#later).
