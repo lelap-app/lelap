@@ -18,6 +18,7 @@ import {
   listSeries,
   markNotMusic,
   musicSuggestions,
+  onDevice,
   type Series,
   setSetting,
   showInLibrary,
@@ -450,7 +451,7 @@ export default function LibraryScreen() {
           onOpen={openRow}
           onLongPress={showActions}
           swipe={showHidden ? showSwipe : hideSwipe}
-          unavailable={offline && item.source !== 'local' && !item.downloaded}
+          unavailable={offline && !onDevice(item)}
         />
       ),
     [

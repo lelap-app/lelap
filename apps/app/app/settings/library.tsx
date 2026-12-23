@@ -78,7 +78,7 @@ export default function LibrarySettings() {
           <Row label={t('Look for new and changed files')}>
             <TextButton
               text={scanning ? t('Scanning…') : t('Rescan')}
-              disabled={scanning || !root}
+              disabled={scanning || (!root && servers.length === 0)}
               onPress={() => void rescan()}
             />
           </Row>
