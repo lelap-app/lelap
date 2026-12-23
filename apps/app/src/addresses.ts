@@ -136,10 +136,12 @@ export function serversChanged(): void {
 }
 
 /**
- * A server's addresses were changed in Settings: it is asked again, and a book playing from it
- * follows, also when the address it streamed from was removed.
+ * A server's addresses or login were changed in Settings: a server with two addresses is asked
+ * again, and a book playing from it follows, also when the address it streamed from was removed.
+ * Without this a loaded book keeps the login it was loaded with, and Play fails until another book
+ * is loaded.
  */
-export function addressesSaved(rootId: string): void {
+export function serverSaved(rootId: string): void {
   servers = null;
   const moved = watching;
   if (!moved) return;

@@ -44,7 +44,7 @@ import { db, newId } from '../src/db';
 import { useLibrary } from '../src/player';
 import { profileId } from '../src/profile';
 import { scanLibrary } from '../src/scan';
-import { addressesSaved, serversChanged } from '../src/addresses';
+import { serverSaved, serversChanged } from '../src/addresses';
 import { Pill } from '../src/components/Pill';
 import {
   codeFingerprint,
@@ -514,8 +514,13 @@ export default function ServerScreen() {
         // Places on the server belong to the profile that adds it, as with Jellyfin.
         profileId: addonRoot?.profileId ?? profileId,
       });
-      if (existing && rootId) updateRemoteRoot(db, rootId, remote, Date.now());
-      else addRemoteRoot(db, remote, Date.now(), newId);
+      if (existing && rootId) {
+        updateRemoteRoot(db, rootId, remote, Date.now());
+        serverSaved(rootId);
+      } else {
+        addRemoteRoot(db, remote, Date.now(), newId);
+        serversChanged();
+      }
       updatePlainHttp();
       void scanLibrary().finally(refresh);
       refresh();
@@ -555,9 +560,13 @@ export default function ServerScreen() {
       }
       const files =
         remote.type === 's3' ? await listS3((u, i) => fetch(u, i), remote, Date.now()) : null;
-      if (existing && rootId) updateRemoteRoot(db, rootId, remote, Date.now());
-      else addRemoteRoot(db, remote, Date.now(), newId);
-      serversChanged();
+      if (existing && rootId) {
+        updateRemoteRoot(db, rootId, remote, Date.now());
+        serverSaved(rootId);
+      } else {
+        addRemoteRoot(db, remote, Date.now(), newId);
+        serversChanged();
+      }
       updatePlainHttp();
       void scanLibrary().finally(refresh);
       refresh();
@@ -587,7 +596,7 @@ export default function ServerScreen() {
     if (!alsoUrl.trim()) delete next.alsoUrl;
     updateRemoteRoot(db, rootId, next, Date.now());
     // Asked at once, so the next stream goes where the server answers.
-    addressesSaved(rootId);
+    serverSaved(rootId);
     updatePlainHttp();
     refresh();
     router.back();
