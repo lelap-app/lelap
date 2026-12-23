@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import type { FileTags, ListedFile } from '../library/scan';
 import { isAudioFile } from '../library/files';
+import { notedSince } from './late';
 import type { KindTags, RemoteSource, StoredChapter } from '../schema';
 import { failure, type Fetch, RemoteError, withoutEndSlashes } from './http';
 import { lastSegment, type RemotePlace } from './jellyfin';
@@ -410,24 +411,31 @@ export function audiobookshelfStream(
   return { uri: `${uri}${sep}token=${encodeURIComponent(bearer)}`, headers: {} };
 }
 
-/** Tells the server where the user is in a book, in seconds of the whole book, or that it is done. */
+/**
+ * Tells the server where the user is in a book, in seconds of the whole book, or that it is done.
+ * With `at`, the server notes that time instead of now.
+ */
 export async function reportAudiobookshelfProgress(
   fetcher: Fetch,
   url: string,
   bearer: string,
   itemId: string,
-  place: { positionMs: number; durationMs: number; finished: boolean },
+  place: { positionMs: number; durationMs: number; finished: boolean; at?: number },
 ): Promise<void> {
   const currentTime = Math.max(0, place.positionMs) / 1000;
   const duration = Math.max(0, place.durationMs) / 1000;
-  const body = place.finished
-    ? { isFinished: true }
-    : {
-        currentTime,
-        duration,
-        progress: duration > 0 ? Math.min(1, currentTime / duration) : 0,
-        isFinished: false,
-      };
+  const { at } = place;
+  const body = {
+    ...(place.finished
+      ? { isFinished: true, ...(at !== undefined ? { finishedAt: at } : {}) }
+      : {
+          currentTime,
+          duration,
+          progress: duration > 0 ? Math.min(1, currentTime / duration) : 0,
+          isFinished: false,
+        }),
+    ...(at !== undefined ? { lastUpdate: at } : {}),
+  };
   const response = await call(
     fetcher,
     url,
@@ -436,4 +444,30 @@ export async function reportAudiobookshelfProgress(
     { method: 'PATCH', body },
   );
   if (!response.ok) throw refused(response.status);
+}
+
+/**
+ * The same for a place that comes late, such as after the phone was offline (M123): it carries when
+ * the listener was there, and gives way to a newer one the server has.
+ */
+export async function reportLateAudiobookshelfProgress(
+  fetcher: Fetch,
+  url: string,
+  bearer: string,
+  itemId: string,
+  place: { positionMs: number; durationMs: number; finished: boolean; at: number },
+): Promise<void> {
+  const path = `/api/me/progress/${encodeURIComponent(itemId)}`;
+  const response = await call(fetcher, url, bearer, path);
+  if (!response.ok && response.status !== 404) throw refused(response.status);
+  if (response.ok) {
+    const theirs = Progress.safeParse(await response.json().catch(() => null));
+    const noted = theirs.data?.lastUpdate ?? 0;
+    if (notedSince(response, noted, place.at, Date.now())) return;
+  }
+  await reportAudiobookshelfProgress(fetcher, url, bearer, itemId, place);
+  // The first place in a book gets the server's own time whatever it carries, so it goes again.
+  if (response.status === 404) {
+    await reportAudiobookshelfProgress(fetcher, url, bearer, itemId, place);
+  }
 }

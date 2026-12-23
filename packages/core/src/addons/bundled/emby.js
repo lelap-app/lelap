@@ -21,6 +21,12 @@ const BOOK_KINDS = new Set(['audiobooks', 'books']);
 // Tokens by server, user and login, for this server's sandbox only. Emby hands out the same
 // token again to the same device, so a new sandbox signing in again changes nothing.
 const signedIn = new Map();
+// How far the server's clock runs ahead of the phone's, from its answers' Date header.
+let ahead = 0;
+// A place sent later than this after its time waited somewhere, such as while the server was away.
+const LATE_MS = 30_000;
+// Two moments this close are one.
+const SAME_MOMENT_MS = 30_000;
 
 const enc = encodeURIComponent;
 
@@ -83,6 +89,8 @@ async function call(s, token, path, { method = 'GET', query, body } = {}) {
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
+  const date = Date.parse((response.headers && response.headers.get('date')) || '');
+  if (Number.isFinite(date)) ahead = Math.max(0, date - Date.now());
   if (response.status === 401 || response.status === 403) {
     throw new Error(
       s.apiKey
@@ -439,6 +447,28 @@ const itemId = (address) => {
   }
 };
 
+/**
+ * Whether the user played any of the book's files on the server after `at`. Lelap's own places carry
+ * the listener's time, and the end of a book is dated just before its last place.
+ */
+async function playedSince(s, login, files, at) {
+  const ids = files.map((f) => itemId(f.url)).filter(Boolean);
+  for (let i = 0; i < ids.length; i += 50) {
+    const reply = await call(s, login.token, `/Users/${enc(login.userId)}/Items`, {
+      query: {
+        Ids: ids.slice(i, i + 50).join(','),
+        Fields: 'UserDataLastPlayedDate',
+        EnableUserData: 'true',
+      },
+    });
+    const played = (item) => Date.parse((item.UserData && item.UserData.LastPlayedDate) || '');
+    if (list(reply && reply.Items).some((i) => i && played(i) - ahead > at + SAME_MOMENT_MS)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Saves the listener's place as the user's data for the item: where, and when. */
 async function place(settings, report) {
   const s = session(settings);
@@ -447,6 +477,13 @@ async function place(settings, report) {
   const login = await signIn(s);
   const when = new Date(report.at).toISOString();
   try {
+    // One that waited, such as while the server was away: the next scan brings the newer one here.
+    if (
+      Date.now() - report.at > LATE_MS &&
+      (await playedSince(s, login, report.files, report.at))
+    ) {
+      return { saved: false };
+    }
     await call(s, login.token, `/Users/${enc(login.userId)}/Items/${enc(id)}/UserData`, {
       method: 'POST',
       body: report.finished

@@ -46,6 +46,7 @@ export {
   jellyfinHeaders,
   jellyfinItemId,
   jellyfinPeople,
+  jellyfinPlayedSince,
   jellyfinRootLocation,
   jellyfinScan,
   jellyfinStream,
@@ -73,6 +74,7 @@ export {
   listAudiobookshelfItems,
   listAudiobookshelfLibraries,
   reportAudiobookshelfProgress,
+  reportLateAudiobookshelfProgress,
 } from './audiobookshelf';
 export { applyRemotePlaces, setRemoteCovers, setServerChapters } from './places';
 export {

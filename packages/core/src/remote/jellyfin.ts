@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import type { FileTags, ListedFile } from '../library/scan';
 import { isAudioFile } from '../library/files';
+import { notedSince } from './late';
 import type { RemoteSource, StoredChapter } from '../schema';
 import { failure, type Fetch, RemoteError, withoutEndSlashes } from './http';
 
@@ -378,6 +379,39 @@ export function jellyfinStream(
   return { uri: `${uri}${sep}api_key=${encodeURIComponent(source.token)}`, headers: {} };
 }
 
+const PlayedPage = z.object({
+  Items: z.array(z.object({ UserData: z.object({ LastPlayedDate: s }).nullish() })),
+});
+
+/**
+ * Whether the user started one of these items, a book's parts, on the server after `at` (M123): a
+ * place that comes late must not replace theirs. Jellyfin dates a start, not where it got to.
+ */
+export async function jellyfinPlayedSince(
+  fetcher: Fetch,
+  source: JellyfinSource,
+  itemIds: string[],
+  at: number,
+  now: number,
+): Promise<boolean> {
+  const PART = 50;
+  for (let i = 0; i < itemIds.length; i += PART) {
+    const response = await call(fetcher, source, '/Items', {
+      query: {
+        userId: source.userId,
+        ids: itemIds.slice(i, i + PART).join(','),
+        EnableUserData: 'true',
+      },
+    });
+    if (!response.ok) throw failure(response.status, 'Jellyfin server');
+    for (const item of PlayedPage.parse(await response.json()).Items) {
+      const played = Date.parse(item.UserData?.LastPlayedDate ?? '');
+      if (notedSince(response, played, at, now)) return true;
+    }
+  }
+  return false;
+}
+
 /** Tells the server where the user is in an item (on pause and every few minutes). */
 export async function reportJellyfinProgress(
   fetcher: Fetch,
@@ -404,19 +438,24 @@ export async function reportJellyfinProgress(
   if (!response.ok) throw failure(response.status, 'Jellyfin server');
 }
 
-/** Marks an item played for the user. */
+/** Marks an item played for the user at `at`, not at the time it reaches the server. */
 export async function markJellyfinPlayed(
   fetcher: Fetch,
   source: JellyfinSource,
   itemId: string,
+  at: number,
 ): Promise<void> {
   const id = encodeURIComponent(itemId);
   const userId = encodeURIComponent(source.userId);
+  const datePlayed = new Date(at).toISOString();
   const response = await callEither(
     fetcher,
     source,
-    [`/UserPlayedItems/${id}`, `/Users/${userId}/PlayedItems/${id}`],
-    { method: 'POST', query: { userId: source.userId } },
+    [
+      `/UserPlayedItems/${id}`,
+      `/Users/${userId}/PlayedItems/${id}?datePlayed=${encodeURIComponent(datePlayed)}`,
+    ],
+    { method: 'POST', query: { userId: source.userId, datePlayed } },
   );
   if (!response.ok) throw failure(response.status, 'Jellyfin server');
 }
