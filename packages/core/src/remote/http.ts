@@ -19,20 +19,6 @@ export function toBase64(bytes: Uint8Array): string {
   return out;
 }
 
-// Two moments this close are one: a start reaches the server up to this long after it, and the end
-// of a book is dated just before its last place.
-const SAME_MOMENT_MS = 30_000;
-
-/**
- * Whether what a server noted at `theirs` came after the listener's place at `at`, which reaches it
- * late (M123). `answer` is the response it came with: its Date header tells when the server's clock
- * runs ahead (a browser hides the header).
- */
-export function notedSince(answer: Response, theirs: number, at: number, now: number): boolean {
-  const ahead = Date.parse(answer.headers.get('date') ?? '') - now;
-  return theirs - (ahead > 0 ? ahead : 0) > at + SAME_MOMENT_MS;
-}
-
 export const basicAuth = (username: string, password: string) =>
   `Basic ${toBase64(utf8ToBytes(`${username}:${password}`))}`;
 
