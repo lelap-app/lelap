@@ -238,7 +238,13 @@ describe('Subsonic', () => {
 
   /** A Subsonic server from the recorded answers, checking every token it gets. */
   function navidrome(
-    options: { openSubsonic?: boolean; password?: string; clockAheadMs?: number } = {},
+    options: {
+      openSubsonic?: boolean;
+      password?: string;
+      clockAheadMs?: number;
+      /** The server's bookmarks by song, instead of the recorded one; it stamps new ones itself. */
+      marks?: Map<string, { position: number; comment: string; changed: string }>;
+    } = {},
   ) {
     const calls: Call[] = [];
     const salts = new Set<string>();
@@ -289,12 +295,32 @@ describe('Subsonic', () => {
         case 'getAlbum':
           return json(recorded(`getAlbum-${params.get('id')}`));
         case 'getBookmarks':
-          return json(recorded('getBookmarks'));
+          return json(
+            options.marks
+              ? JSON.stringify({
+                  'subsonic-response': {
+                    status: 'ok',
+                    bookmarks: {
+                      bookmark: [...options.marks].map(([id, mark]) => ({
+                        ...mark,
+                        entry: { id },
+                      })),
+                    },
+                  },
+                })
+              : recorded('getBookmarks'),
+          );
         case 'createBookmark':
+          options.marks?.set(params.get('id') ?? '', {
+            position: Number(params.get('position')),
+            comment: params.get('comment') ?? '',
+            changed: new Date().toISOString(),
+          });
           bookmarks.set(params.get('id') ?? '', Number(params.get('position')));
           return json(recorded('ping'));
         case 'deleteBookmark':
           bookmarks.delete(params.get('id') ?? '');
+          options.marks?.delete(params.get('id') ?? '');
           return json(recorded('ping'));
         default:
           return { status: 404, body: '' };
@@ -476,37 +502,81 @@ describe('Subsonic', () => {
     expect(deleted.map((c) => c.params.get('id'))).toEqual(['4u80kfxwui4N7DyyzPd2G1']);
   });
 
-  it('leaves a newer bookmark alone when a place comes late', async () => {
+  describe('with a place that comes late', () => {
+    const MIN = 60_000;
     const stream = (id: string) =>
       `http://nas.local:4533/rest/stream?id=${id}&format=raw&v=1.16.1&c=lelap`;
+    const [ONE, TWO] = ['6OBZNgINrkxkmI2U4zOkfC', '4u80kfxwui4N7DyyzPd2G1'];
     const book = [
-      {
-        path: 'Ada Writer/The Quiet Town/001 Chapter 1.mp3',
-        url: stream('6OBZNgINrkxkmI2U4zOkfC'),
-      },
-      {
-        path: 'Ada Writer/The Quiet Town/002 Chapter 2.mp3',
-        url: stream('4u80kfxwui4N7DyyzPd2G1'),
-      },
+      { path: 'Ada Writer/The Quiet Town/001 Chapter 1.mp3', url: stream(ONE) },
+      { path: 'Ada Writer/The Quiet Town/002 Chapter 2.mp3', url: stream(TWO) },
     ];
-    // Another player left the recorded bookmark, on Chapter 2, at this time.
-    const theirs = Date.parse('2026-11-18T01:39:08.863180346Z');
-    const late = async (at: number, finished = false) => {
-      const nd = navidrome();
-      const saved = await run(login, nd.server).place({
-        file: book[0],
-        files: book,
-        positionMs: 700,
-        at,
-        finished,
-      });
-      const changes = nd.calls.filter((c) => /^(create|delete)Bookmark$/.test(c.method));
-      return { saved, changes: changes.map((c) => c.method) };
+    /** A server with these bookmarks, and Lelap's add-on on it. */
+    const server = (...marks: [id: string, position: number, comment: string, at: number][]) => {
+      const kept = new Map(
+        marks.map(([id, position, comment, at]) => [
+          id,
+          { position, comment, changed: new Date(at).toISOString() },
+        ]),
+      );
+      const { place, list } = run(login, navidrome({ marks: kept }).server);
+      return {
+        send: (positionMs: number, at: number, finished = false) =>
+          place({ file: book[0], files: book, positionMs, at, finished }),
+        places: () => [...kept].map(([id, mark]) => [id, mark.position]),
+        list,
+      };
     };
-    expect(await late(theirs - 60_000)).toEqual({ saved: { saved: false }, changes: [] });
-    expect(await late(theirs - 60_000, true)).toEqual({ saved: { saved: false }, changes: [] });
-    // A place newer than theirs goes, however late it comes.
-    expect((await late(theirs + 60_000)).changes).toEqual(['createBookmark', 'deleteBookmark']);
+
+    it("leaves another player's newer bookmark alone", async () => {
+      const theirs = Date.now() - 30 * MIN;
+      const nd = server([TWO, 1500, '', theirs]);
+      expect(await nd.send(700, theirs - MIN)).toEqual({ saved: false });
+      expect(await nd.send(700, theirs - MIN, true)).toEqual({ saved: false });
+      expect(nd.places()).toEqual([[TWO, 1500]]);
+      // A place newer than theirs goes, however late it comes.
+      expect(await nd.send(700, theirs + MIN)).toEqual({ saved: true });
+      expect(nd.places()).toEqual([[ONE, 700]]);
+    });
+
+    it("doesn't take a place Lelap itself sent late for a newer one", async () => {
+      const now = Date.now();
+      const nd = server();
+      // Listened to 60 and 40 minutes ago; both reach the server now, one after the other.
+      expect(await nd.send(600, now - 60 * MIN)).toEqual({ saved: true });
+      expect(await nd.send(1800, now - 40 * MIN)).toEqual({ saved: true });
+      expect(nd.places()).toEqual([[ONE, 1800]]);
+      // An older one still doesn't replace it, such as from Lelap on another device.
+      expect(await nd.send(900, now - 50 * MIN)).toEqual({ saved: false });
+      expect(nd.places()).toEqual([[ONE, 1800]]);
+    });
+
+    it('clears the bookmark of a book that ended before its last place was sent', async () => {
+      const now = Date.now();
+      const nd = server();
+      await nd.send(2900, now - 60 * MIN + 2_000);
+      expect(await nd.send(3000, now - 60 * MIN, true)).toEqual({ saved: true });
+      expect(nd.places()).toEqual([]);
+    });
+
+    it("replaces a bookmark from an older Lelap, which doesn't say when it was listened to", async () => {
+      const now = Date.now();
+      const nd = server([ONE, 600, 'Lelap', now - 10 * MIN]);
+      expect(await nd.send(1800, now - 20 * MIN)).toEqual({ saved: true });
+      expect(nd.places()).toEqual([[ONE, 1800]]);
+    });
+
+    it('lists a place Lelap sent late with the time it was listened to', async () => {
+      const at = Date.now() - 60 * MIN;
+      const nd = server();
+      await nd.send(600, at);
+      const placed = (await nd.list()).files.filter((f) => f.place);
+      expect(placed.map((f) => f.place)).toEqual([{ positionMs: 600, at }]);
+      // A clock that was wrong when it was sent: never later than the server got it.
+      const wrong = server([ONE, 600, `Lelap ${new Date(at + 900 * MIN).toISOString()}`, at]);
+      const times = (await wrong.list()).files.flatMap((f) => (f.place ? [f.place.at] : []));
+      expect(times).toEqual([at]);
+    });
   });
 
   it('puts bookmark times on the phone’s clock when the server’s runs ahead', async () => {
