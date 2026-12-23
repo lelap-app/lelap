@@ -15,6 +15,7 @@ import {
   keepSavedParts,
   listDownloads,
   localFileUri,
+  moveCheckInterval,
   type NativeDownloadStatus,
   partFileName,
   downloadAllowed,
@@ -546,5 +547,23 @@ describe('downloads from a server of the listener’s own', () => {
   it('leaves out a file that is gone from the server', () => {
     db.update(bookFiles).set({ missingSince: 5 }).where(eq(bookFiles.idx, 1)).run();
     expect(planDownload(db, bookId).files.map((f) => f.name)).toEqual(['001.mp3']);
+  });
+});
+
+describe('moveCheckInterval', () => {
+  const settled = { moving: false, waiting: 0, available: true, error: null };
+
+  it('follows a move closely and stops once every book is in place', () => {
+    expect(moveCheckInterval({ ...settled, moving: true, waiting: 2 })).toBe(1_500);
+    expect(moveCheckInterval(settled)).toBe(false);
+  });
+
+  it('keeps looking while a download has yet to finish in the old folder (M53)', () => {
+    expect(moveCheckInterval({ ...settled, waiting: 1 })).toBe(10_000);
+  });
+
+  it('does not wait for a folder out of reach or a move that stopped', () => {
+    expect(moveCheckInterval({ ...settled, waiting: 1, available: false })).toBe(false);
+    expect(moveCheckInterval({ ...settled, waiting: 1, error: 'No space' })).toBe(false);
   });
 });
