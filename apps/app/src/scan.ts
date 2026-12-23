@@ -129,7 +129,7 @@ export function scanLibrary(
   if (!running) updatePlainHttp();
   running ??= run(onProgress)
     .then((result) => {
-      // Changes from an import that waited for these books (M16).
+      // Changes from an import or sync that waited for these books (M16).
       applyWaiting(db, Date.now(), newId);
       return result;
     })

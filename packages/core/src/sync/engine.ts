@@ -30,6 +30,7 @@ import {
   type Op,
   restoreOwnChapterNames,
 } from './ops';
+import { keepWaitingSync } from '../importWaiting';
 import { nameUnnamedServers, newerListsByOne } from '../remote/sharedNames';
 import {
   applySnapshot,
@@ -342,6 +343,7 @@ export async function syncNow(
   // Read from the start, the group's messages bring back what was removed here since: the messages
   // with those removals are this device's own, which it skips, or not sent yet.
   const removed = cursor === 0 ? collectOps(db, -1).filter((op) => op.type === 'delete') : [];
+  const came: Op[] = [];
   for (;;) {
     let page: Awaited<ReturnType<SyncClient['pull']>>;
     try {
@@ -357,6 +359,7 @@ export async function syncNow(
         const snapshot = await readSnapshot(client, membership.groupId, token, enc);
         if (snapshot.covers <= cursor) throw error;
         const applied = applySnapshot(db, snapshot.entries, now, newId);
+        for (const entry of snapshot.entries) for (const op of entry.ops) came.push(op);
         result.pulled += applied.pulled;
         result.handoffs.push(...applied.handoffs);
         cursor = snapshot.covers;
@@ -370,6 +373,7 @@ export async function syncNow(
       if (envelope === null || envelope === 'newer') continue;
       const handoffs = applyOps(db, envelope.ops, now, newId);
       result.pulled += envelope.ops.length;
+      for (const op of envelope.ops) came.push(op);
       for (const h of handoffs) result.handoffs.push({ ...h, deviceName: envelope.name });
     }
     cursor = Math.max(cursor, page.last);
@@ -377,6 +381,8 @@ export async function syncNow(
   }
 
   if (removed.length > 0) applyOps(db, removed, now, newId);
+  // A place in a book this device doesn't have yet waits for the scan that brings it.
+  if (came.length > 0) keepWaitingSync(db, [...came, ...removed], now);
   const named = isDone(db, NAMED_KEY);
   if (named) {
     db.transaction((tx) => {
