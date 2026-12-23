@@ -11,6 +11,7 @@ import type { RemoteSource } from '../schema';
 import {
   jellyfinAuthorization,
   jellyfinItemId,
+  jellyfinPlayedSince,
   jellyfinPeople,
   jellyfinScan,
   jellyfinStream,
@@ -206,6 +207,52 @@ describe('Jellyfin', () => {
       '/jellyfin/UserPlayedItems/item',
       `/jellyfin/Users/${source.userId}/PlayedItems/item`,
     ]);
+  });
+});
+
+describe('A place that comes late to Jellyfin', () => {
+  const MIN = 60_000;
+  const NOW = Date.parse('2026-12-23T12:00:00Z');
+  /** A server where these items were last played then, its clock this far ahead. */
+  const played = (at: Record<string, number>, aheadMs = 0) =>
+    server((url) =>
+      url.pathname === '/jellyfin/Items'
+        ? Response.json(
+            {
+              Items: (url.searchParams.get('ids') ?? '').split(',').map((Id) => ({
+                Id,
+                UserData: {
+                  PlaybackPositionTicks: 0,
+                  Played: false,
+                  ...(at[Id] ? { LastPlayedDate: new Date(at[Id] + aheadMs).toISOString() } : {}),
+                },
+              })),
+              TotalRecordCount: 2,
+            },
+            { headers: { Date: new Date(NOW + aheadMs).toUTCString() } },
+          )
+        : null,
+    );
+  const since = (at: Record<string, number>, place: number, aheadMs = 0) =>
+    jellyfinPlayedSince(played(at, aheadMs).fetcher, source, ['one', 'two'], place, NOW);
+
+  it('gives way when a part of the book was played on the server since', async () => {
+    expect(await since({ two: NOW - 10 * MIN }, NOW - 20 * MIN)).toBe(true);
+    expect(await since({ two: NOW - 30 * MIN }, NOW - 20 * MIN)).toBe(false);
+    expect(await since({}, NOW - 20 * MIN)).toBe(false);
+  });
+
+  it("isn't taken for older than the start Lelap itself sent just before it", async () => {
+    expect(await since({ one: NOW - 20 * MIN + 5_000 }, NOW - 20 * MIN)).toBe(false);
+    // On a server whose clock runs an hour ahead, too.
+    expect(await since({ one: NOW - 40 * MIN }, NOW - 20 * MIN, 60 * MIN)).toBe(false);
+  });
+
+  it('asks about a long book in several requests', async () => {
+    const ids = Array.from({ length: 120 }, (_, i) => `i${i}`);
+    const { fetcher, seen } = played({ i119: NOW });
+    expect(await jellyfinPlayedSince(fetcher, source, ids, NOW - 20 * MIN, NOW)).toBe(true);
+    expect(seen.length).toBeGreaterThan(1);
   });
 });
 

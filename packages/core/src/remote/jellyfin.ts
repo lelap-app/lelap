@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { FileTags, ListedFile } from '../library/scan';
 import { isAudioFile } from '../library/files';
 import type { RemoteSource, StoredChapter } from '../schema';
-import { failure, type Fetch, RemoteError } from './http';
+import { failure, type Fetch, notedSince, RemoteError } from './http';
 
 /**
  * A Jellyfin server used as a library. Only the access token is kept, never the password; the
@@ -376,6 +376,39 @@ export function jellyfinStream(
   if (headers) return { uri, headers: jellyfinHeaders(source) };
   const sep = uri.includes('?') ? '&' : '?';
   return { uri: `${uri}${sep}api_key=${encodeURIComponent(source.token)}`, headers: {} };
+}
+
+const PlayedPage = z.object({
+  Items: z.array(z.object({ UserData: z.object({ LastPlayedDate: s }).nullish() })),
+});
+
+/**
+ * Whether the user started one of these items, a book's parts, on the server after `at` (M123): a
+ * place that comes late must not replace theirs. Jellyfin dates a start, not where it got to.
+ */
+export async function jellyfinPlayedSince(
+  fetcher: Fetch,
+  source: JellyfinSource,
+  itemIds: string[],
+  at: number,
+  now: number,
+): Promise<boolean> {
+  const PART = 50;
+  for (let i = 0; i < itemIds.length; i += PART) {
+    const response = await call(fetcher, source, '/Items', {
+      query: {
+        userId: source.userId,
+        ids: itemIds.slice(i, i + PART).join(','),
+        EnableUserData: 'true',
+      },
+    });
+    if (!response.ok) throw failure(response.status, 'Jellyfin server');
+    for (const item of PlayedPage.parse(await response.json()).Items) {
+      const played = Date.parse(item.UserData?.LastPlayedDate ?? '');
+      if (notedSince(response, played, at, now)) return true;
+    }
+  }
+  return false;
 }
 
 /** Tells the server where the user is in an item (on pause and every few minutes). */
