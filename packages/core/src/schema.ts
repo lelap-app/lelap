@@ -132,6 +132,8 @@ export type RemoteSource =
       userId: string;
       deviceId: string;
       token: string;
+      /** The server refused the token, such as after a new password; Settings asks to log in again. */
+      refused?: 'login';
       libraryIds: string[];
       profileId: string;
     }

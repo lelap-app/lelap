@@ -35,6 +35,7 @@ import { offersPlaces } from '@lelap/sdk';
 import { atServer } from './addresses';
 import { codeFingerprint, sourceManifest } from './addonSources';
 import { withKey } from './audiobookshelf';
+import { withLogin } from './jellyfin';
 import { db } from './db';
 import type { PlayerState } from './platform/audio';
 import { callAddonPlace } from './sandbox';
@@ -167,8 +168,10 @@ async function playedSince(root: Root, files: Part[], place: Place): Promise<boo
   const remote = root.remote;
   if (!place.retried || remote?.type !== 'jellyfin') return false;
   const ids = files.flatMap((f) => jellyfinItemId(f.location) ?? []);
-  return atServer(root.id, remote, (at) =>
-    jellyfinPlayedSince(send, at, ids, place.at, Date.now()),
+  return withLogin(
+    root.id,
+    remote,
+    atServer(root.id, remote, (at) => jellyfinPlayedSince(send, at, ids, place.at, Date.now())),
   );
 }
 
@@ -180,7 +183,12 @@ async function sendPlace(root: Root, files: Part[], place: Place): Promise<boole
     if (finished) {
       for (const part of files) {
         const id = jellyfinItemId(part.location);
-        if (id) await atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id, place.at));
+        if (!id) continue;
+        await withLogin(
+          root.id,
+          remote,
+          atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id, place.at)),
+        );
       }
       return true;
     }
@@ -194,8 +202,12 @@ async function sendPlace(root: Root, files: Part[], place: Place): Promise<boole
         : place.event === 'start'
           ? 'start'
           : 'progress';
-    await atServer(root.id, remote, (at) =>
-      reportJellyfinProgress(send, at, id, file.positionMs, state),
+    await withLogin(
+      root.id,
+      remote,
+      atServer(root.id, remote, (at) =>
+        reportJellyfinProgress(send, at, id, file.positionMs, state),
+      ),
     );
     return true;
   }

@@ -4,7 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../../test/db';
 import { getBook, listBooks } from '../library/queries';
-import { addRemoteRoot, applyScan, listRoots, remoteName } from '../library/scan';
+import {
+  addRemoteRoot,
+  applyScan,
+  listRoots,
+  remoteName,
+  setServerRefused,
+  updateRemoteRoot,
+} from '../library/scan';
 import { DEFAULT_PROFILE_ID as ME } from '../profiles';
 import { saveProgress } from '../progress';
 import type { RemoteSource } from '../schema';
@@ -22,6 +29,7 @@ import {
   reportJellyfinProgress,
   signInJellyfin,
 } from './jellyfin';
+import { isKeyRefused } from './audiobookshelf';
 import { applyRemotePlaces, setRemoteCovers } from './places';
 
 const fixture = (name: string): unknown =>
@@ -342,6 +350,49 @@ describe('Jellyfin in the library', () => {
     );
     applyRemotePlaces(db, ME, newer, 11);
     expect(getBook(db, ME, machine?.id ?? '')?.book.bookPositionMs).toBe(60_000);
+  });
+
+  it('marks a login that stopped working, and a new one keeps the server, books and places', async () => {
+    const { db, rootId, scan } = await scanned();
+    const remote: RemoteSource = { type: 'jellyfin', ...source };
+    applyRemotePlaces(db, ME, scan.places, 10);
+    const shelf = () =>
+      listBooks(db, ME, 'title').map((b) => [
+        b.id,
+        getBook(db, ME, b.id)?.book.bookPositionMs ?? null,
+      ]);
+    const before = shelf();
+    expect(before.some(([, at]) => Number(at) > 0)).toBe(true);
+    const location = listRoots(db)[0]?.location;
+
+    // The password was changed on the server, which ended the token.
+    const changed = server(() => new Response('', { status: 401 }));
+    const error = await listJellyfinItems(changed.fetcher, source).catch((e: unknown) => e);
+    expect(isKeyRefused(error)).toBe(true);
+    expect(setServerRefused(db, rootId, 'login', 11)).toBe(true);
+    expect(setServerRefused(db, rootId, 'login', 12)).toBe(false);
+    // Only SFTP has a host key.
+    expect(setServerRefused(db, rootId, 'host-key', 12)).toBe(false);
+    expect(listRoots(db)[0]?.remote).toEqual({ ...remote, refused: 'login' });
+
+    // Log in: the new token replaces the old one in place, without the mark.
+    updateRemoteRoot(db, rootId, { ...remote, token: 'new-token' }, 13);
+    expect(listRoots(db)).toHaveLength(1);
+    expect(listRoots(db)[0]).toMatchObject({ id: rootId, location });
+    expect(listRoots(db)[0]?.remote).toEqual({ ...remote, token: 'new-token' });
+    expect(shelf()).toEqual(before);
+  });
+
+  it('leaves a new login alone when a request with the old one is refused late', async () => {
+    const { db, rootId } = await scanned();
+    const old: RemoteSource = { type: 'jellyfin', ...source };
+    const renewed: RemoteSource = { ...old, token: 'new-token' };
+    // A scan began with the old token; the listener logged in again while it ran.
+    updateRemoteRoot(db, rootId, renewed, 11);
+    expect(setServerRefused(db, rootId, 'login', 12, old)).toBe(false);
+    expect(listRoots(db)[0]?.remote).toEqual(renewed);
+    expect(setServerRefused(db, rootId, 'login', 13, renewed)).toBe(true);
+    expect(listRoots(db)[0]?.remote).toEqual({ ...renewed, refused: 'login' });
   });
 
   it('finishes a book whose parts are all played on the server', async () => {
