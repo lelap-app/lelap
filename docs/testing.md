@@ -181,6 +181,27 @@ offline, the background engine, sync on one device, and UI features.
   after 30 seconds, so wait longer than that before going back online. `uiautomator` finds no idle
   screen when two dumps run at once.
 
+### Round 7 (2026-12-23)
+
+- **Build:** 0.1.6 from its tag and the 0.1.7 release branch, built locally with the same debug key
+  and a local sync server's address, on one Android 17 emulator. A stand-in WebDAV server on the
+  Mac asks for a login and redirects every file to a second address. The other device was
+  `packages/core` in Node, which derives the pairing key in JavaScript. Not on a phone, and not
+  against a real server.
+- **Passed:** updated in the middle of playback, at 1:47 of part 2; the book was there at 1:44,
+  paused, and played on from its download without asking the server. The two libraries (a folder on
+  the phone and the WebDAV server), the bookmark, the download and the sync group were kept. No
+  crashes, and the two APKs ask for the same permissions.
+- **A redirected download:** on 0.1.6 the login went along to the second address; on 0.1.7 it did not
+  ([#439](https://github.com/lelap-app/lelap/pull/439)), and the book downloaded.
+- **Pairing:** a code took 16.3 s on 0.1.6 and 0.2 s on 0.1.7; joining with a code on 0.1.7 took
+  0.2 s until the server was asked ([#440](https://github.com/lelap-app/lelap/pull/440)). It worked
+  both ways with the device that uses the JavaScript.
+- **Not tried:** the official APKs, an update from 0.1.4 (the version Google Play's page showed that
+  day), and casting.
+- **Notes:** after “Stop syncing on this device” and joining another device's code, the Sync page
+  still shows the code made before, though it has been used. It was so in 0.1.6 too.
+
 ### Checks sorted (2026-12-23)
 
 Not a round: nothing was run on a phone. Every open check was read against the code, the tests and
