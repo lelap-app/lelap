@@ -38,10 +38,10 @@ export const PICTURES = [
     under: 'The sound fades out as the timer ends.',
   },
   {
-    screen: 'home',
-    ground: 'teal',
-    lines: ['Pick up right', 'where you left off'],
-    under: 'Every book remembers its place.',
+    screen: 'phone',
+    ground: 'blue',
+    lines: ['Already have books', 'on your phone?'],
+    under: 'Choose the folder, and they’re in your Library.',
   },
   {
     screen: 'podcasts',
@@ -50,22 +50,22 @@ export const PICTURES = [
     under: 'New episodes are marked on the cover.',
   },
   {
-    screen: 'phone',
-    ground: 'blue',
-    lines: ['Already have books', 'on your phone?'],
-    under: 'Choose the folder, and they’re in your Library.',
-  },
-  {
-    screen: 'bookmarks',
-    ground: 'rose',
-    lines: ['Heard a line', 'worth keeping?'],
-    under: 'Mark it, and add a note if you like.',
+    screen: 'home',
+    ground: 'teal',
+    lines: ['Pick up right', 'where you left off'],
+    under: 'Every book remembers its place.',
   },
   {
     screen: 'sleep',
     ground: 'green',
     lines: ['One more chapter,', 'then lights out'],
     under: 'Pick the minutes, or stop when the chapter ends.',
+  },
+  {
+    screen: 'bookmarks',
+    ground: 'rose',
+    lines: ['Heard a line', 'worth keeping?'],
+    under: 'Mark it, and add a note if you like.',
   },
   {
     screen: 'servers',
