@@ -2,6 +2,50 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.1.7 (2026-12-23)
+
+A safer download, quicker pairing, and places that reach your server. It changes the app’s Android
+code, so 0.1.6 can’t get it over the air: install the new APK, or the update from Google Play. No
+database changes and no new permissions.
+
+### Security
+
+- When your server sends a download on to another address, your login for the server is no longer
+  sent along. In some cases it could be. Playback, casting and the library scan already kept it
+  back. (#439)
+
+### Improved
+
+- Pairing two devices for sync is much quicker on Android: under a second on the emulator we test on,
+  where it took about 20 seconds. Old and new versions still pair with each other. (#440)
+
+### Fixed
+
+- A pause reaches your server when you make it with Lelap closed, or while a streamed book waits for
+  data. Some of them waited until you opened Lelap again. (#434, #437)
+- A place that reaches a Subsonic server late, such as when the network is only just back, no longer
+  replaces a newer one from another player. (#434)
+- A book that stopped with an error no longer starts by itself when its download finishes. It stays
+  paused at its place. (#435)
+- After you enter a new password for a server, the book you had open plays again without restarting
+  Lelap. (#435)
+- Downloads kept inside your library folder no longer come in as extra books. Extra ones you already
+  have show as “Files not found” after the next rescan, and you can hide them. (#429)
+- When you choose another download folder while a book is downloading, Lelap plays the book from the
+  new folder soon after it has moved. The old copy no longer takes up space until you open Lelap
+  again. (#431)
+
+### Self-hosting and add-on developers
+
+- The services run on Hono 5. (#407)
+
+### Known issues
+
+- Plex still takes a late place over a newer one of its own.
+- The changes to servers and sync were tested with stand-in servers, not yet with real ones.
+- Casting, Bluetooth and a whole night with the sleep timer haven’t been checked on a real phone for
+  this release yet; that comes before 1.0.
+
 ## 0.1.6 (2026-12-23)
 
 Your own servers: books keep their place across devices and reinstalls, and a server that refuses
