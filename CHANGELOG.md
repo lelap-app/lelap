@@ -16,8 +16,8 @@ database changes and no new permissions.
 
 ### Improved
 
-- Pairing two devices for sync is much quicker on Android: about a second or less on our test device,
-  where it took about 20. Old and new versions still pair with each other. (#440)
+- Pairing two devices for sync is much quicker on Android: under a second on the emulator we test on,
+  where it took about 20 seconds. Old and new versions still pair with each other. (#440)
 
 ### Fixed
 
