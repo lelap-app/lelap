@@ -873,7 +873,8 @@ class PlaybackService : MediaLibraryService() {
     val live = load.playlist.files.indexOfFirst { it.location == p.currentMediaItem?.mediaId }
     val index = if (live >= 0) live else load.startIndex.coerceIn(0, load.playlist.files.lastIndex)
     val position = if (live >= 0) p.currentPosition else load.startPositionMs.coerceAtLeast(0L)
-    val play = autoplay || p.playWhenReady
+    val play = playsOnFromNewFiles(autoplay, p.playWhenReady, stoppedByError = p.playerError != null)
+    if (!play) p.pause()
     // The live speed: a controller may have changed it since the app last saved it.
     val playlist = PositionJournal.withSpeed(load.playlist, current?.speed ?: load.playlist.speed)
     current = playlist

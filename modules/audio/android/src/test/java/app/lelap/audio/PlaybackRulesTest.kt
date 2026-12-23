@@ -271,4 +271,14 @@ class PlaybackRulesTest {
     mixer.duck = 1f
     assertEquals(0.25f, volume, 1e-6f)
   }
+
+  @Test fun aBookThatStoppedWithAnErrorStaysSilentWhenItsDownloadFinishes() {
+    assertFalse(playsOnFromNewFiles(autoplay = false, playWhenReady = true, stoppedByError = true))
+  }
+
+  @Test fun aPlayingBookPlaysOnFromItsNewFilesAndAPausedOneStaysPaused() {
+    assertTrue(playsOnFromNewFiles(autoplay = false, playWhenReady = true, stoppedByError = false))
+    assertFalse(playsOnFromNewFiles(autoplay = false, playWhenReady = false, stoppedByError = false))
+    assertTrue(playsOnFromNewFiles(autoplay = true, playWhenReady = false, stoppedByError = true))
+  }
 }

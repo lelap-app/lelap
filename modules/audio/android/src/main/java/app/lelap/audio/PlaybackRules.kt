@@ -18,6 +18,14 @@ fun duckLevelOf(level: Float?): Float {
 }
 
 /**
+ * Whether the loaded book plays on once its files have other addresses (a download finished, was
+ * removed or moved). After an error ExoPlayer still says it should play: a book that stopped at
+ * noon must not start by itself when its download finishes at night.
+ */
+fun playsOnFromNewFiles(autoplay: Boolean, playWhenReady: Boolean, stoppedByError: Boolean): Boolean =
+  autoplay || (playWhenReady && !stoppedByError)
+
+/**
  * Decides what playback does on user play/pause, audio focus changes and the end of the sleep timer.
  * ExoPlayer reports every pause the same way, so pauses we cause ourselves are marked beforehand
  * to tell them apart from the user's.
