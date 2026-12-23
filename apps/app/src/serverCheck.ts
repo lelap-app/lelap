@@ -1,14 +1,16 @@
 // Notices a server that stopped answering after a playback error, for Settings.
 import {
   audiobookshelfMe,
+  listJellyfinLibraries,
   listRoots,
   netfsHeaders,
   netRootUri,
-  setNetServerRefused,
+  setServerRefused,
 } from '@lelap/core';
 
 import { atServer, probeAfterError } from './addresses';
 import { withKey } from './audiobookshelf';
+import { withLogin } from './jellyfin';
 import { db } from './db';
 import type { PlayerState } from './platform/audio';
 import { check, NETFS_ERRORS } from './platform/netfs';
@@ -35,12 +37,13 @@ export function checkServerAfterError(state: PlayerState, onMarked: () => void):
   probeAfterError(root.id);
   if (remote.type === 'smb' || remote.type === 'sftp') {
     atServer(root.id, remote, (at) => check(netRootUri(at), netfsHeaders(at)))
-      .then(() => setNetServerRefused(db, root.id, null, Date.now()))
+      .then(() => setServerRefused(db, root.id, null, Date.now()))
       .catch((failure: unknown) => {
         const code = codeOf(failure);
-        if (code === NETFS_ERRORS.login) setNetServerRefused(db, root.id, 'login', Date.now());
+        if (code === NETFS_ERRORS.login)
+          setServerRefused(db, root.id, 'login', Date.now(), root.remote);
         if (code === NETFS_ERRORS.hostKeyChanged) {
-          setNetServerRefused(db, root.id, 'host-key', Date.now());
+          setServerRefused(db, root.id, 'host-key', Date.now());
         }
       })
       .finally(onMarked);
@@ -49,6 +52,14 @@ export function checkServerAfterError(state: PlayerState, onMarked: () => void):
     void withKey(
       root.id,
       atServer(root.id, remote, (at) => audiobookshelfMe((u, i) => fetch(u, i), at.url, at.token)),
+    )
+      .catch(() => {})
+      .finally(onMarked);
+  } else if (remote.type === 'jellyfin') {
+    void withLogin(
+      root.id,
+      remote,
+      atServer(root.id, remote, (at) => listJellyfinLibraries((u, i) => fetch(u, i), at)),
     )
       .catch(() => {})
       .finally(onMarked);
