@@ -10,6 +10,7 @@ import {
   isLocalAddress,
   keepSavedParts,
   listDownloads,
+  moveCheckInterval,
   planDownload,
   removeDownload,
   requestDownload,
@@ -267,7 +268,7 @@ export function useDownloadStatuses(): Map<string, native.DownloadStatus> {
 }
 
 /**
- * Where downloads go. Polled while earlier downloads move there, and each poll folds the books
+ * Where downloads go. Polled while earlier downloads are to move there, and each poll folds the books
  * that have landed, so the player reads them from their new place.
  */
 export function useDownloadLocation(): native.DownloadLocation | undefined {
@@ -279,7 +280,7 @@ export function useDownloadLocation(): native.DownloadLocation | undefined {
       void queryClient.invalidateQueries({ queryKey: DOWNLOADS_KEY });
       return location;
     },
-    refetchInterval: (q) => (q.state.data?.moving ? POLL_RUNNING_MS : false),
+    refetchInterval: (q) => (q.state.data ? moveCheckInterval(q.state.data) : false),
   });
   return query.data;
 }
