@@ -60,7 +60,7 @@ export async function launchChrome() {
   browser.close = async () => {
     child.kill();
     await new Promise((r) => setTimeout(r, 300));
-    await rm(profile, { recursive: true, force: true });
+    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   };
   return browser;
 }
@@ -169,7 +169,7 @@ function pageApi(send, listeners, sessionId) {
           : `text === ${JSON.stringify(name)}`;
       const finder = `() => {
         const matches = (text) => text != null && ${test};
-        const all = [...document.querySelectorAll('[aria-label], [role], div, span, button, a, input')];
+        const all = [...document.querySelectorAll('[aria-label], [role], h1, h2, h3, div, span, button, a, input')];
         const hit = all.find((el) => {
           const own = el.children.length === 0 ? el.textContent.trim() : null;
           if (!matches(el.getAttribute('aria-label')) && !matches(own)) return false;

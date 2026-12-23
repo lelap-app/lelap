@@ -32,12 +32,26 @@ Then put each shot beside the drawing on `/` and `/ms/` and check the list below
 ## Store pictures
 
 `node .claude/skills/site-screenshots/shoot.mjs --store` makes the Play and F-Droid listing's
-pictures, the one output of this script that is committed: four phone shots at 1080 × 1920 (the
-store's 16:9 limit) in `fastlane/metadata/android/en-US/images/phoneScreenshots/` (Home, the
-player, the book page, chapters) and the 1024 × 500 `featureGraphic.png` beside them, built from
-`icon.png` and `short_description.txt`. English only. The shelves hold public-domain classics
-instead of the site's titles, so the listing never shows a book still in copyright. Run it after a
-UI change to those screens, look at every picture, and commit them with the change.
+pictures, the one output of this script that is committed: eight phone pictures at 1080 × 1920 (the
+store's 16:9 limit) in `fastlane/metadata/android/en-US/images/phoneScreenshots/`, and the
+1024 × 500 `featureGraphic.png` beside them, built from `icon.png` and `short_description.txt`.
+English only. Each phone picture is a real screen of the app in a rounded frame under a caption.
+
+- **Which screens, words and grounds:** `PICTURES` in `store.mjs`, in the listing's order. Play
+  shows the first three in search. The file names follow that order, and a run removes the old ones.
+- **Taking the screens:** `shootStore` in `shoot.mjs`, on a 460 × 815 dp phone whose clock starts at
+  22:31.
+- **The phone's folder:** the web app has no local folders, so `phoneFolder` gives the app a made-up
+  one in place of the Kotlin module. The Library, the scan and the covers are the app's own.
+- **On top of a screen:** `over` in `PICTURES` draws a card over it, such as the add-on address on
+  “Add a server”. Keep it to things the app really has, and let it hide whole fields, not halves.
+- **What is on them:** public-domain classics on the shelves, so the listing never shows a book
+  still in copyright, and made-up books and podcasts (`library.mjs`) everywhere else.
+- **Captions:** two short lines to the person, not a feature's name, and at most one line under
+  them. Each must be true of the app and of the screen below it. Never “free”, a price or a ranking.
+
+Run it after a change to those screens. Look at every picture in full size: nothing empty, nothing
+cut behind a button, no word alone on a line. Commit them with the change.
 
 In a container that runs as root, Chrome needs `--no-sandbox`: point `CHROME` at a small wrapper
 script that adds it.

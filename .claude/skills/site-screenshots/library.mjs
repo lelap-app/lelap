@@ -132,30 +132,109 @@ const art = {
     <path d="M18 50c0-5 6-8 13-6 4 1 6 4 4 6z" fill="${C.paper}"/>
     <path d="M21 49c2-3 6-4 10-3M24 50c2-2 5-2 8-1" stroke="${C.rose}" stroke-width="0.9" fill="none"/>
     <path d="M45 42c-2 3 1 4 0 6 2-1 3-3 1-6zM42 47h7" stroke="${C.broth}" stroke-width="1.2" fill="${amber}"/>`),
+  // The store's made-up podcasts.
+  owl: scene(`<rect width="60" height="60" fill="${C.plum}"/>
+    <path d="M12 60V26c0-3 2-9 4-12 4 4 8 5 14 5s10-1 14-5c2 3 4 9 4 12v34z" fill="${C.inkDark}"/>
+    <g fill="${C.paper}"><circle cx="22" cy="30" r="8"/><circle cx="38" cy="30" r="8"/></g>
+    <g fill="${amber}"><circle cx="22" cy="30" r="5"/><circle cx="38" cy="30" r="5"/></g>
+    <g fill="${C.inkDark}"><circle cx="22" cy="30" r="2.4"/><circle cx="38" cy="30" r="2.4"/></g>
+    <path d="M27.5 37h5L30 42z" fill="${C.broth}"/>`),
+  rain: scene(`<rect width="60" height="60" fill="${C.ocean}"/>
+    <path d="M10 8l-3 7M22 5l-3 7M36 6l-3 7M50 7l-3 7M55 20l-3 7M8 24l-3 7" stroke="${C.sand}" stroke-width="1.4" stroke-linecap="round" opacity="0.7"/>
+    <path d="M10 36a20 18 0 0 1 40 0q-3.3-4-6.7 0-3.3-4-6.6 0-3.4-4-6.7 0-3.3-4-6.7 0-3.3-4-6.6 0-3.4-4-6.7 0z" fill="${C.broth}"/>
+    <path d="M30 18v-3M30 35v15a4 4 0 0 1-8 0" stroke="${C.paper}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`),
+  bread: scene(`<rect width="60" height="60" fill="${C.sand}"/>
+    <circle cx="46" cy="14" r="6" fill="${amber}"/>
+    <path d="M8 44c-3-9 6-19 22-19s25 10 22 19z" fill="${C.broth}"/>
+    <path d="M18 39c0-4 2-7 5-9M28 39c0-5 2-8 5-10M38 39c0-4 1-6 4-8" stroke="${C.sand}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M4 44h52v4H4z" fill="${C.wine}"/>`),
+  harbour: scene(`<rect width="60" height="60" fill="${C.teal}"/>
+    <path d="M27 17L2 8v14zM33 17l25-9v14z" fill="${amber}" opacity="0.55"/>
+    <path d="M25 46l2-26h6l2 26z" fill="${C.paper}"/><path d="M26.2 30h7.6l.6 7h-8.8z" fill="${C.broth}"/>
+    <path d="M26 20v-6l4-4 4 4v6z" fill="${C.inkDark}"/><path d="M28 14h4v4h-4z" fill="${amber}"/>
+    <path d="M0 46h60v14H0z" fill="${C.ocean}"/>
+    <path d="M6 52q4-3 8 0t8 0M32 55q4-3 8 0t8 0" stroke="${C.sand}" stroke-width="1.2" fill="none" opacity="0.7"/>`),
+  planet: scene(`<rect width="60" height="60" fill="${C.inkDark}"/>
+    <g fill="${C.sand}"><circle cx="9" cy="12" r="0.9"/><circle cx="48" cy="9" r="0.9"/><circle cx="54" cy="44" r="0.9"/><circle cx="12" cy="49" r="0.9"/><circle cx="25" cy="7" r="0.6"/><circle cx="43" cy="53" r="0.6"/></g>
+    <circle cx="30" cy="31" r="13" fill="${C.rose}"/>
+    <path d="M18 27q12 5 24-1M18 35q13 4 24-1" stroke="${C.sand}" stroke-width="1.6" fill="none" opacity="0.6"/>
+    <ellipse cx="30" cy="31" rx="22" ry="5" transform="rotate(-18 30 31)" fill="none" stroke="${amber}" stroke-width="2"/>`),
 };
 
-// The made-up book of the hero, as a whole HTML page because its cover carries type: the browser
-// that takes the screenshots renders it with the site's own fonts.
-const laksaCover = (title) => `<!doctype html><html><head><meta charset="utf-8"><style>
+// A made-up book with type on its cover, as a whole HTML page: the browser that takes the
+// screenshots renders it with the site's own fonts.
+const typeCover = ({
+  title,
+  author,
+  from,
+  to,
+  picture,
+}) => `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: 'Space Grotesk'; src: url('/fonts/space-grotesk.woff2') format('woff2'); font-weight: 300 700; }
 @font-face { font-family: 'Inter'; src: url('/fonts/inter.woff2') format('woff2'); font-weight: 100 900; }
 html, body { margin: 0; width: 600px; height: 600px; overflow: hidden; }
 .cover { position: relative; box-sizing: border-box; width: 600px; height: 600px; padding: 48px;
-  background: linear-gradient(170deg, ${C.teal} 55%, ${C.ocean}); display: flex; flex-direction: column; gap: 26px; }
+  background: linear-gradient(170deg, ${from} 55%, ${to}); display: flex; flex-direction: column; gap: 26px; }
 .author { font: 500 26px/1 Inter, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: ${C.sand}; }
 .title { max-width: 400px; font: 600 62px/1.02 'Space Grotesk', sans-serif; color: ${C.ink}; }
 svg { position: absolute; right: 26px; bottom: 26px; width: 306px; }
-</style></head><body><div class="cover"><span class="author">Janet Tay</span><span class="title">${title}</span>
-<svg viewBox="0 0 120 96" fill="none" stroke-linecap="round">
+</style></head><body><div class="cover"><span class="author">${author}</span><span class="title">${title}</span>
+<svg viewBox="0 0 120 96" fill="none" stroke-linecap="round">${picture}</svg></div></body></html>`;
+
+const typeCovers = {
+  laksa: (title) =>
+    typeCover({
+      title,
+      author: 'Janet Tay',
+      from: C.teal,
+      to: C.ocean,
+      picture: `
 <circle cx="94" cy="20" r="11" fill="${C.sand}" opacity="0.35"/>
 <path d="M44 30c-5-6 5-10 0-16M60 28c-5-6 5-10 0-16M76 30c-5-6 5-10 0-16" stroke="${C.ink}" stroke-width="2.4" opacity="0.7"/>
 <path d="M78 6 52 46M90 10 60 47" stroke="${C.sand}" stroke-width="3"/>
 <path d="M14 48h92a46 40 0 0 1-92 0z" fill="${C.paper}"/>
 <path d="M18 48h84" stroke="${C.broth}" stroke-width="7"/>
-<path d="M44 92h32" stroke="${C.paper}" stroke-width="5"/>
-</svg></div></body></html>`;
+<path d="M44 92h32" stroke="${C.paper}" stroke-width="5"/>`,
+    }),
+  boat: (title) =>
+    typeCover({
+      title,
+      author: 'Lina Haug',
+      from: C.plum,
+      to: C.rose,
+      picture: `
+<circle cx="90" cy="24" r="15" fill="${amber}"/>
+<path d="M50 62V14l28 40H50z" fill="${C.paper}"/><path d="M44 56V26L24 56z" fill="${C.sand}"/>
+<path d="M14 64h76l-10 16H26z" fill="${C.broth}"/>
+<path d="M4 88q9-6 18 0t18 0 18 0 18 0 18 0 18 0" stroke="${C.sand}" stroke-width="3"/>`,
+    }),
+  lamp: (title) =>
+    typeCover({
+      title,
+      author: 'Samuel Orde',
+      from: C.wine,
+      to: C.navy,
+      picture: `
+<circle cx="84" cy="30" r="26" fill="${amber}" opacity="0.25"/>
+<path d="M84 46v46M72 92h24" stroke="${C.sand}" stroke-width="4"/>
+<path d="M74 18h20l-4 26H78z" fill="${amber}"/><path d="M70 18h28L84 6z" fill="${C.sand}"/>
+<path d="M10 92V60l14-12 14 12v32z" fill="${C.inkDark}"/><path d="M20 66h8v10h-8z" fill="${amber}" opacity="0.8"/>`,
+    }),
+};
 
 const min = (m, s = 0) => (m * 60 + s) * 1000;
+
+/**
+ * The store's made-up podcasts, oldest subscription first. `fresh` episodes come out after the
+ * listener last looked, so the app marks the show with them.
+ */
+export const PODCASTS = [
+  { id: 'owl', title: 'Owls After Ten', author: 'Nadia Rahim', episodes: 6, fresh: 2 },
+  { id: 'rain', title: 'The Rain Desk', author: 'Joon Park and Ella Moss', episodes: 12, fresh: 1 },
+  { id: 'bread', title: 'Bread Before Dawn', author: 'Tom Achterberg', episodes: 8, fresh: 0 },
+  { id: 'harbour', title: 'Harbour Nine', author: 'Ines Duarte', episodes: 5, fresh: 3 },
+  { id: 'planet', title: 'Notes to a Small Planet', author: 'Kofi Mensah', episodes: 9, fresh: 0 },
+];
 
 // Lines that change with the language. The Malay ones are the landing page's own lines for the
 // same book and rows, so a Malay screenshot matches the Malay page.
@@ -221,6 +300,9 @@ export function demoLibrary(lang, store = false) {
   if (store) {
     return {
       laksa,
+      // Two more made-up books with sample audio, on no shelf, so bookmarks come from several.
+      boat: book('boat', 'A Slow Boat to Morning', 'Lina Haug', 'boat', min(384), 16),
+      lamp: book('lamp', 'The Lamp on Quay Nine', 'Samuel Orde', 'lamp', min(270), 10),
       rows: [
         {
           id: 'classics',
@@ -238,7 +320,7 @@ export function demoLibrary(lang, store = false) {
           books: [
             book('treasure', 'Treasure Island', 'Robert Louis Stevenson', 'flies', min(420), 34),
             book('peter-pan', 'Peter Pan', 'J. M. Barrie', 'batEater', min(295), 17),
-            book('anne', 'Anne of Green Gables', 'L. M. Montgomery', 'inherit', min(620), 38),
+            book('nights', 'Arabian Nights', 'Andrew Lang', 'inherit', min(620), 34),
           ],
         },
         {
@@ -305,10 +387,27 @@ export function demoLibrary(lang, store = false) {
   };
 }
 
-export const COVER_KEYS = ['laksa', ...Object.keys(art)];
+/**
+ * The store's folder of audiobooks on the phone. `at` is where the listener has got to, for the
+ * ones already begun, the latest last. Made up or in the public domain, like the shelves.
+ */
+export function phoneBooks() {
+  const { boat, lamp, rows } = demoLibrary('en', true);
+  const titled = (name) => rows.flatMap((row) => row.books).find((b) => b.name === name);
+  return [
+    { ...titled('Treasure Island'), at: '2:55:00' },
+    { ...lamp, at: '3:20:00' },
+    { ...boat, at: '1:00:04' },
+    titled('Dracula'),
+    titled('Peter Pan'),
+  ];
+}
 
-/** One cover: an SVG for the drawn scenes, an HTML page for the hero book, whose cover has type. */
-export function coverSource(key, title) {
-  if (key === 'laksa') return { html: laksaCover(title) };
+export const COVER_KEYS = [...Object.keys(typeCovers), ...Object.keys(art)];
+
+/** One cover: an SVG for the drawn scenes, an HTML page for a made-up book, whose cover has type. */
+export function coverSource(key, lang) {
+  const lib = demoLibrary(lang, true);
+  if (typeCovers[key]) return { html: typeCovers[key](lib[key].name) };
   return { svg: art[key] };
 }
