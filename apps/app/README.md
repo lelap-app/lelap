@@ -1,6 +1,6 @@
 # apps/app
 
-The Lelap app: Expo (React Native) with Expo Router and NativeWind, for Android and later the web.
+The Lelap app: Expo (React Native) with Expo Router and NativeWind, for Android and the web.
 Screens live in `app/`: Home, Discover, Search and Library as tabs, plus Player, item pages,
 Settings and Add-ons; the library logic and the database schema live
 in [`@lelap/core`](../../packages/core), playback in [`@lelap/audio`](../../modules/audio) and
