@@ -34,7 +34,7 @@ import {
 import { createProfile, DEFAULT_PROFILE_ID as ME, deleteProfile, listProfiles } from '../profiles';
 import { saveProgress } from '../progress';
 import { getRating, setRating } from '../ratings';
-import { books, libraryRoots, type RemoteSource } from '../schema';
+import { books, libraryRoots, playlists, type RemoteSource, syncState } from '../schema';
 import {
   getMembership,
   joinWithCode,
@@ -306,6 +306,50 @@ describe('a server from an add-on, on two devices', () => {
     await sync(laptop, 92);
     expect(listPlaylists(laptop, ME).map((l) => l.id)).toEqual([kept]);
     expect(listProfiles(laptop).map((p) => p.id)).toEqual([ME]);
+  });
+
+  it('does not show removed things again when reading everything stops half-way', async () => {
+    const [phone, laptop] = [createTestDb(), createTestDb()];
+    withServer(phone);
+    unnamed(phone);
+    const group = await pair(phone, laptop);
+    const list = createPlaylist(laptop, ME, newId, { name: 'Winter', rule: null }, 50);
+    await syncNow(laptop, group, random, 60, newId);
+    for (let i = 0; i < 210; i++) {
+      renamePlaylist(laptop, ME, list, `Winter ${i}`, 61 + i);
+      await syncNow(laptop, group, random, 61 + i, newId);
+    }
+    await syncNow(phone, group, random, 300, newId);
+    deletePlaylist(phone, ME, list, 310);
+    await syncNow(phone, group, random, 311, newId);
+    nameAddonServers(phone, 320);
+    let pulls = 0;
+    const pull: typeof group.pull = (...args) =>
+      ++pulls > 1 ? Promise.reject(new Error('offline')) : group.pull(...args);
+    await expect(syncNow(phone, { ...group, pull }, random, 321, newId)).rejects.toThrow('offline');
+    expect(pulls).toBe(2);
+    expect(listPlaylists(phone, ME)).toEqual([]);
+  });
+
+  it('leaves the look for lost intros until everything was sent once more', async () => {
+    const { phone } = await bothOld();
+    const group = fakeSyncServer();
+    await startSync(phone, group, 'Phone', random, 1);
+    listen(phone, 50);
+    await syncNow(phone, group, random, 60, newId);
+    const looked = () =>
+      phone.select().from(syncState).where(eq(syncState.key, 'skipsFilled')).get() !== undefined;
+    phone.delete(syncState).where(eq(syncState.key, 'skipsFilled')).run();
+    nameAddonServers(phone, 70);
+    const push = () => Promise.reject(new Error('offline'));
+    await expect(syncNow(phone, { ...group, push }, random, 71, newId)).rejects.toThrow('offline');
+    const listAt = () => phone.select().from(playlists).get()?.updatedAt;
+    const bumped = listAt();
+    await syncNow(phone, group, random, 72, newId);
+    expect(looked()).toBe(false);
+    expect(listAt()).toBe(bumped);
+    await syncNow(phone, group, random, 73, newId);
+    expect(looked()).toBe(true);
   });
 
   it('joins a list both devices added books to, with each book once', async () => {
