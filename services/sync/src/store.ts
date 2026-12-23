@@ -28,7 +28,7 @@ export type SyncStore = {
   readParts(id: string, upload: string, from: number, to: number): Promise<string[]>;
   /**
    * Stores parts of a snapshot upload. False, storing nothing, when the upload would grow past
-   * `maxBytes`.
+   * `maxBytes`. The group's other unfinished uploads are dropped when they don't fit beside it.
    */
   stageParts(
     id: string,

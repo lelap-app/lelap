@@ -6,8 +6,8 @@ import {
   fetchCatalog,
   getProfile,
   type InstalledAddon,
+  libraryLookup,
   listAddons,
-  localLookup,
   listWanted,
   rememberWanted,
   SourceCache,
@@ -69,14 +69,14 @@ export function useAvailability(): (meta: MetaPreview) => Availability | undefin
   const { version: library } = useLibrary();
   const cacheVersion = useSyncExternalStore(subscribe, getVersion, getVersion);
   // `library` is the signal to re-read the database.
-  const isLocal = useMemo(() => localLookup(db, profileId), [library]);
+  const inLibrary = useMemo(() => libraryLookup(db, profileId), [library]);
   return useCallback(
     (meta: MetaPreview) => {
       if (!badged(meta)) return undefined;
-      return isLocal(workOf(meta)) ? { kind: 'local' } : sourceCache.get(workOf(meta));
+      return inLibrary(workOf(meta)) ?? sourceCache.get(workOf(meta));
     },
     // `cacheVersion` makes a new lookup, so memoised tiles see new answers.
-    [isLocal, cacheVersion],
+    [inLibrary, cacheVersion],
   );
 }
 
@@ -125,14 +125,12 @@ export async function refreshWanted(): Promise<void> {
       prune: read.every((r) => r.status === 'fulfilled'),
     });
   }
-  const isLocal = localLookup(db, profileId);
+  const inLibrary = libraryLookup(db, profileId);
   const news = await checkWanted(
     db,
     profileId,
-    (work) =>
-      isLocal(work)
-        ? Promise.resolve({ kind: 'local' })
-        : streamAvailability(fetcher, addons, work.type, work.id),
+    async (work) =>
+      inLibrary(work) ?? (await streamAvailability(fetcher, addons, work.type, work.id)),
     now,
   );
   // Without permission the books still count as checked: the badge shows it next time.

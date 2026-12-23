@@ -18,6 +18,7 @@ import {
   type StoredChapter,
 } from '../schema';
 import { addonRootLocation } from '../remote/addon';
+import { freeSharedName, renameStored } from '../remote/sharedNames';
 import { audiobookshelfRootLocation } from '../remote/audiobookshelf';
 import { jellyfinRootLocation } from '../remote/jellyfin';
 import { netName, netRootLocation } from '../remote/netfs';
@@ -684,21 +685,27 @@ export function setAudiobookshelfKeyRefused(
 }
 
 /**
- * Marks an SMB or SFTP server whose login or host key the last scan was refused for, or clears the
- * mark once a scan worked; Settings shows it. The sealed login is left as it is. Returns whether
- * anything changed.
+ * Marks a WebDAV, SMB, SFTP, S3 or Jellyfin server that refused its login (or, for SFTP, showed
+ * another host key), or clears the mark once a request worked; Settings shows it. The sealed login
+ * is left as it is. `asked` is the server as the request had it: a login entered again since then
+ * is not marked for the old one's refusal. Returns whether anything changed.
  */
-export function setNetServerRefused(
+export function setServerRefused(
   db: Db,
   rootId: string,
   refused: 'login' | 'host-key' | null,
   now: number,
+  asked?: RemoteSource | null,
 ): boolean {
   const row = db.select().from(libraryRoots).where(eq(libraryRoots.id, rootId)).get();
   const remote = row?.remote;
-  if (remote?.type !== 'smb' && remote?.type !== 'sftp') return false;
+  // The other two keep marks of their own.
+  if (!remote || remote.type === 'audiobookshelf' || remote.type === 'addon') return false;
   if ((remote.refused ?? null) === refused) return false;
-  if (remote.type === 'smb' && refused === 'host-key') return false;
+  if (remote.type !== 'sftp' && refused === 'host-key') return false;
+  if (refused === 'login' && asked && secretBox().open(secretOf(remote)) !== secretOf(asked)) {
+    return false;
+  }
   const rest = { ...remote };
   delete rest.refused;
   db.update(libraryRoots)
@@ -709,7 +716,11 @@ export function setNetServerRefused(
 }
 
 /** Changes a server's settings, such as a password entered again; its books stay. */
-export function updateRemoteRoot(db: Db, rootId: string, remote: RemoteSource, now: number): void {
+export function updateRemoteRoot(db: Db, rootId: string, source: RemoteSource, now: number): void {
+  const before = db.select().from(libraryRoots).where(eq(libraryRoots.id, rootId)).get()?.remote;
+  // An add-on's server keeps its name in sync, also at a new address.
+  const shared = before?.type === 'addon' ? before.shared : undefined;
+  const remote = source.type === 'addon' && shared ? { ...source, shared } : source;
   db.update(libraryRoots)
     .set({
       remote: withSecret(remote, secretBox().seal(secretOf(remote))),
@@ -753,11 +764,15 @@ export function remoteLocation(remote: RemoteSource): string {
 /** Adds a server, a bucket or an add-on's library as a library root; returns its ID. */
 export function addRemoteRoot(
   db: Db,
-  remote: RemoteSource,
+  source: RemoteSource,
   now: number,
   newId: IdGenerator,
 ): string {
   const id = newId();
+  const remote =
+    source.type === 'addon' ? { ...source, shared: freeSharedName(db, source) } : source;
+  // Lists and marks another device made for its books are here already, under the shared name.
+  if (remote.type === 'addon' && remote.shared) renameStored(db, remote.shared, remote.key);
   const location = remoteLocation(remote);
   db.insert(libraryRoots)
     .values({
@@ -779,6 +794,10 @@ export function addRemoteRoot(
  */
 export function removeRemoteRoot(db: Db, rootId: string): void {
   db.transaction((tx) => {
+    const remote = tx.select().from(libraryRoots).where(eq(libraryRoots.id, rootId)).get()?.remote;
+    // What is left in lists goes on naming the same books on other devices, and here once the
+    // server is added again.
+    if (remote?.type === 'addon' && remote.shared) renameStored(tx, remote.key, remote.shared);
     const ids = tx
       .select({ id: books.id })
       .from(books)

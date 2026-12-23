@@ -112,13 +112,13 @@ const SAME_MOMENT_MS = 5_000;
 
 /**
  * What to tell the server for a waiting place. When the profile's own place is clearly newer, such
- * as one synced from another device while this one waited, that place goes instead.
+ * as one synced from another device while this one waited, that place goes instead, with its time.
  */
 export function placeToSend(
   db: Db,
   profileId: string,
   row: PendingPlace,
-): { event: PendingPlace['event']; positionMs: number } {
+): { event: PendingPlace['event']; positionMs: number; at: number } {
   const own = db
     .select({ bookPositionMs: progress.bookPositionMs, updatedAt: progress.updatedAt })
     .from(progress)
@@ -126,9 +126,9 @@ export function placeToSend(
     .get();
   // A finish is folded in with the time the book ended, often before the place saved after it.
   if (row.event !== 'finish' && own && own.updatedAt > row.at + SAME_MOMENT_MS) {
-    return { event: 'pause', positionMs: own.bookPositionMs };
+    return { event: 'pause', positionMs: own.bookPositionMs, at: own.updatedAt };
   }
-  return { event: row.event, positionMs: row.positionMs };
+  return { event: row.event, positionMs: row.positionMs, at: row.at };
 }
 
 /** The profile whose places a server keeps: the one that added it, else the first profile. */

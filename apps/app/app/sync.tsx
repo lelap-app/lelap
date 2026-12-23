@@ -15,6 +15,7 @@ import {
   joinSyncing,
   makePairingCode,
   membership,
+  onSynced,
   removal,
   resetSyncing,
   startSyncing,
@@ -48,6 +49,21 @@ export default function SyncScreen() {
     const timer = setInterval(() => tick((t) => t + 1), 1000);
     return () => clearInterval(timer);
   }, [offered]);
+
+  // A sync in the background says when it last ran, or that another device reset sync (M19).
+  useEffect(
+    () =>
+      onSynced(() => {
+        const now = membership();
+        setMember(now);
+        setRemoved(removal());
+        if (now) return;
+        // The code and the question belonged to the group that is gone.
+        setOffered(null);
+        setConfirmReset(false);
+      }),
+    [],
+  );
 
   const run = async (task: () => Promise<void>) => {
     setBusy(true);

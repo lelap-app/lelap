@@ -121,6 +121,21 @@ A book marked as finished keeps that mark when it is played again, so a second l
 in Continue listening, and switching profile and back loads another book. Playing it on for a
 minute or so from well before its end could take the mark away, while Stats keeps the first finish.
 
+### Repeat this chapter or book
+
+From: the CPO, 2026-12-22, the hobbies and travel run
+Size: S
+
+Play the same chapter, or the whole book, again when it ends, until it is turned off. Lelap has no
+repeat of any kind. Listeners asked three other audiobook apps for it: a child's book at bedtime
+([Audiobookshelf #609](https://github.com/advplyr/audiobookshelf-app/issues/609), open since 2023),
+a chapter to learn by heart ([Voice #1141](https://github.com/PaulWoitaschek/Voice/issues/1141),
+closed) and one book on repeat to learn a language
+([BookPlayer #807](https://github.com/TortugaPower/BookPlayer/issues/807), closed). Few people
+stand behind each request, so it belongs in a menu, not on the player. To settle first: the sleep
+timer must still stop it, and a repeated book must not be marked finished again on every round
+(“A finished book heard again” above touches the same place).
+
 ## Turned down
 
 ### BookBrainz

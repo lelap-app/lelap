@@ -12,7 +12,6 @@ const CLIENT = 'Lelap';
 const VERSION = '1.0.0';
 const TICKS_PER_MS = 10000;
 const PAGE = 500;
-const MAX_PAGES = 200;
 const MAX_FILES = 50000;
 const AUDIO = new Set(['mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav']);
 const BY_CONTAINER = { mp4: 'm4b', mpeg: 'mp3', oga: 'ogg', webma: 'opus' };
@@ -22,6 +21,12 @@ const BOOK_KINDS = new Set(['audiobooks', 'books']);
 // Tokens by server, user and login, for this server's sandbox only. Emby hands out the same
 // token again to the same device, so a new sandbox signing in again changes nothing.
 const signedIn = new Map();
+// How far the server's clock runs ahead of the phone's, from its answers' Date header.
+let ahead = 0;
+// A place sent later than this after its time waited somewhere, such as while the server was away.
+const LATE_MS = 30_000;
+// Two moments this close are one.
+const SAME_MOMENT_MS = 30_000;
 
 const enc = encodeURIComponent;
 
@@ -84,6 +89,8 @@ async function call(s, token, path, { method = 'GET', query, body } = {}) {
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
+  const date = Date.parse((response.headers && response.headers.get('date')) || '');
+  if (Number.isFinite(date)) ahead = Math.max(0, date - Date.now());
   if (response.status === 401 || response.status === 403) {
     throw new Error(
       s.apiKey
@@ -173,11 +180,20 @@ async function librariesOf(s, login, names) {
 const FIELDS =
   'Path,Chapters,People,DateCreated,ParentId,ProviderIds,Size,Container,UserDataLastPlayedDate';
 
+/**
+ * Fails the whole listing: leaving out the rest would mark those books missing. The app takes
+ * no more files than this from a library either.
+ */
+const tooBig = () =>
+  new Error(
+    'This library is larger than Lelap reads: it stopped after 50,000 files. Name only the libraries that hold your audiobooks.',
+  );
+
 /** One listing of a library in pages, in the given order; and how many items Emby counted. */
 async function pagesOf(s, login, library, sortBy) {
   const items = [];
-  let total = 0;
-  for (let page = 0; page < MAX_PAGES && items.length < MAX_FILES; page++) {
+  let total;
+  for (let page = 0; ; page++) {
     const reply = await call(s, login.token, `/Users/${enc(login.userId)}/Items`, {
       query: {
         ParentId: library.Id,
@@ -192,6 +208,7 @@ async function pagesOf(s, login, library, sortBy) {
     });
     const found = list(reply && reply.Items);
     items.push(...found);
+    if (items.length > MAX_FILES) throw tooBig();
     total = Number(reply && reply.TotalRecordCount) || 0;
     if (found.length < PAGE || items.length >= total) break;
   }
@@ -207,9 +224,7 @@ const uniqueCount = (items) => new Set(items.map((i) => i && i.Id)).size;
  */
 async function itemsOf(s, login, library) {
   const first = await pagesOf(s, login, library, 'SortName');
-  if (uniqueCount(first.items) >= first.total || first.items.length >= MAX_FILES) {
-    return first.items;
-  }
+  if (uniqueCount(first.items) >= first.total) return first.items;
   const second = await pagesOf(s, login, library, 'DateCreated,SortName');
   return [...first.items, ...second.items];
 }
@@ -340,7 +355,8 @@ function filesOf(s, items, pictures) {
 
     parts.forEach((item, i) => {
       const suffix = suffixOf(item);
-      if (!suffix || files.length >= MAX_FILES) return;
+      if (!suffix) return;
+      if (files.length >= MAX_FILES) throw tooBig();
       const number = String(i + 1).padStart(3, '0');
       const name = item.Name ? `${number} ${clean(item.Name, '')}` : number;
       const created = Date.parse(item.DateCreated || '');
@@ -431,6 +447,28 @@ const itemId = (address) => {
   }
 };
 
+/**
+ * Whether the user played any of the book's files on the server after `at`. Lelap's own places carry
+ * the listener's time, and the end of a book is dated just before its last place.
+ */
+async function playedSince(s, login, files, at) {
+  const ids = files.map((f) => itemId(f.url)).filter(Boolean);
+  for (let i = 0; i < ids.length; i += 50) {
+    const reply = await call(s, login.token, `/Users/${enc(login.userId)}/Items`, {
+      query: {
+        Ids: ids.slice(i, i + 50).join(','),
+        Fields: 'UserDataLastPlayedDate',
+        EnableUserData: 'true',
+      },
+    });
+    const played = (item) => Date.parse((item.UserData && item.UserData.LastPlayedDate) || '');
+    if (list(reply && reply.Items).some((i) => i && played(i) - ahead > at + SAME_MOMENT_MS)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /** Saves the listener's place as the user's data for the item: where, and when. */
 async function place(settings, report) {
   const s = session(settings);
@@ -439,6 +477,13 @@ async function place(settings, report) {
   const login = await signIn(s);
   const when = new Date(report.at).toISOString();
   try {
+    // One that waited, such as while the server was away: the next scan brings the newer one here.
+    if (
+      Date.now() - report.at > LATE_MS &&
+      (await playedSince(s, login, report.files, report.at))
+    ) {
+      return { saved: false };
+    }
     await call(s, login.token, `/Users/${enc(login.userId)}/Items/${enc(id)}/UserData`, {
       method: 'POST',
       body: report.finished

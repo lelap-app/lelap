@@ -3,7 +3,7 @@
 export const BUNDLED_FILES: { file: string; sha256: string; manifest: unknown }[] = [
   {
     file: 'emby.js',
-    sha256: 'e696178f26b6506e4bef75421fa6ef19314e1f6b4d1e7b4a7604ed14517c31a1',
+    sha256: '27fe2f58317ff407ca71428d7e8851cea4d8ccc5cef8fe1c0ea53953de8673ec',
     manifest: {
       id: 'app.lelap.emby',
       version: '1.0.0',
@@ -58,7 +58,7 @@ export const BUNDLED_FILES: { file: string; sha256: string; manifest: unknown }[
   },
   {
     file: 'http-folder.js',
-    sha256: '1afc35740c879f9458a909b1095323e57a84fb34d345ed0a393b1fce7d4ebaef',
+    sha256: '52e18ee34d195881332ead81405283a03f6a39c5991ee224886be81f7be8e45e',
     manifest: {
       id: 'app.lelap.http-folder',
       version: '1.0.0',
@@ -181,7 +181,7 @@ export const BUNDLED_FILES: { file: string; sha256: string; manifest: unknown }[
   },
   {
     file: 'plex.js',
-    sha256: '1a1f72b8e34e610cb6eedba7dba795f937951effd7906ef9fb79889c89256a64',
+    sha256: 'd57f1aa7c6b4a37ffbb91d3a18144aa50a1059461ef4b8168346dc8c489b608e',
     manifest: {
       id: 'app.lelap.plex',
       version: '1.0.0',
@@ -236,7 +236,7 @@ export const BUNDLED_FILES: { file: string; sha256: string; manifest: unknown }[
   },
   {
     file: 'subsonic.js',
-    sha256: 'da6822d4435cd7e471f9c5b995056f4809c7ca0823baf0ec90910bd750622c80',
+    sha256: '755fcf9da742a3e38d40371836432cb26b165a0e46658dc5808c1a5175c85102',
     manifest: {
       id: 'app.lelap.subsonic',
       version: '1.0.0',

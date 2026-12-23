@@ -8,6 +8,7 @@ import {
   getSettings,
   hasRoomFor,
   isLocalAddress,
+  keepSavedParts,
   listDownloads,
   planDownload,
   removeDownload,
@@ -91,13 +92,13 @@ export async function startDownload(
       .filter((d) => d.state === 'queued' && d.bookId !== bookId)
       .reduce((sum, d) => sum + d.bytesTotal, 0);
     const free = Math.max(0, (room?.freeBytes ?? 0) - pending);
-    if (room && !hasRoomFor(plan.bytesTotal, free)) {
+    if (room && !hasRoomFor(plan.bytesMissing, free)) {
       if (ask) {
         showAlert(
           t('Not enough space'),
           t('{title} needs {size}, and this browser has {free} left for Lelap.', {
             title: plan.title,
-            size: formatBytes(plan.bytesTotal),
+            size: formatBytes(plan.bytesMissing),
             free: formatBytes(free),
           }),
         );
@@ -164,6 +165,45 @@ export async function deleteDownload(bookId: string): Promise<void> {
   await native.remove(bookId);
   void queryClient.invalidateQueries({ queryKey: DOWNLOADS_KEY });
 }
+
+/**
+ * Cancels a download that has not finished. A book downloaded before keeps the parts it had, and
+ * its new parts stream; any other download is removed.
+ */
+export async function cancelDownload(bookId: string): Promise<void> {
+  const kept = keepSavedParts(db, bookId, Date.now());
+  if (!kept) return deleteDownload(bookId);
+  // The worker finds every file there and is done; the book's job lists only those from now on.
+  await native.enqueue(kept, currentRules());
+  void queryClient.invalidateQueries({ queryKey: DOWNLOADS_KEY });
+}
+
+/** Asks what to do with a downloaded book whose server has new parts (M10). */
+export function askNewParts(entry: DownloadEntry, act: (task: () => Promise<void>) => void): void {
+  showAlert(
+    newPartsLabel(entry.newParts),
+    t('The book got new parts on its server. They stream until you download them.'),
+    [
+      { text: t('Close'), style: 'cancel' },
+      {
+        text: t('Remove download'),
+        style: 'destructive',
+        onPress: () => act(() => deleteDownload(entry.bookId)),
+      },
+      {
+        text: t('Download new parts'),
+        onPress: () => act(() => startDownload(entry.bookId, null)),
+      },
+    ],
+  );
+}
+
+/** Whether a finished download lacks parts the book got later. */
+export const lacksNewParts = (entry: DownloadEntry) =>
+  entry.state === 'done' && entry.savedParts > 0 && entry.newParts > 0;
+
+const newPartsLabel = (n: number) =>
+  n === 1 ? t('1 new part streams') : t('{n} new parts stream', { n });
 
 /** Applies changed rules to downloads that have not finished. */
 export function applyRules(settings: Settings): Promise<void> {
@@ -324,6 +364,13 @@ export function describeDownload(
   status: native.DownloadStatus | undefined,
   settings: Settings,
 ): DownloadView {
+  if (lacksNewParts(entry)) {
+    return {
+      label: `${t('Downloaded')} · ${newPartsLabel(entry.newParts)}`,
+      progress: null,
+      failed: false,
+    };
+  }
   if (entry.state === 'done') {
     return {
       label:

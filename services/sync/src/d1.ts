@@ -47,6 +47,7 @@ export function d1Store(db: D1Database): SyncStore {
       if ((staged?.bytes ?? 0) + size > maxBytes) return false;
       await db.batch([
         q(SQL.dropOtherUploads, id, covers, upload),
+        q(SQL.makeRoom, id, upload, covers, from, from + parts.length, size, maxBytes),
         ...parts.map((data, i) => q(SQL.putPart, id, upload, covers, from + i, data)),
         q(SQL.recount, id),
       ]);
