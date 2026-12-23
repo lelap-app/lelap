@@ -292,20 +292,32 @@ export function applyDownloadStatuses(
         if (!status.unavailable) orphans.push(status.bookId);
         continue;
       }
-      if (status.unavailable && row.state === 'done') {
+      const folder = `${directory}/${status.bookId}`;
+      const pathOf = (name: string) => status.paths?.[name] ?? `${folder}/${name}`;
+      if (status.unavailable) {
         // Until the folder is back the book streams, where it can, and keeps its download.
         const onDisk = and(eq(bookFiles.bookId, status.bookId), isNotNull(bookFiles.downloadPath));
-        if (!tx.select({ id: bookFiles.id }).from(bookFiles).where(onDisk).get()) continue;
-        // Which file is whose is remembered: the numbers don't say it once the book gained a part.
-        const names = Object.fromEntries(savedNames(tx, status.bookId));
-        forgetFiles(tx, status.bookId, now);
-        setDeviceValue(tx, awayKey(status.bookId), JSON.stringify(names), now);
+        if (tx.select({ id: bookFiles.id }).from(bookFiles).where(onDisk).get()) {
+          // Which file is whose is remembered: the numbers don't say it once the book gained a part.
+          const names = Object.fromEntries(savedNames(tx, status.bookId));
+          forgetFiles(tx, status.bookId, now);
+          setDeviceValue(tx, awayKey(status.bookId), JSON.stringify(names), now);
+          changed.push(status.bookId);
+        }
+        if (row.state === 'done') continue;
+      } else if (status.state !== 'done' && deviceValue(tx, awayKey(status.bookId)) !== null) {
+        // Back, but its new parts are not in: those it had play from the phone again.
+        for (const [id, name] of savedNames(tx, status.bookId)) {
+          if (!status.files.includes(name)) continue;
+          tx.update(bookFiles)
+            .set({ downloadPath: pathOf(name), updatedAt: now })
+            .where(eq(bookFiles.id, id))
+            .run();
+        }
+        forgetAway(tx, status.bookId);
         changed.push(status.bookId);
-        continue;
       }
       if (status.state === 'done') {
-        const folder = `${directory}/${status.bookId}`;
-        const pathOf = (name: string) => status.paths?.[name] ?? `${folder}/${name}`;
         const done = new Set(status.files);
         let moved = false;
         const parts = tx
@@ -409,7 +421,7 @@ export function applyDownloadStatuses(
       changed.push(row.bookId);
     }
   });
-  return { changed, orphans };
+  return { changed: [...new Set(changed)], orphans };
 }
 
 const LOST_JOB_GRACE_MS = 60_000;
