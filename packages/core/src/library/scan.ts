@@ -267,7 +267,8 @@ export function applyScan(db: Db, args: ApplyScanArgs): { added: number; missing
     // 1. Files: upsert what is listed, mark the rest of this root missing.
     const scanned: ScannedFile[] = [];
     const listedLocations = new Set<string>();
-    for (const file of listed) {
+    // Lelap's own downloads go first: their marker isn't audio, so grouping wouldn't see it.
+    for (const file of withoutDownloads(listed)) {
       if (!isAudioFile(file.name)) continue;
       listedLocations.add(file.location);
       const stored = storedFiles.get(file.location);
