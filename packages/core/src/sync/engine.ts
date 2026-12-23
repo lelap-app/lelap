@@ -30,7 +30,7 @@ import {
   type Op,
   restoreOwnChapterNames,
 } from './ops';
-import { nameUnnamedServers } from '../remote/sharedNames';
+import { nameUnnamedServers, newerListsByOne } from '../remote/sharedNames';
 import {
   applySnapshot,
   openSnapshot,
@@ -194,8 +194,12 @@ export function nameAddonServers(db: Db, now: number): void {
     // As stored: its key stays sealed, so this works when the key can't be opened just now.
     const value = JSON.stringify({ ...stored, cursor: 0, pushedAt: 0 });
     tx.update(syncState).set({ value, updatedAt: now }).where(eq(syncState.key, STATE_KEY)).run();
+    markDone(tx, NAMED_KEY, now);
   });
 }
+
+/** Set from when servers got their shared names until this device has read the group again (M16). */
+const NAMED_KEY = 'serversNamed';
 
 function member(
   groupId: string,
@@ -335,6 +339,9 @@ export async function syncNow(
   const result: SyncResult = { pulled: 0, pushed: 0, handoffs: [] };
 
   let cursor = membership.cursor;
+  // Read from the start, the group's messages bring back what was removed here since: the messages
+  // with those removals are this device's own, which it skips, or not sent yet.
+  const removed = cursor === 0 ? collectOps(db, -1).filter((op) => op.type === 'delete') : [];
   for (;;) {
     let page: Awaited<ReturnType<SyncClient['pull']>>;
     try {
@@ -369,8 +376,18 @@ export async function syncNow(
     if (page.messages.length < PULL_LIMIT) break;
   }
 
-  // Once per device: shows a version before M45 kept without their intro and outro.
-  if (!isDone(db, SKIPS_KEY)) {
+  if (removed.length > 0) applyOps(db, removed, now, newId);
+  const named = isDone(db, NAMED_KEY);
+  if (named) {
+    db.transaction((tx) => {
+      newerListsByOne(tx);
+      tx.delete(syncState).where(eq(syncState.key, NAMED_KEY)).run();
+    });
+  }
+
+  // Once per device: shows a version before M45 kept without their intro and outro. It goes by
+  // what this device last sent, which naming the servers cleared, so then it waits a sync.
+  if (!named && !isDone(db, SKIPS_KEY)) {
     await fillSkipsFromGroup(db, client, membership, token, enc, now).catch(() => {});
   }
   // Once per device: own chapter names that beta 11 emptied, from the group's copy (M124).
