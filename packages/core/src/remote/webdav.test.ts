@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { basicAuth, RemoteError } from './http';
+import { basicAuth, isLoginRefused, RemoteError } from './http';
 import { checkWebdav, listWebdav, parseMultistatus, webdavRoot } from './webdav';
 
 const folder = (path: string, entries: string) => `<?xml version="1.0"?>
@@ -127,5 +127,19 @@ describe('WebDAV at its other address (M146)', () => {
         'http://192.168.1.5:8080/Audiobooks/Dune%201.mp3',
       ],
     ]);
+  });
+
+  it('tells a refused login from one folder this login may not read', async () => {
+    const root = 'https://nas.example.org/dav/';
+    const source = { url: root, username: 'me', password: 'old' };
+    const thrown = (promise: Promise<unknown>) => promise.catch((e: unknown) => e);
+    const refused = async () => new Response('', { status: 401 });
+    expect(isLoginRefused('webdav', await thrown(listWebdav(refused, source)))).toBe(true);
+    expect(isLoginRefused('webdav', await thrown(checkWebdav(refused, source)))).toBe(true);
+    const oneClosed = async (url: string) =>
+      url === root
+        ? new Response(folder('/dav/', dir('/dav/Private/')), { status: 207 })
+        : new Response('', { status: 403 });
+    expect(isLoginRefused('webdav', await thrown(listWebdav(oneClosed, source)))).toBe(false);
   });
 });

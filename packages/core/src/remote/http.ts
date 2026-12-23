@@ -26,16 +26,28 @@ export class RemoteError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The server's own name for the error, where it gives one (S3). */
+    readonly code?: string,
   ) {
     super(message);
   }
 }
 
-export function failure(status: number, what: string): RemoteError {
+/**
+ * Whether a WebDAV server or an S3 bucket refused the login itself (M36), so a new one would help.
+ * WebDAV answers 401 then; 403 is a folder this login may not read. S3 answers 403 for a wrong
+ * key, and also when the device's clock is wrong.
+ */
+export const isLoginRefused = (kind: 'webdav' | 's3', error: unknown): boolean =>
+  error instanceof RemoteError &&
+  (error.status === 401 ||
+    (kind === 's3' && error.status === 403 && error.code !== 'RequestTimeTooSkewed'));
+
+export function failure(status: number, what: string, code?: string): RemoteError {
   if (status === 401 || status === 403) {
-    return new RemoteError(status, `The ${what} refused the login (HTTP ${status}).`);
+    return new RemoteError(status, `The ${what} refused the login (HTTP ${status}).`, code);
   }
-  return new RemoteError(status, `The ${what} answered HTTP ${status}.`);
+  return new RemoteError(status, `The ${what} answered HTTP ${status}.`, code);
 }
 
 /**
