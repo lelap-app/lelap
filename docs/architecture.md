@@ -134,6 +134,8 @@ drizzle-kit rebuilds a table to change it, which would drop them or fail on them
   episode guid), since row IDs differ per device.
 - **Pairing:** a 12-character code (60 bits). Its scrypt output gives the server a lookup ID and a
   key that seals the group secret; the server keeps the blob ten minutes and hands it out once.
+  The app on Android runs scrypt in native code (Bouncy Castle, in `modules/netfs`), the web in
+  JavaScript; both give the same bytes.
 - **What syncs:** places, finished, speed and a book's own sound, bookmarks, streamed books, podcast subscriptions and
   episode places, Up Next, playback settings, profiles, hidden books, which library books are
   which add-on works (keyed on the book's location), the source picked for a work (M68), and a

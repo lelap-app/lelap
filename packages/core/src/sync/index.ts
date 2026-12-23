@@ -11,6 +11,7 @@ export {
   PAIRING_COST,
   pairingKeys,
   type Random,
+  type Scrypt,
   seal,
   setPairingCostForTests,
   toBase64Url,

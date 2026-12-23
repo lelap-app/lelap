@@ -1,4 +1,4 @@
-// The JavaScript API of `@lelap/netfs`: SMB and SFTP listing, host keys and add-ons' fetch.
+// The JavaScript API of `@lelap/netfs`: SMB and SFTP listing, host keys, add-ons' fetch and scrypt.
 import { requireNativeModule } from 'expo';
 
 /** A file below the listed folder: `path` is relative to it, `/`-separated. */
@@ -30,6 +30,14 @@ type LelapNetfsModule = {
   copyTo(uri: string, headers: Record<string, string>, path: string): Promise<void>;
   addonFetch(url: string, init: AddonFetchInit): Promise<AddonFetchAnswer>;
   setPlainHttpHosts(hosts: string[]): void;
+  scrypt(
+    password: Uint8Array,
+    salt: Uint8Array,
+    n: number,
+    r: number,
+    p: number,
+    length: number,
+  ): Promise<Uint8Array>;
 };
 
 /** A request of an add-on inside the app (`lelap.fetch`). */
@@ -97,4 +105,13 @@ export function addonFetch(url: string, init: AddonFetchInit): Promise<AddonFetc
  */
 export function setPlainHttpHosts(hosts: string[]): void {
   native.setPlainHttpHosts(hosts);
+}
+
+/** scrypt in native code, for sync's pairing codes: the same bytes as the JavaScript one, sooner. */
+export function scrypt(
+  password: Uint8Array,
+  salt: Uint8Array,
+  cost: { N: number; r: number; p: number; dkLen: number },
+): Promise<Uint8Array> {
+  return native.scrypt(password, salt, cost.N, cost.r, cost.p, cost.dkLen);
 }

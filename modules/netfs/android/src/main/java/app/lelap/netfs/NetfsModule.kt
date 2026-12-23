@@ -86,6 +86,11 @@ class NetfsModule : Module() {
       }
     }
 
+    // Sync's pairing key: tens of seconds in JavaScript, which Hermes runs uncompiled (PairingScrypt).
+    AsyncFunction("scrypt") Coroutine { password: ByteArray, salt: ByteArray, n: Int, r: Int, p: Int, length: Int ->
+      withContext(Dispatchers.Default) { PairingScrypt.derive(password, salt, n, r, p, length) }
+    }
+
     AsyncFunction("copyTo") Coroutine { uri: String, headers: Map<String, String>, path: String ->
       io {
         val target = File(path)
