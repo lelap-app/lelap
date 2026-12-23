@@ -21,6 +21,7 @@ import {
   chapters,
   downloads,
   libraryEntries,
+  libraryRoots,
   type PartStates,
   progress,
   type StoredChapter,
@@ -44,7 +45,9 @@ export type LibraryBook = {
   coverUrl: string | null;
   /** `feed`: a podcast episode. */
   source: 'local' | 'addon' | 'feed';
-  /** A streamed book whose download finished. */
+  /** The listener's server a `local` book is on, by name; null for the phone's own folder. */
+  server: string | null;
+  /** A streamed book, or one on a server, whose download finished. */
   downloaded: boolean;
   /** 0 while a part has no length yet (M152); `partsDone` then tells how far in. */
   durationMs: number;
@@ -66,6 +69,10 @@ export type LibraryBook = {
   lastPlayedAt: number | null;
   missing: boolean;
 };
+
+/** Whether a book plays without a connection: from the phone's folder, or downloaded. */
+export const onDevice = (book: Pick<LibraryBook, 'source' | 'server' | 'downloaded'>): boolean =>
+  book.downloaded || (book.source === 'local' && book.server === null);
 
 export type LibrarySort = 'recent' | 'title' | 'author';
 
@@ -94,6 +101,9 @@ function selectBooks(
       coverPath: books.coverPath,
       coverUrl: books.coverUrl,
       source: books.source,
+      server: sql<
+        string | null
+      >`CASE WHEN ${libraryRoots.remote} IS NOT NULL THEN ${libraryRoots.name} END`,
       durationMs: books.durationMs,
       addedAt: books.addedAt,
       missingSince: books.missingSince,
@@ -119,6 +129,7 @@ function selectBooks(
       and(eq(libraryEntries.bookId, books.id), eq(libraryEntries.profileId, profileId)),
     )
     .leftJoin(downloads, eq(downloads.bookId, books.id))
+    .leftJoin(libraryRoots, eq(libraryRoots.id, books.rootId))
     .where(and(where, hiddenWhere(profileId, show)))
     .all();
   // A few books (one book's page, Continue listening) read only their own links.

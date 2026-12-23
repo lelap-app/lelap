@@ -7,7 +7,7 @@ import { isLocalAddonUrl } from './addons/local';
 import { APP_PROTOCOL_VERSION } from './addons/revision';
 import type { Db } from './db';
 import { listeningStatus } from './library/byProgress';
-import { continueListening, type LibraryBook, listBooks } from './library/queries';
+import { continueListening, type LibraryBook, listBooks, onDevice } from './library/queries';
 import { followedList, listPlayOrder, listStart, playsFromStart } from './listPlay';
 import { type Library, listPlaylists, readLibrary, smartBooks } from './organise';
 import { newestUnfinishedEpisodes } from './podcasts/repository';
@@ -51,7 +51,7 @@ export function carShelves(db: Db, profileId: string, limit = 20, libraryLimit =
   );
   const continuing = started.slice(0, limit).map((b) => b.id);
   const onPhone = recent
-    .filter((b) => !b.missing && (b.source === 'local' || b.downloaded))
+    .filter((b) => !b.missing && onDevice(b))
     .slice(0, limit)
     .map((b) => b.id);
   const upNext = listUpNext(db, profileId)
