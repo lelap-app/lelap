@@ -6,7 +6,7 @@ Lelap is an open-source player for audiobooks and podcasts. The app plays, downl
 your place and syncs it; add-ons bring the catalogs, metadata and audio sources. It runs on Android
 and on the web from one codebase, and every server piece can be self-hosted with Docker.
 
-> **Status:** stable since 0.1.0. The Android app is on
+> **Status:** stable since 0.1.0. The Android app is on Google Play,
 > [GitHub Releases](https://github.com/lelap-app/lelap/releases) and the downloads host, and
 > updates itself; F-Droid comes later. The web app needs no install. What it must do is in
 > [`docs/spec.md`](docs/spec.md), decisions in [`docs/brief.md`](docs/brief.md), architecture in
