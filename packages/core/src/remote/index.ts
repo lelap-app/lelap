@@ -88,6 +88,7 @@ export {
   placeToSend,
   queuePlace,
   queueSavedPlace,
+  sendPlacesInTask,
   startsBeforePlace,
 } from './outbox';
 export {

@@ -579,6 +579,28 @@ describe('Subsonic', () => {
       expect(nd.places()).toEqual([[ONE, 700]]);
     });
 
+    it("waits when it can't see whether another player was there since", async () => {
+      const theirs = Date.now() - 30 * MIN;
+      const kept = new Map([
+        [ONE, { position: 1500, comment: '', changed: new Date(theirs).toISOString() }],
+      ]);
+      const nd = navidrome({ marks: kept });
+      // The network is only just back: the question fails, and what comes after it would arrive.
+      let down = true;
+      const flaky: typeof nd.server = (url, headers, init) => {
+        if (down && url.includes('getBookmarks')) throw new Error('Network request failed');
+        return nd.server(url, headers, init);
+      };
+      const { place } = run(login, flaky);
+      const send = () =>
+        place({ file: book[0], files: book, positionMs: 700, at: theirs - MIN, finished: false });
+      await expect(send()).rejects.toThrow('Network request failed');
+      expect(kept.get(ONE)?.position).toBe(1500);
+      down = false;
+      expect(await send()).toEqual({ saved: false });
+      expect(kept.get(ONE)?.position).toBe(1500);
+    });
+
     it("doesn't take a place Lelap itself sent late for a newer one", async () => {
       const now = Date.now();
       const nd = server();
