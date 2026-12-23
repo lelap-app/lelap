@@ -43,7 +43,8 @@ export function checkServerAfterError(state: PlayerState, onMarked: () => void):
       .then(() => setServerRefused(db, root.id, null, Date.now()))
       .catch((failure: unknown) => {
         const code = codeOf(failure);
-        if (code === NETFS_ERRORS.login) setServerRefused(db, root.id, 'login', Date.now());
+        if (code === NETFS_ERRORS.login)
+          setServerRefused(db, root.id, 'login', Date.now(), root.remote);
         if (code === NETFS_ERRORS.hostKeyChanged) {
           setServerRefused(db, root.id, 'host-key', Date.now());
         }
@@ -60,6 +61,7 @@ export function checkServerAfterError(state: PlayerState, onMarked: () => void):
   } else if (remote.type === 'jellyfin') {
     void withLogin(
       root.id,
+      remote,
       atServer(root.id, remote, (at) => listJellyfinLibraries((u, i) => fetch(u, i), at)),
     )
       .catch(() => {})
@@ -73,7 +75,7 @@ export function checkServerAfterError(state: PlayerState, onMarked: () => void):
       .then(() => setServerRefused(db, root.id, null, Date.now()))
       .catch((failure: unknown) => {
         if (isLoginRefused(remote.type, failure)) {
-          setServerRefused(db, root.id, 'login', Date.now());
+          setServerRefused(db, root.id, 'login', Date.now(), remote);
         }
       })
       .finally(onMarked);
