@@ -50,6 +50,7 @@ import {
 import { cleanChapters } from '../library/ownChapters';
 import { cleanOrder, SERIES_ORDER_PREFIX } from '../library/series';
 import { cleanRating, RATING_PREFIX } from '../ratings';
+import { toOwnNames, toSharedNames } from '../remote/sharedNames';
 
 /** Where a profile's source choices live in `settings` (see addons/sources.ts). */
 const SOURCE_PREFIX = 'source:';
@@ -670,7 +671,10 @@ export function collectOps(db: Db, since: number): Op[] {
   for (const t of db.select().from(tombstones).where(gt(tombstones.updatedAt, since)).all()) {
     ops.push({ type: 'delete', kind: t.kind, profile: t.profileId, key: t.key, at: t.deletedAt });
   }
-  return ops.filter((op) => !isTestLibraryKey(op.key));
+  return toSharedNames(
+    db,
+    ops.filter((op) => !isTestLibraryKey(op.key)),
+  );
 }
 
 /**
@@ -920,7 +924,9 @@ function applyEpisode(
 export function applyOps(db: Db, ops: Op[], now: number, newId: IdGenerator): Handoff[] {
   const handoffs: Handoff[] = [];
   // A newer device may send types this version does not know; they sort last and are skipped.
-  const sorted = [...ops].sort((a, b) => (ORDER[a.type] ?? 9) - (ORDER[b.type] ?? 9));
+  const sorted = [...toOwnNames(db, ops)].sort(
+    (a, b) => (ORDER[a.type] ?? 9) - (ORDER[b.type] ?? 9),
+  );
   db.transaction((tx) => {
     for (const op of sorted) {
       switch (op.type) {
@@ -1437,7 +1443,7 @@ export function hasUntitledOwnChapters(db: Db): boolean {
 export function restoreOwnChapterNames(db: Db, ops: Op[]): number {
   const rowKey = (profile: string, key: string, at: number) => `${profile}\u0000${key}\u0000${at}`;
   const sent = new Map<string, StoredChapter[]>();
-  for (const op of ops) {
+  for (const op of toOwnNames(db, ops)) {
     if (op.type !== 'chapters' || typeof op.data !== 'object' || op.data === null) continue;
     const list: unknown = op.data.chapters;
     if (!Array.isArray(list) || typeof op.at !== 'number') continue;

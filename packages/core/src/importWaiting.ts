@@ -4,6 +4,7 @@
 import type { Db } from './db';
 import type { IdGenerator } from './ids';
 import { deviceValue, setDeviceValue } from './profiles';
+import { toOwnNames } from './remote/sharedNames';
 import { bookIdForKey } from './sync/keys';
 import { applyOps, type Op } from './sync/ops';
 
@@ -55,8 +56,10 @@ const rowOf = (op: Op) => `${op.type}\n${'profile' in op ? op.profile : ''}\n${o
 
 /** Those of `ops` whose book isn't here; checked after they were applied. */
 function unplaced(db: Db, ops: Op[]): Op[] {
-  return ops.filter((op) => {
-    const book = bookOfOp(op);
+  const own = toOwnNames(db, ops);
+  return ops.filter((_, i) => {
+    const op = own[i];
+    const book = op ? bookOfOp(op) : null;
     return book !== null && bookIdForKey(db, book) === null;
   });
 }
@@ -88,8 +91,10 @@ export function applyWaiting(db: Db, now: number, newId: IdGenerator): number {
   const all = read(db);
   if (all.length === 0) return 0;
   const live = all.filter((w) => w.until > now);
-  const ready = live.filter((w) => {
-    const book = bookOfOp(w.op);
+  const own = toOwnNames(db, live);
+  const ready = live.filter((_, i) => {
+    const op = own[i]?.op;
+    const book = op ? bookOfOp(op) : null;
     return book !== null && bookIdForKey(db, book) !== null;
   });
   if (ready.length > 0)

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { FileTags, ListedFile } from '../library/scan';
 import { isAudioFile } from '../library/files';
 import type { KindTags, RemoteSource, StoredChapter } from '../schema';
-import { failure, type Fetch, RemoteError } from './http';
+import { failure, type Fetch, RemoteError, withoutEndSlashes } from './http';
 import { lastSegment, type RemotePlace } from './jellyfin';
 
 /**
@@ -34,7 +34,7 @@ function refused(status: number): RemoteError {
 export const isKeyRefused = (error: unknown) =>
   error instanceof RemoteError && (error.status === 401 || error.status === 403);
 
-export const audiobookshelfBase = (url: string) => url.trim().replace(/\/+$/, '');
+export const audiobookshelfBase = (url: string) => withoutEndSlashes(url.trim());
 
 type Call = {
   method?: string;

@@ -19,6 +19,13 @@ export function toBase64(bytes: Uint8Array): string {
   return out;
 }
 
+/** An address without the slashes at its end, so a path can follow. */
+export function withoutEndSlashes(url: string): string {
+  let end = url.length;
+  while (url[end - 1] === '/') end--;
+  return url.slice(0, end);
+}
+
 export const basicAuth = (username: string, password: string) =>
   `Basic ${toBase64(utf8ToBytes(`${username}:${password}`))}`;
 
