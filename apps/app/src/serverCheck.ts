@@ -1,6 +1,9 @@
 // Notices a server that stopped answering after a playback error, for Settings.
 import {
   audiobookshelfMe,
+  checkS3,
+  checkWebdav,
+  isLoginRefused,
   listJellyfinLibraries,
   listRoots,
   netfsHeaders,
@@ -62,6 +65,19 @@ export function checkServerAfterError(state: PlayerState, onMarked: () => void):
       atServer(root.id, remote, (at) => listJellyfinLibraries((u, i) => fetch(u, i), at)),
     )
       .catch(() => {})
+      .finally(onMarked);
+  } else if (remote.type === 'webdav' || remote.type === 's3') {
+    const asked =
+      remote.type === 'webdav'
+        ? atServer(root.id, remote, (at) => checkWebdav((u, i) => fetch(u, i), at))
+        : checkS3((u, i) => fetch(u, i), remote, Date.now());
+    asked
+      .then(() => setServerRefused(db, root.id, null, Date.now()))
+      .catch((failure: unknown) => {
+        if (isLoginRefused(remote.type, failure)) {
+          setServerRefused(db, root.id, 'login', Date.now(), remote);
+        }
+      })
       .finally(onMarked);
   }
 }

@@ -97,6 +97,8 @@ export type RemoteSource =
       alsoUrl?: string;
       username: string;
       password: string;
+      /** The server refused the login, such as after a new password; Settings asks for it again. */
+      refused?: 'login';
     }
   /** A Windows share or a NAS over SMB 2 or 3 (M62): `smb://host/share/folder`. Android only. */
   | {
@@ -159,6 +161,8 @@ export type RemoteSource =
       prefix: string;
       accessKeyId: string;
       secretAccessKey: string;
+      /** The bucket refused the keys; Settings asks for them again. */
+      refused?: 'login';
     }
   | {
       type: 'addon';

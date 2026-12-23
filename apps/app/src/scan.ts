@@ -12,6 +12,7 @@ import {
   applyScan,
   audiobookshelfMe,
   audiobookshelfScan,
+  isLoginRefused,
   listAudiobookshelfItems,
   jellyfinScan,
   listJellyfinItems,
@@ -345,8 +346,13 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
         problems.set(root.id, error instanceof Error ? error.message : String(error));
       }
       // A refused login or a changed host key shows in Settings until a scan works again.
-      if (isCode(error, NETFS_ERRORS.login))
+      const kind = root.remote?.type;
+      if (
+        isCode(error, NETFS_ERRORS.login) ||
+        ((kind === 'webdav' || kind === 's3') && isLoginRefused(kind, error))
+      ) {
         setServerRefused(db, root.id, 'login', Date.now(), root.remote);
+      }
       if (isCode(error, NETFS_ERRORS.hostKeyChanged)) {
         setServerRefused(db, root.id, 'host-key', Date.now());
       }

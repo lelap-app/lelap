@@ -4,7 +4,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from './db';
 import type { IdGenerator } from './ids';
 import { listeningStatus } from './library/byProgress';
-import { type LibraryBook, listAllBooks, listBooksById } from './library/queries';
+import { type LibraryBook, listAllBooks, listBooksById, onDevice } from './library/queries';
 import { bookTags, playlists, type SmartRule } from './schema';
 import { isShelf } from './kids';
 import { bookIdForKey, bookKey, recordDeletion } from './sync/keys';
@@ -77,7 +77,7 @@ export function matchesRule(book: LibraryBook, tags: string[], rule: SmartRule):
   if (rule.tags?.some((t) => !tags.includes(normalizeTag(t)))) return false;
   if (rule.kind === 'book' && book.source === 'feed') return false;
   if (rule.kind === 'episode' && book.source !== 'feed') return false;
-  if (rule.offline && !(book.source === 'local' || book.downloaded)) return false;
+  if (rule.offline && !onDevice(book)) return false;
   if (
     rule.maxDurationMs !== undefined &&
     !(book.durationMs > 0 && book.durationMs <= rule.maxDurationMs)
