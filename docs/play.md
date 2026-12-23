@@ -63,7 +63,7 @@ tag workflow has finished.
 | Full description    | `full_description.txt` with `<ul>`/`<li>` as “• ” lines: Play shows no lists, and the file is over 4000 characters with the tags |
 | App icon            | `images/icon.png`, 512 × 512                                                                                                     |
 | Feature graphic     | `images/featureGraphic.png`, 1024 × 500                                                                                          |
-| Phone screenshots   | `images/phoneScreenshots/`, 1080 × 1920; tablet shots are optional and not made yet                                              |
+| Phone screenshots   | All of `images/phoneScreenshots/` in number order: eight, Play's most, 1080 × 1920; no tablet shots yet                          |
 | Category            | Music & Audio (Books & Reference would fit audiobooks only, not podcasts)                                                        |
 | Contact email       | the privacy address in `apps/site/src/site.ts`                                                                                   |
 | Website             | the landing page                                                                                                                 |

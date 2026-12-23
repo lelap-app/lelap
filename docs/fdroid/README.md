@@ -136,7 +136,7 @@ The template has two questions at the top and a checklist below.
 > return JSON) bring catalogs and metadata. The F-Droid flavour has no self-updater and no
 > over-the-air updates.
 
-Drag the four files from `fastlane/metadata/android/en-US/images/phoneScreenshots/` into the
+Drag the files from `fastlane/metadata/android/en-US/images/phoneScreenshots/` into the
 description box; GitLab uploads them.
 
 **"Why you wrote this app, and what it does that similar apps in F-Droid don't":** in your own
