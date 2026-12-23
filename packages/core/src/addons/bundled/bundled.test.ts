@@ -222,6 +222,7 @@ describe('HTTP folder', () => {
     await expect(list()).rejects.toThrow('HTTP 403');
   });
 
+  // Lists over 100,000 made-up files: a second or two alone, over the usual 5 s in a busy CI.
   it('fails a listing larger than the app reads, so no book is marked missing', async () => {
     const names = (n: number, end: string) => Array.from({ length: n }, (_, i) => `${i}${end}`);
     const files = run({ url: 'http://nas.local/b/' }, () => ({
@@ -234,7 +235,7 @@ describe('HTTP folder', () => {
       body: url === 'http://nas.local/b/' ? page(...names(2_000, '/')) : page('a.mp3'),
     }));
     await expect(folders.list()).rejects.toThrow('it stopped after 2,000 folders');
-  });
+  }, 30_000);
 });
 
 // Answers recorded from Navidrome 0.64 with two libraries, “Music Library” and “Audiobooks”.
@@ -532,13 +533,14 @@ describe('Subsonic', () => {
     expect(deleted.map((c) => c.params.get('id'))).toEqual(['4u80kfxwui4N7DyyzPd2G1']);
   });
 
+  // Lists over 100,000 made-up files: a second or two alone, over the usual 5 s in a busy CI.
   it('fails a listing larger than the app reads, so no book is marked missing', async () => {
     const full = await run(login, navidrome({ songs: 50_000 }).server).list();
     expect(full.files).toHaveLength(50_000);
     await expect(run(login, navidrome({ songs: 50_001 }).server).list()).rejects.toThrow(
       'it stopped after 50,000 files',
     );
-  });
+  }, 30_000);
 
   describe('with a place that comes late', () => {
     const MIN = 60_000;
@@ -844,13 +846,14 @@ describe('Emby', () => {
     expect(String(error)).not.toContain('nas.local');
   });
 
+  // Lists over 100,000 made-up files: a second or two alone, over the usual 5 s in a busy CI.
   it('fails a listing larger than the app reads, so no book is marked missing', async () => {
     const full = await run(login, server({ tracks: 50_000 }).answer).list();
     expect(full.files).toHaveLength(50_000);
     await expect(run(login, server({ tracks: 50_001 }).answer).list()).rejects.toThrow(
       'it stopped after 50,000 files',
     );
-  });
+  }, 30_000);
 
   it('saves the place as the user’s data, and marks the item played at the end', async () => {
     const recorded = server();
@@ -1309,6 +1312,7 @@ describe('Plex', () => {
     expect(big.calls.filter((c) => c.url.includes('/library/sections/2/all'))).toHaveLength(1);
   });
 
+  // Lists over 100,000 made-up files: a second or two alone, over the usual 5 s in a busy CI.
   it('fails a listing larger than the app reads, so no book is marked missing', async () => {
     const source = await signedIn(world().answer);
     const full = await run(source.values, world({ pages: 2 }).answer).list();
@@ -1316,7 +1320,7 @@ describe('Plex', () => {
     await expect(run(source.values, world({ pages: 101 }).answer).list()).rejects.toThrow(
       'it stopped after 50,000 files',
     );
-  });
+  }, 30_000);
 
   it('hands back the addresses plex.tv names when the form’s no longer answer', async () => {
     const OLD_HOME = 'https://192-168-1-5.0f1e2d3c4b5a69788796a5b4c3d2e1f0.plex.direct:32400';
