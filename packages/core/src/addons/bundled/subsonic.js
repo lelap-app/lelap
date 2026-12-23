@@ -273,8 +273,11 @@ async function songsInFolder(s, folder) {
   return songs;
 }
 
-/** Bookmarks by song ID; null when the server doesn't have them or couldn't say. */
-async function bookmarks(s) {
+/**
+ * Bookmarks by song ID; null when the server doesn't have them or couldn't say. With `needed`, no
+ * answer at all fails instead.
+ */
+async function bookmarks(s, needed = false) {
   try {
     const reply = await api(s, 'getBookmarks');
     const marks = new Map();
@@ -297,7 +300,9 @@ async function bookmarks(s) {
       });
     }
     return marks;
-  } catch {
+  } catch (error) {
+    // The server's own refusal has a code; without one the question never got through.
+    if (needed && error.code === undefined) throw error;
     return null;
   }
 }
@@ -472,7 +477,9 @@ async function place(settings, report) {
   // It also reads which songs have a bookmark, so the book's older ones are tidied now.
   const late = Date.now() - report.at > LATE_MS;
   if (!marksRead || late) {
-    const marks = await bookmarks(s);
+    // Late, a place waits for the next try rather than replace a bookmark nobody has looked at,
+    // such as when the network is only just back.
+    const marks = await bookmarks(s, late);
     if (marks) {
       known = new Set(marks.keys());
       marksRead = true;
