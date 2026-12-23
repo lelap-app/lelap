@@ -22,7 +22,6 @@ const PRODUCT = 'Lelap';
 const VERSION = '1.0.0';
 const PLEX_TV = 'https://plex.tv';
 const PAGE = 500;
-const MAX_PAGES = 200;
 const MAX_FILES = 50000;
 const AUDIO = new Set(['mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav']);
 const BY_CONTAINER = { mp4: 'm4b', mpeg: 'mp3', oga: 'ogg' };
@@ -401,10 +400,19 @@ async function settingOptions(settings) {
   return { options: { libraries } };
 }
 
+/**
+ * Fails the whole listing: leaving out the rest would mark those books missing. The app takes
+ * no more files than this from a library either.
+ */
+const tooBig = () =>
+  new Error(
+    'This library is larger than Lelap reads: it stopped after 50,000 files. Choose only the libraries that hold your audiobooks.',
+  );
+
 /** A section's tracks, page by page; `until` stops early once a page has what it looks for. */
 async function tracksOf(s, section, until) {
   const found = [];
-  for (let page = 0; page < MAX_PAGES && found.length < MAX_FILES; page++) {
+  for (let page = 0; ; page++) {
     const reply = await pms(s, `/library/sections/${enc(section.key)}/all`, {
       type: '10',
       'X-Plex-Container-Start': String(page * PAGE),
@@ -414,6 +422,11 @@ async function tracksOf(s, section, until) {
     const metadata = list(container.Metadata);
     found.push(...metadata);
     if (until && metadata.some(until)) break;
+    if (found.length > MAX_FILES) {
+      // A place report only looks for its track, and gives up here.
+      if (until) break;
+      throw tooBig();
+    }
     const total = Number(container.totalSize);
     if (metadata.length < PAGE || (Number.isFinite(total) && found.length >= total)) break;
   }
@@ -518,7 +531,8 @@ function filesOf(s, found) {
       const part = partOf(track);
       const url = part && partAddress(s, part);
       const suffix = part && suffixOf(track, part);
-      if (!url || !suffix || files.length >= MAX_FILES) return;
+      if (!url || !suffix) return;
+      if (files.length >= MAX_FILES) throw tooBig();
       tracks.set(String(part.key), String(track.ratingKey));
       const number = String(i + 1).padStart(3, '0');
       const name = track.title ? `${number} ${clean(track.title, '')}` : number;
@@ -655,7 +669,10 @@ async function place(settings, report) {
       found.push(...(await tracksOf(s, section, isIt)));
       if (found.some(isIt)) break;
     }
-    filesOf(s, found);
+    for (const track of found) {
+      const part = partOf(track);
+      if (part) tracks.set(String(part.key), String(track.ratingKey));
+    }
   }
   // Only a track this add-on listed; saved through whichever of the server's addresses answers.
   const ratingKey = tracks.get(address);
