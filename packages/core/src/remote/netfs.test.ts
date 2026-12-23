@@ -9,6 +9,7 @@ import {
   remoteLocation,
   remoteName,
   setServerRefused,
+  updateRemoteRoot,
 } from '../library/scan';
 import { libraryRoots, type RemoteSource } from '../schema';
 import { createSecretBox, plainBox, setSecretBox } from '../secrets';
@@ -127,5 +128,40 @@ describe('SMB and SFTP addresses', () => {
     expect(refused).toEqual({ ...sftp, refused: 'host-key' });
     expect(setServerRefused(db, 'b', null, 4)).toBe(true);
     expect(listRoots(db).find((r) => r.id === 'b')?.remote).toEqual(sftp);
+  });
+
+  it('marks a WebDAV server and an S3 bucket that refused the login, until a new one is saved', () => {
+    const db = createTestDb();
+    const dav: RemoteSource = {
+      type: 'webdav',
+      url: 'https://nas.example.org/dav',
+      username: 'me',
+      password: 'old',
+    };
+    const s3: RemoteSource = {
+      type: 's3',
+      endpoint: 'https://s3.example.org',
+      region: 'auto',
+      bucket: 'books',
+      prefix: '',
+      accessKeyId: 'id',
+      secretAccessKey: 'old',
+    };
+    addRemoteRoot(db, dav, 1, () => 'a');
+    addRemoteRoot(db, s3, 1, () => 'b');
+    const stored = (id: string) => listRoots(db).find((r) => r.id === id)?.remote;
+    for (const [id, remote] of [
+      ['a', dav],
+      ['b', s3],
+    ] as const) {
+      expect(setServerRefused(db, id, 'login', 2)).toBe(true);
+      expect(setServerRefused(db, id, 'host-key', 2)).toBe(false);
+      expect(stored(id)).toEqual({ ...remote, refused: 'login' });
+      expect(setServerRefused(db, id, null, 3)).toBe(true);
+      expect(stored(id)).toEqual(remote);
+      setServerRefused(db, id, 'login', 4);
+      updateRemoteRoot(db, id, remote, 5);
+      expect(stored(id)).toEqual(remote);
+    }
   });
 });
