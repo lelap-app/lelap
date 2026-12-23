@@ -14,9 +14,9 @@ holds no list of its own.
 ### Which checks
 
 Each open check is tagged: `(agent)` when an agent can run it with a USB phone or emulators,
-`adb`, desktop Chrome and test servers it starts itself, `(you)` when it needs the maintainer
+`adb`, desktop browsers and test servers it starts itself, `(you)` when it needs the maintainer
 (calls, headphones, the car, speakers, listening by ear, real accounts and servers, a second
-device, other browsers, a release tag).
+device, a release tag).
 
 ```sh
 pnpm checks --agent # what an agent can run now
@@ -201,3 +201,16 @@ offline, the background engine, sync on one device, and UI features.
   day), and casting.
 - **Notes:** after “Stop syncing on this device” and joining another device's code, the Sync page
   still shows the code made before, though it has been used. It was so in 0.1.6 too.
+
+### Checks sorted (2026-12-23)
+
+Not a round: nothing was run on a phone. Every open check was read against the code, the tests and
+the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
+
+- **Joined:** 102 repeated another check, most of them the same thing in a later milestone. One
+  check now stands for them, in the milestone that owns the feature, and says what they asked for.
+  All the Malay that wants a native reader is one check, in [M48](milestones/m48.md).
+- **Settled without a phone:** 40 are ticked as covered, each naming the automated test or the round
+  that shows it, and 3 because an earlier round, a live file or another app's source answers them.
+- **Removed as outdated:** M19's one-time look after updating to the hardened build, M44's large
+  phone turned sideways, and M149's type sizes compared with an older build.

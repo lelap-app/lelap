@@ -16,30 +16,35 @@ directly.
 - **Add-ons bring content.** Stateless HTTP services returning JSON ([protocol](../apps/site/src/pages/docs/protocol.astro),
   [SDK](../packages/sdk)); in-app add-ons run the same routes in a sandbox
   ([M38](milestones/m38.md)). The app stores only their URLs.
-- **The user's own storage is built in, not an add-on:** local folders, WebDAV, S3, Jellyfin, Audiobookshelf.
+- **The user's own storage is built in, not an add-on:** local folders, WebDAV, SMB, SFTP, S3,
+  Jellyfin, Audiobookshelf.
   Logins stay sealed on the phone (see the decision in the brief).
 - **Audio never touches our servers.** Services proxy feeds, covers, chapters and transcripts for
   the web app, which browsers can't fetch across origins; never audio.
 
 ## Where code lives
 
-| Folder              | What                                                                                                     |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `apps/app`          | Expo app for Android and web: `app/` screens (Expo Router), `src/` hooks and platform glue               |
-| `apps/site`         | Landing page and developer docs (Astro, static)                                                          |
-| `packages/core`     | Domain model, Drizzle schema and migrations, library, add-on client, sync, stats, seek                   |
-| `packages/sdk`      | Add-on protocol as zod schemas, `createAddon()`; MIT, on npm                                             |
-| `modules/audio`     | Media3 playback service: queue of parts, speed, focus, sleep timer, sound effects                        |
-| `modules/library`   | Folder access, tags and chapters for local files                                                         |
-| `modules/download`  | WorkManager downloads with Wi-Fi and charging rules                                                      |
-| `modules/cast`      | UPnP, an own Cast v2 client, FCast, and a LAN file server                                                |
-| `modules/updater`   | In-app APK updates through PackageInstaller                                                              |
-| `modules/widget`    | Home screen widget and Quick Settings tile                                                               |
-| `modules/bluetooth` | Connected audio devices, their battery, car detection                                                    |
-| `services/*`        | Hono services: `catalog` (Catalog, LibriVox, Hardcover, gPodder), `proxy`, `sync`, `updates`, `template` |
-| `docker/`           | Node entries, Dockerfiles and compose for self-hosting                                                   |
-| `examples/`         | Add-on samples in Node, Python and in-app JavaScript; tested in CI                                       |
-| `scripts/`          | Release helpers for the tag workflow                                                                     |
+| Folder              | What                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `apps/app`          | Expo app for Android and web: `app/` screens (Expo Router), `src/` hooks and platform glue           |
+| `apps/site`         | Landing page and developer docs (Astro, static)                                                      |
+| `packages/core`     | Domain model, Drizzle schema and migrations, library, add-on client, sync, stats, seek               |
+| `packages/sdk`      | Add-on protocol as zod schemas, `createAddon()`; MIT, on npm                                         |
+| `modules/audio`     | Media3 playback service: queue of parts, speed, focus, sleep timer, sound effects                    |
+| `modules/library`   | Folder access, tags and chapters for local files                                                     |
+| `modules/download`  | WorkManager downloads with Wi-Fi and charging rules                                                  |
+| `modules/cast`      | UPnP, an own Cast v2 client, FCast, and a LAN file server                                            |
+| `modules/updater`   | In-app APK updates through PackageInstaller                                                          |
+| `modules/widget`    | Home screen widget and Quick Settings tile                                                           |
+| `modules/bluetooth` | Connected audio devices, their battery, car detection                                                |
+| `modules/netfs`     | SMB and SFTP servers, the local network permission, the add-on sandbox's fetch                       |
+| `modules/text`      | Translated lines for native Android text, kept for when the app is closed                            |
+| `modules/headless`  | Add-on sandboxes and server tasks without a screen                                                   |
+| `modules/fold`      | A foldable's hinge                                                                                   |
+| `services/*`        | Hono services: `catalog` (the first-party add-ons), `proxy`, `sync`, `updates`, `status`, `template` |
+| `docker/`           | Node entries, Dockerfiles and compose for self-hosting                                               |
+| `examples/`         | Add-on samples in Node, Python and in-app JavaScript; tested in CI                                   |
+| `scripts/`          | Release and over-the-air steps, smoke checks, the roadmap table, test servers, emulator runs         |
 
 ### Layers inside the app
 
@@ -311,7 +316,7 @@ Every host comes from configuration (`LELAP_DOMAIN`), so a fork or a self-hoster
 source. The same services run in Docker (`ghcr.io/lelap-app/*`) with SQLite and disk instead of
 D1 and R2.
 
-Self-hosting: images `web`, `catalog`, `proxy`, `sync` on `ghcr.io`; storage adapters swap D1 for
+Self-hosting: images `web`, `catalog`, `proxy`, `sync`, `updates` on `ghcr.io`; storage adapters swap D1 for
 SQLite and R2 for disk or MinIO. `docker compose up` runs them all and generates its secrets (M95).
 Each service has an admin page on a port of its own in Docker only, behind a token and local
 addresses; the Workers have none.
@@ -324,7 +329,7 @@ addresses; the Workers have none.
 | `site.yml`     | Push to `main` touching the site          | Builds and deploys `lelap.app`; variables `LELAP_BETA`, `LELAP_RELEASED` and `LELAP_PLAY` pick its state |
 | `web.yml`      | Push to `main` touching the app           | Builds and deploys `listen.lelap.app`                                                                    |
 | `services.yml` | Push to `main` touching services          | Deploys the Workers; sync goes to staging                                                                |
-| `sdk.yml`      | Push to `main` changing the SDK's version | Publishes `@lelap/sdk` to npm with provenance (environment `npm`)                                        |
+| `sdk.yml`      | Push to `main` changing the SDK's version | Publishes `@lelap/sdk` to npm with provenance                                                            |
 | `release.yml`  | Tag `v*`                                  | See below                                                                                                |
 
 Every deploy job ends with `scripts/smoke.mts` for what it deployed: read-only
@@ -369,11 +374,11 @@ read. The updater takes the first of `Build.SUPPORTED_ABIS` the release has an A
 
 ### Triggers and secrets
 
-| Trigger        | Runs                                                                                            | Secrets                         |
-| -------------- | ----------------------------------------------------------------------------------------------- | ------------------------------- |
-| Pull request   | Check, test, build; no deploys                                                                  | None                            |
-| Push to `main` | Deploy site and PWA; services to staging once it exists (M7)                                    | `web` environment               |
-| Tag `v*`       | Sign APK, R2 and GitHub Releases, OTA bundle, Docker images, provenance; services to production | `release` environment, approval |
+| Trigger        | Runs                                                                                        | Secrets                         |
+| -------------- | ------------------------------------------------------------------------------------------- | ------------------------------- |
+| Pull request   | Check, test, build; no deploys                                                              | None                            |
+| Push to `main` | Deploy site, web app and services; sync to staging                                          | `web` environment               |
+| Tag `v*`       | Sign APK, R2 and GitHub Releases, OTA bundle, Docker images, provenance; sync to production | `release` environment, approval |
 
 Environments over time (dev, production, previews, staging, beta) are in
 [`roadmap.md`](roadmap.md#environments).
