@@ -116,12 +116,23 @@ export function setPairingCostForTests(cost: number): void {
   pairingCost = cost;
 }
 
+/** scrypt (RFC 7914). Every implementation gives the same bytes, so devices may use different ones. */
+export type Scrypt = (
+  password: Uint8Array,
+  salt: Uint8Array,
+  cost: { N: number; r: number; p: number; dkLen: number },
+) => Promise<Uint8Array>;
+
 /**
  * The server's lookup ID and the key that seals the group secret, both from the code through
- * scrypt, so neither the lookup ID nor the stored blob is cheap to search.
+ * scrypt, so neither the lookup ID nor the stored blob is cheap to search. The app on Android hands
+ * in native code: Hermes runs JavaScript uncompiled, and takes tens of seconds over this.
  */
-export async function pairingKeys(code: string): Promise<{ lookup: string; key: Uint8Array }> {
-  const out = await scryptAsync(encoder.encode(code), encoder.encode('lelap pairing v1'), {
+export async function pairingKeys(
+  code: string,
+  scrypt: Scrypt = scryptAsync,
+): Promise<{ lookup: string; key: Uint8Array }> {
+  const out = await scrypt(encoder.encode(code), encoder.encode('lelap pairing v1'), {
     N: pairingCost,
     r: 8,
     p: 1,

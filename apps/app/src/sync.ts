@@ -22,6 +22,7 @@ import { syncBase } from './config';
 import { db, newId } from './db';
 import { logDiagnostic } from './diagnostics';
 import { getState as playerState } from './platform/audio';
+import { scrypt } from './platform/scrypt';
 import { applySyncedSound, useLibrary, usePlayerState } from './player';
 import { refreshPodcasts } from './podcasts';
 import { profileId } from './profile';
@@ -38,8 +39,8 @@ export const defaultDeviceName = () => (Platform.OS === 'web' ? 'Browser' : 'And
 
 export const startSyncing = (name: string) => startSync(db, client, name, random, Date.now());
 export const joinSyncing = (code: string, name: string) =>
-  joinWithCode(db, client, code, name, random, Date.now());
-export const makePairingCode = () => offerPairing(db, client, random);
+  joinWithCode(db, client, code, name, random, Date.now(), scrypt);
+export const makePairingCode = () => offerPairing(db, client, random, scrypt);
 export const stopSyncing = () => leaveSync(db);
 export const resetSyncing = () => resetSync(db, client, random, Date.now());
 /** Why this device stopped syncing by itself: a reset elsewhere, or a restored backup. */
