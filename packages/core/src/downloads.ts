@@ -4,7 +4,8 @@ import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 
 import type { Db } from './db';
 import { episodeFileIntegrity } from './podcasts/alternates';
-import { bookFiles, books, downloads, libraryRoots } from './schema';
+import { deviceValue, setDeviceValue } from './profiles';
+import { bookFiles, books, downloads, libraryRoots, syncState } from './schema';
 
 /** What the native worker downloads for one book. Files land in `<directory>/<bookId>/`. */
 export type DownloadPlan = {
@@ -89,6 +90,31 @@ const partsOnDisk = (files: string[]) =>
 /** The file name a stored download path ends in, also inside a picked folder's content URI. */
 const savedName = (path: string) => /[\w-]+\.[a-z0-9]+$/i.exec(path.replace(/%2F/gi, '/'))?.[0];
 
+/** The device value with a downloaded book's file names by part, while its folder is away. */
+const awayKey = (bookId: string) => `downloadAway:${bookId}`;
+
+/** The file each part of a book has on the phone, also while the SD card with them is out. */
+function savedNames(db: Db, bookId: string): Map<string, string> {
+  const away = deviceValue(db, awayKey(bookId));
+  const names = new Map(Object.entries(JSON.parse(away ?? '{}') as Record<string, string>));
+  const parts = db
+    .select({ id: bookFiles.id, path: bookFiles.downloadPath })
+    .from(bookFiles)
+    .where(and(eq(bookFiles.bookId, bookId), isNotNull(bookFiles.downloadPath)))
+    .all();
+  for (const { id, path } of parts) {
+    const name = path === null ? undefined : savedName(path);
+    if (name) names.set(id, name);
+  }
+  return names;
+}
+
+const forgetAway = (db: Db, bookId: string) =>
+  db
+    .delete(syncState)
+    .where(eq(syncState.key, awayKey(bookId)))
+    .run();
+
 export const coverFileName = (url: string) => `cover${extensionOf(url, '.jpg')}`;
 
 /** Kept free beside a download, for the database and covers: 2 % of it, and at least 20 MB. */
@@ -163,11 +189,14 @@ export function planDownload(db: Db, bookId: string): DownloadPlan {
   if (parts.length === 0) throw new DownloadError('This book has no files to download.');
   // Parts of a book downloaded before keep their files, and new ones get names of their own.
   const again = wasDownloaded(db, bookId) || parts.some((p) => p.downloadPath !== null);
+  const saved = savedNames(db, bookId);
   const nameOf = (p: (typeof parts)[number]) => {
     // A server file's name comes from its path, not from a signed link.
     const url = p.uri.split('?')[0] ?? p.uri;
-    const saved = p.downloadPath === null ? undefined : savedName(p.downloadPath);
-    return saved ?? (again ? newPartFileName(p.id, url, p.name) : partFileName(p.idx, url, p.name));
+    return (
+      saved.get(p.id) ??
+      (again ? newPartFileName(p.id, url, p.name) : partFileName(p.idx, url, p.name))
+    );
   };
   const files = parts.map((p) => {
     const integrity = book.source === 'feed' ? episodeFileIntegrity(db, bookId, p.uri) : null;
@@ -207,14 +236,7 @@ function wasDownloaded(db: Db, bookId: string): boolean {
 export function keepSavedParts(db: Db, bookId: string, now: number): DownloadPlan | null {
   if (!wasDownloaded(db, bookId)) return null;
   const plan = planDownload(db, bookId);
-  const saved = new Set(
-    db
-      .select({ path: bookFiles.downloadPath })
-      .from(bookFiles)
-      .where(and(eq(bookFiles.bookId, bookId), isNull(bookFiles.missingSince)))
-      .all()
-      .flatMap(({ path }) => (path === null ? [] : [savedName(path)])),
-  );
+  const saved = new Set(savedNames(db, bookId).values());
   const files = plan.files.filter((f) => saved.has(f.name));
   if (files.length === 0) return null;
   const bytesTotal = files.reduce((sum, f) => sum + f.size, 0);
@@ -274,7 +296,10 @@ export function applyDownloadStatuses(
         // Until the folder is back the book streams, where it can, and keeps its download.
         const onDisk = and(eq(bookFiles.bookId, status.bookId), isNotNull(bookFiles.downloadPath));
         if (!tx.select({ id: bookFiles.id }).from(bookFiles).where(onDisk).get()) continue;
+        // Which file is whose is remembered: the numbers don't say it once the book gained a part.
+        const names = Object.fromEntries(savedNames(tx, status.bookId));
         forgetFiles(tx, status.bookId, now);
+        setDeviceValue(tx, awayKey(status.bookId), JSON.stringify(names), now);
         changed.push(status.bookId);
         continue;
       }
@@ -301,12 +326,11 @@ export function applyDownloadStatuses(
           (row.state !== 'done' && row.completedAt === null) || present.length === onDisk.size;
         const own = new Map(status.files.map((f) => [f.replace(/\.[^.]+$/, ''), f]));
         // A file one part has is never another's, also when that part is gone from the server.
-        const taken = new Set(
-          parts.flatMap((p) => (p.downloadPath === null ? [] : [savedName(p.downloadPath)])),
-        );
+        const names = savedNames(tx, status.bookId);
+        const taken = new Set(names.values());
         // A finished book is folded again when its files moved to another folder or came back.
         for (const part of parts) {
-          const saved = part.downloadPath === null ? undefined : savedName(part.downloadPath);
+          const saved = names.get(part.id);
           const byNumber =
             sameParts && part.missingSince === null ? onDisk.get(part.idx) : undefined;
           const numbered = byNumber !== undefined && taken.has(byNumber) ? undefined : byNumber;
@@ -318,6 +342,7 @@ export function applyDownloadStatuses(
             .run();
           moved = true;
         }
+        forgetAway(tx, status.bookId);
         if (status.cover) {
           const cover = pathOf(status.cover);
           const book = tx
@@ -391,6 +416,7 @@ const LOST_JOB_GRACE_MS = 60_000;
 
 /** Parts stream again and the add-on's cover comes back; a server book's cover stays. */
 function forgetFiles(db: Db, bookId: string, now: number): void {
+  forgetAway(db, bookId);
   db.update(bookFiles)
     .set({ downloadPath: null, updatedAt: now })
     .where(eq(bookFiles.bookId, bookId))

@@ -134,8 +134,10 @@ export function BookActions({
   // A download waiting or under way is cancelled here, not offered again (M4).
   const download = useMemo(() => (book ? getDownload(db, book.id) : null), [book]);
   const queued = download?.state === 'queued';
-  // The server's book got parts after it was downloaded (M10).
-  const newParts = download !== null && lacksNewParts(download);
+  // The server's book got parts after it was downloaded (M10), also when fetching them failed.
+  const newParts =
+    download !== null &&
+    (lacksNewParts(download) || (download.state === 'failed' && download.savedParts > 0));
   const live = useMemo(() => (book ? isLiveBook(db, book.id) : false), [book]);
   // Whether Mark as did not finish also tells a reading tracker about this book (M66).
   const tracked = useMemo(() => (book ? scrobblesFor(book.id, profileId) : false), [book]);
