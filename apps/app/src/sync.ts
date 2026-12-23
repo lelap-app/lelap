@@ -46,6 +46,16 @@ export const resetSyncing = () => resetSync(db, client, random, Date.now());
 export const removal = () => removedFromSync(db);
 export const membership = () => getMembership(db);
 
+const syncListeners = new Set<() => void>();
+
+/** Calls `listener` after each sync, which may have ended this device's; returns the unsubscribe. */
+export function onSynced(listener: () => void): () => void {
+  syncListeners.add(listener);
+  return () => {
+    syncListeners.delete(listener);
+  };
+}
+
 /** The newest place from another device worth offering. */
 export type Offer = {
   /** Whose place it is: only they are asked. */
@@ -119,6 +129,7 @@ export function syncOnce(): Promise<SyncResult | null> {
     })
     .finally(() => {
       running = null;
+      for (const listener of syncListeners) listener();
     });
   return running;
 }

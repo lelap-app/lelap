@@ -97,6 +97,8 @@ export type RemoteSource =
       alsoUrl?: string;
       username: string;
       password: string;
+      /** The server refused the login, such as after a new password; Settings asks for it again. */
+      refused?: 'login';
     }
   /** A Windows share or a NAS over SMB 2 or 3 (M62): `smb://host/share/folder`. Android only. */
   | {
@@ -132,6 +134,8 @@ export type RemoteSource =
       userId: string;
       deviceId: string;
       token: string;
+      /** The server refused the token, such as after a new password; Settings asks to log in again. */
+      refused?: 'login';
       libraryIds: string[];
       profileId: string;
     }
@@ -157,6 +161,8 @@ export type RemoteSource =
       prefix: string;
       accessKeyId: string;
       secretAccessKey: string;
+      /** The bucket refused the keys; Settings asks for them again. */
+      refused?: 'login';
     }
   | {
       type: 'addon';
@@ -164,6 +170,8 @@ export type RemoteSource =
       addonUrl: string;
       /** Random; names this server's files, `addon-source:<key>/<path>`. */
       key: string;
+      /** Stands in for `key` in sync and exports (`remote/sharedNames.ts`). Absent before M16's fix. */
+      shared?: string;
       /** Shown in Settings, such as `HTTP folder · nas.local:8080`. */
       name: string;
       /** The text and address fields of the add-on's settings form. */

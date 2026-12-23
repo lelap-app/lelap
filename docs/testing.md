@@ -138,3 +138,19 @@ offline, the background engine, sync on one device, and UI features.
   TalkBack ignores `adb shell input` and is switched off by `uiautomator`: write the touches to the
   emulator's touchscreen in `/dev/input`, and read what it says from its log at level verbose. A
   hand-off between devices is only offered from 30 seconds' difference.
+
+### Round 5 (2026-12-23)
+
+- **Build:** 0.1.5 from its tag and the 0.1.6 release branch, built locally and signed with the same
+  debug key, on two Android 17 emulators. The update from 0.1.5 with a Subsonic server (M16), against
+  a stand-in that answers as Navidrome 0.64 does and the sync service run locally. Not on a phone,
+  and not against a real server.
+- **Passed:** updated in the middle of playback, at 2:13; it went on at 2:14 from the download, in
+  flight mode. The bookmark, tag, Up next and download were kept. A second device that joined first
+  and got the server afterwards had all of it but the download after the scan, with the server's own
+  bookmark deleted. Playback went on with the screen off (2:19 to 2:37), and the first device then
+  went on from the second's place. No crashes, and the two APKs ask for the same permissions.
+- **Not tried:** an export, a reinstall and an import; a list; Plex, Emby, OPDS and HTTP folder.
+- **Notes:** a home sync server on plain http is refused unless a server at the same address was
+  added in the app, and the Sync page then shows the raw “fetch failed: …”. The pairing code's
+  countdown keeps `uiautomator dump` from finding an idle screen; take a screenshot.

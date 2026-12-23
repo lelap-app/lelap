@@ -5,6 +5,7 @@ import type { Db } from '../db';
 import type { IdGenerator } from '../ids';
 import { open, type Random, seal } from './crypto';
 import { bookKey } from './keys';
+import { toOwnNames } from '../remote/sharedNames';
 import { applyOps, type Handoff, knownOp, type Op } from './ops';
 
 // A snapshot is the group's state up to one message, as operations: for each row only the newest
@@ -204,7 +205,7 @@ export function applySnapshot(
   const ops: Op[] = [];
   const placeFrom = new Map<string, string>();
   for (const { name, ops: list } of entries) {
-    for (const op of list) {
+    for (const op of toOwnNames(db, list)) {
       ops.push(op);
       if (op.type === 'progress') placeFrom.set(`${op.profile}\u0000${op.key}`, name);
     }

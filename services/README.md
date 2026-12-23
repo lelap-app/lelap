@@ -56,7 +56,8 @@ environment variables read while building, so a fork deploys to its own without 
 
 3. Deploy, with your domains in the variables below (`run` matters: `pnpm deploy` is pnpm's own
    command). A domain variable attaches that custom domain, which must be a zone in the same
-   account; without it the Worker answers on `<name>.<your-subdomain>.workers.dev` only.
+   account, and the Worker answers there only; without one it answers on
+   `<name>.<your-subdomain>.workers.dev`.
 
    ```sh
    CATALOG_DOMAIN=catalog.example.org pnpm --filter @lelap/catalog run deploy

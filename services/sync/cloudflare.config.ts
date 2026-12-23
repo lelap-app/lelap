@@ -20,7 +20,8 @@ export default defineConfig(({ mode }) => {
       name: staging ? 'lelap-sync-staging' : 'lelap-sync',
       compatibilityDate: '2026-11-01',
       entrypoint: './src/index.ts',
-      workersDev: true,
+      workersDev: !domain,
+      previewUrls: !domain,
       ...(domain ? { domains: [domain] } : {}),
       triggers: [triggers.scheduled({ schedule: '17 3 * * *' })],
       env: {

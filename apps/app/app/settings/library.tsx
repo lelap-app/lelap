@@ -2,6 +2,7 @@
 import {
   listRoots,
   localRoot,
+  type RemoteSource,
   removeRemoteRoot,
   sameAddonCode,
   takesSecondAddress,
@@ -26,6 +27,10 @@ import { closeSandbox } from '../../src/sandbox';
 import { chooseFolder, scanLibrary, scanProblem } from '../../src/scan';
 import { LinkRow, Row, SectionHeader, SettingsPage } from '../../src/settings/rows';
 import { useSettingsState } from '../../src/settings/state';
+
+/** A server that refused the login Lelap keeps for it (all but add-ons and Audiobookshelf). */
+const refusedLogin = (remote: RemoteSource | null) =>
+  remote !== null && 'refused' in remote && remote.refused === 'login';
 
 /** Settings → Library and sources: the audiobooks folder, servers, add-ons and Home's suggestions. */
 export default function LibrarySettings() {
@@ -78,7 +83,7 @@ export default function LibrarySettings() {
           <Row label={t('Look for new and changed files')}>
             <TextButton
               text={scanning ? t('Scanning…') : t('Rescan')}
-              disabled={scanning || !root}
+              disabled={scanning || (!root && servers.length === 0)}
               onPress={() => void rescan()}
             />
           </Row>
@@ -107,8 +112,7 @@ export default function LibrarySettings() {
                         ? t(
                             'The server’s host key changed, so Lelap did not connect. If you changed it yourself, remove the server in Settings and add it again.',
                           )
-                        : (s.remote?.type === 'smb' || s.remote?.type === 'sftp') &&
-                            s.remote.refused === 'login'
+                        : refusedLogin(s.remote)
                           ? t('The server refused the login. Log in again in Settings.')
                           : s.remote?.type === 'addon' &&
                               !sameAddonCode(s.remote, codeFingerprint(s.remote.addonUrl))
@@ -130,8 +134,7 @@ export default function LibrarySettings() {
             >
               {(s.needsLogin ||
                 (s.remote?.type === 'audiobookshelf' && s.remote.keyRefused) ||
-                ((s.remote?.type === 'smb' || s.remote?.type === 'sftp') &&
-                  s.remote.refused === 'login') ||
+                refusedLogin(s.remote) ||
                 (s.remote?.type === 'addon' &&
                   !sameAddonCode(s.remote, codeFingerprint(s.remote.addonUrl)))) && (
                 <TextButton

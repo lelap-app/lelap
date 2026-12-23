@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../test/db';
-import { seedBook } from '../test/seed';
+import { putOnServer, seedBook } from '../test/seed';
 import type { Db } from './db';
 import { listAllBooks, setFinished } from './library/queries';
 import {
@@ -16,11 +16,13 @@ import {
   movePlaylistItem,
   normalizeTag,
   playlistBooks,
+  readLibrary,
   removeFromPlaylist,
   setTags,
+  smartBooks,
 } from './organise';
 import { DEFAULT_PROFILE_ID as ME } from './profiles';
-import { tombstones } from './schema';
+import { downloads, tombstones } from './schema';
 
 function must<T>(value: T | undefined): T {
   if (value === undefined) throw new Error('missing');
@@ -93,6 +95,16 @@ describe('organise', () => {
     expect(matchesRule(book, [], { kind: 'episode' })).toBe(false);
     expect(matchesRule({ ...book, source: 'addon' }, [], { offline: true })).toBe(false);
     expect(matchesRule(book, ['sleep'], { tags: ['#Sleep'] })).toBe(true);
+  });
+
+  it('counts a server’s book as offline only once it is downloaded (M10)', () => {
+    putOnServer(db);
+    const offline = () => smartBooks(readLibrary(db, ME), { offline: true }).map((b) => b.id);
+    expect(offline()).toEqual([]);
+    db.insert(downloads)
+      .values({ bookId: long, state: 'done', bytesTotal: 1, requestedAt: 1, updatedAt: 1 })
+      .run();
+    expect(offline()).toEqual([long]);
   });
 
   it('remembers a deleted list for sync', () => {

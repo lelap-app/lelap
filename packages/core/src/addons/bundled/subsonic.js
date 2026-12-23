@@ -13,7 +13,6 @@
 const API = '1.16.1';
 const CLIENT = 'lelap';
 const PAGE = 500;
-const MAX_PAGES = 200;
 const MAX_FILES = 50000;
 const PARALLEL = 6;
 const AUDIO = new Set(['mp3', 'm4a', 'm4b', 'aac', 'ogg', 'oga', 'opus', 'flac', 'wav']);
@@ -42,6 +41,11 @@ const formPost = new Map();
 // times are the server's, places are compared with the phone's.
 let skew = 0;
 const SKEW_MIN_MS = 60_000;
+// A place sent later than this after its time waited somewhere, such as while the server was away.
+const LATE_MS = 30_000;
+// Lelap's own bookmarks carry this comment, and when the listener was there: the server only knows
+// when the place reached it, which can be hours later.
+const OWN = 'Lelap';
 
 // MD5 (RFC 1321), which the Subsonic token needs; a worker has no MD5 of its own.
 const K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32));
@@ -214,9 +218,18 @@ async function folderId(s, name) {
   return String(found.id);
 }
 
+/**
+ * Fails the whole listing: leaving out the rest would mark those books missing. The app takes
+ * no more files than this from a library either.
+ */
+const tooBig = () =>
+  new Error(
+    'This library is larger than Lelap reads: it stopped after 50,000 files. Choose a music folder or a genre that holds only your audiobooks.',
+  );
+
 async function songsByGenre(s, genre, folder) {
   const songs = [];
-  for (let page = 0; page < MAX_PAGES && songs.length < MAX_FILES; page++) {
+  for (let page = 0; ; page++) {
     const reply = await api(s, 'getSongsByGenre', {
       genre,
       count: String(PAGE),
@@ -225,6 +238,7 @@ async function songsByGenre(s, genre, folder) {
     });
     const found = list(reply.songsByGenre && reply.songsByGenre.song);
     songs.push(...found);
+    if (songs.length > MAX_FILES) throw tooBig();
     if (found.length < PAGE) break;
   }
   return songs;
@@ -232,7 +246,7 @@ async function songsByGenre(s, genre, folder) {
 
 async function songsInFolder(s, folder) {
   const albums = [];
-  for (let page = 0; page < MAX_PAGES; page++) {
+  for (let page = 0; ; page++) {
     const reply = await api(s, 'getAlbumList2', {
       type: 'alphabeticalByName',
       size: String(PAGE),
@@ -241,16 +255,18 @@ async function songsInFolder(s, folder) {
     });
     const found = list(reply.albumList2 && reply.albumList2.album);
     albums.push(...found);
+    if (albums.length > MAX_FILES) throw tooBig();
     if (found.length < PAGE) break;
   }
   const songs = [];
   let next = 0;
   // A few albums at a time: quicker than one by one, gentle on a small server.
   const worker = async () => {
-    while (next < albums.length && songs.length < MAX_FILES) {
+    while (next < albums.length) {
       const album = albums[next++];
       const reply = await api(s, 'getAlbum', { id: album.id });
       songs.push(...list(reply.album && reply.album.song));
+      if (songs.length > MAX_FILES) throw tooBig();
     }
   };
   await Promise.all(Array.from({ length: PARALLEL }, worker));
@@ -268,7 +284,17 @@ async function bookmarks(s) {
       const at = Date.parse(mark.changed || mark.created || '') - skew;
       const position = Math.round(Number(mark.position));
       if (!id || !Number.isFinite(at) || at < 0 || !(position >= 0)) continue;
-      marks.set(String(id), { positionMs: position, at });
+      const comment = String(mark.comment || '');
+      const own = comment === OWN || comment.startsWith(`${OWN} `);
+      const listened = own ? Date.parse(comment.slice(OWN.length).trim()) : NaN;
+      const timed = Number.isFinite(listened) && listened >= 0;
+      marks.set(String(id), {
+        positionMs: position,
+        // Never later than the server got it, whatever the clock of the phone that sent it said.
+        at: timed ? Math.min(listened, at) : at,
+        own,
+        timed,
+      });
     }
     return marks;
   } catch {
@@ -369,7 +395,8 @@ function filesOf(s, songs, marks) {
 
     tracks.forEach((song, i) => {
       const suffix = suffixOf(song);
-      if (!suffix || files.length >= MAX_FILES) return;
+      if (!suffix) return;
+      if (files.length >= MAX_FILES) throw tooBig();
       const number = String(i + 1).padStart(3, '0');
       const name = song.title ? `${number} ${clean(song.title, '')}` : number;
       const modified = Date.parse(song.created || '');
@@ -392,7 +419,7 @@ function filesOf(s, songs, marks) {
         artist: song.artist || undefined,
         albumArtist: author || undefined,
         ...(ids.length > 0 ? { ids } : {}),
-        ...(place ? { place } : {}),
+        ...(place ? { place: { positionMs: place.positionMs, at: place.at } } : {}),
       });
     });
     if (first.coverArt && files.length < MAX_FILES) {
@@ -443,11 +470,22 @@ async function place(settings, report) {
     formPost.set(s.base, s.formPost);
   }
   // It also reads which songs have a bookmark, so the book's older ones are tidied now.
-  if (!marksRead) {
+  const late = Date.now() - report.at > LATE_MS;
+  if (!marksRead || late) {
     const marks = await bookmarks(s);
     if (marks) {
       known = new Set(marks.keys());
       marksRead = true;
+      // The listener went on in another player meanwhile: that bookmark stays, and the next scan
+      // brings it here.
+      const newer = (f) => {
+        const mark = marks.get(songId(f.url));
+        // Lelap's own doesn't stop the end of the book, folded in with a time just before it, or
+        // count when an older Lelap left it without a time.
+        if (!mark || (mark.own && (report.finished || !mark.timed))) return false;
+        return mark.at > report.at;
+      };
+      if (late && report.files.some(newer)) return { saved: false };
     }
   }
   if (report.finished) {
@@ -458,7 +496,7 @@ async function place(settings, report) {
     await api(s, 'createBookmark', {
       id,
       position: String(Math.max(0, Math.round(report.positionMs))),
-      comment: 'Lelap',
+      comment: `${OWN} ${new Date(report.at).toISOString()}`,
     });
     known.add(id);
   }

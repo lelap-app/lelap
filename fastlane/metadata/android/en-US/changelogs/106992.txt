@@ -1,0 +1,1 @@
+Books on your own servers keep their places, bookmarks and tags across devices and reinstalls; update all your devices. Jellyfin, WebDAV and S3 say when they refuse your login, with a button to log in again. Download only the new parts of a downloaded book. A place sent late no longer replaces a newer one from another player. Podcasts without a feed show their episodes.

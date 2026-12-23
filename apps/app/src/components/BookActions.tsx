@@ -37,7 +37,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { t } from '../i18n';
 import { db, newId } from '../db';
 import { showAlert } from '../dialog';
-import { deleteDownload, startDownload } from '../downloads';
+import { cancelDownload, deleteDownload, lacksNewParts, startDownload } from '../downloads';
 import { switchToBook, switchToPodcast } from '../folderView';
 import { setBookAside, updateEpisodeMarks } from '../player';
 import { profileId } from '../profile';
@@ -132,10 +132,12 @@ export function BookActions({
   // than one that only says no. A book on a server is `local` too, but does get one.
   const downloadable = useMemo(() => (book ? downloadAllowed(db, book.id) : false), [book]);
   // A download waiting or under way is cancelled here, not offered again (M4).
-  const queued = useMemo(
-    () => (book ? getDownload(db, book.id)?.state === 'queued' : false),
-    [book],
-  );
+  const download = useMemo(() => (book ? getDownload(db, book.id) : null), [book]);
+  const queued = download?.state === 'queued';
+  // The server's book got parts after it was downloaded (M10), also when fetching them failed.
+  const newParts =
+    download !== null &&
+    (lacksNewParts(download) || (download.state === 'failed' && download.savedParts > 0));
   const live = useMemo(() => (book ? isLiveBook(db, book.id) : false), [book]);
   // Whether Mark as did not finish also tells a reading tracker about this book (M66).
   const tracked = useMemo(() => (book ? scrobblesFor(book.id, profileId) : false), [book]);
@@ -340,19 +342,22 @@ export function BookActions({
               }}
             />
           )}
-          {book.downloaded || queued ? (
+          {(book.downloaded || queued) && (
             <Row
               icon="close"
               label={queued ? t('Cancel download') : t('Remove download')}
               onPress={() => {
-                void deleteDownload(book.id).finally(onChanged);
+                void (queued ? cancelDownload(book.id) : deleteDownload(book.id)).finally(
+                  onChanged,
+                );
                 onClose();
               }}
             />
-          ) : downloadable ? (
+          )}
+          {downloadable && !queued && (newParts || !book.downloaded) && (
             <Row
               icon="download"
-              label={t('Download')}
+              label={newParts ? t('Download new parts') : t('Download')}
               onPress={() => {
                 void startDownload(book.id, null)
                   .catch((error: unknown) =>
@@ -365,7 +370,7 @@ export function BookActions({
                 onClose();
               }}
             />
-          ) : null}
+          )}
           {book.source === 'addon' && (
             <Row
               icon="close"

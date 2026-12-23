@@ -12,6 +12,7 @@ import {
   applyScan,
   audiobookshelfMe,
   audiobookshelfScan,
+  isLoginRefused,
   listAudiobookshelfItems,
   jellyfinScan,
   listJellyfinItems,
@@ -35,7 +36,7 @@ import {
   listWebdav,
   scanFailureEvent,
   scanNeedsAccess,
-  setNetServerRefused,
+  setServerRefused,
   updateRemoteRoot,
   upsertRoot,
   withAddonLogin,
@@ -64,11 +65,12 @@ import {
 } from './platform/library';
 import { currentLocalNetworkAccess, isLocalServer, markNeedsLocalNetwork } from './localNetwork';
 import { listNetServer } from './netServers';
+import { withLogin } from './jellyfin';
 import { copyTo, NETFS_ERRORS } from './platform/netfs';
 import { fileAccess } from './remote';
 import { forgetServerPlaceParts } from './serverPlaces';
 import { saveWebCover } from './webCovers';
-import { checkPlainHttp, updatePlainHttp } from './plainHttp';
+import { updatePlainHttp } from './plainHttp';
 
 export type ScanResult = { added: number; missing: number } | { error: 'permission' | 'no-folder' };
 
@@ -129,7 +131,7 @@ export function scanLibrary(
   if (!running) updatePlainHttp();
   running ??= run(onProgress)
     .then((result) => {
-      // Changes from an import that waited for these books (M16).
+      // Changes from an import or sync that waited for these books (M16).
       applyWaiting(db, Date.now(), newId);
       return result;
     })
@@ -197,12 +199,10 @@ async function fetchFolderCover(root: Root, file: ListedFile): Promise<string | 
   try {
     if (root.remote?.type === 'smb' || root.remote?.type === 'sftp') {
       await copyTo(access.uri, access.headers, pathOf(part));
-    } else if (hasDigestLogin(access.headers)) {
-      // Expo can't answer a Digest login (M135); the native code does.
-      await saveRemote(access.uri, access.headers, pathOf(part));
     } else {
-      checkPlainHttp(access.uri);
-      await File.downloadFileAsync(access.uri, part, { headers: access.headers });
+      // Not Expo's download: it can't answer a Digest login (M135), and follows a redirect
+      // without asking whether plain http may go there (M19).
+      await saveRemote(access.uri, access.headers, pathOf(part));
     }
     await part.move(target);
   } catch (error) {
@@ -344,9 +344,15 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
         problems.set(root.id, error instanceof Error ? error.message : String(error));
       }
       // A refused login or a changed host key shows in Settings until a scan works again.
-      if (isCode(error, NETFS_ERRORS.login)) setNetServerRefused(db, root.id, 'login', Date.now());
+      const kind = root.remote?.type;
+      if (
+        isCode(error, NETFS_ERRORS.login) ||
+        ((kind === 'webdav' || kind === 's3') && isLoginRefused(kind, error))
+      ) {
+        setServerRefused(db, root.id, 'login', Date.now(), root.remote);
+      }
       if (isCode(error, NETFS_ERRORS.hostKeyChanged)) {
-        setNetServerRefused(db, root.id, 'host-key', Date.now());
+        setServerRefused(db, root.id, 'host-key', Date.now());
       }
       logDiagnostic(scanFailureEvent(root.id, root.remote, error, lost ? 'permission' : undefined));
       // A server that is down or refuses keeps its books as they are until the next scan.
@@ -392,7 +398,7 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
       now: Date.now(),
       newId,
     });
-    setNetServerRefused(db, root.id, null, Date.now());
+    setServerRefused(db, root.id, null, Date.now());
     if (fromAddon) {
       setRemoteCovers(db, root.id, fromAddon.covers, Date.now());
       // A server's places (revision 6), for the profile that added it; the newest place wins.
@@ -417,8 +423,10 @@ async function scanJellyfin(
   remote: Extract<NonNullable<Root['remote']>, { type: 'jellyfin' }>,
 ): Promise<{ added: number; missing: number }> {
   if (root.needsLogin) throw new Error(t('The Jellyfin login is needed again.'));
-  const items = await atServer(root.id, remote, (at) =>
-    listJellyfinItems((u, i) => fetch(u, i), at),
+  const items = await withLogin(
+    root.id,
+    remote,
+    atServer(root.id, remote, (at) => listJellyfinItems((u, i) => fetch(u, i), at)),
   );
   const scan = jellyfinScan(remote, items);
   const now = Date.now();
