@@ -9,7 +9,7 @@ import { fakeSyncServer } from '../test/syncServer';
 import { exportLibrary, importLibrary } from './backup';
 import { addBookmark, deleteBookmark, listBookmarks } from './bookmarks';
 import type { Db } from './db';
-import { applyWaiting, waitingCount } from './importWaiting';
+import { applyWaiting, keepWaitingSync, waitingCount } from './importWaiting';
 import { getBook } from './library/queries';
 import { addRemoteRoot, applyScan, listRoots } from './library/scan';
 import { getTags, setTags } from './organise';
@@ -17,6 +17,7 @@ import { createProfile, DEFAULT_PROFILE_ID as ME, deleteProfile, listProfiles } 
 import { saveProgress } from './progress';
 import { books } from './schema';
 import { joinWithCode, offerPairing, startSync, syncNow } from './sync/engine';
+import type { Op } from './sync/ops';
 import { addToUpNext, listUpNext, removeFromUpNext } from './upNext';
 
 const random = (n: number) => new Uint8Array(randomBytes(n));
@@ -146,6 +147,23 @@ describe('what syncs before its book is here', () => {
     withServer(laptop, 300);
     expect(seen(laptop, 'Dune')).toMatchObject({ bookmarks: [], upNext: false, tags: ['sand'] });
     expect(listProfiles(laptop).map((p) => p.id)).toEqual([ME]);
+  });
+
+  it('goes with a streamed book that was removed', () => {
+    const [profile, key] = [ME, 'lelap:https://books.example|audiobook|dune'];
+    const place = { fileLocation: '1', filePositionMs: 9, bookPositionMs: 9 };
+    const progress = (at: number): Op =>
+      ({ type: 'progress', profile, key, at, data: place }) as unknown as Op;
+    const removed: Op = { type: 'delete', kind: 'book', profile: '', key, at: 200 };
+    keepWaitingSync(laptop, [progress(100)], 201);
+    expect(waitingCount(laptop)).toBe(1);
+    keepWaitingSync(laptop, [removed], 202);
+    expect(waitingCount(laptop)).toBe(0);
+    keepWaitingSync(laptop, [progress(100), removed], 203);
+    expect(waitingCount(laptop)).toBe(0);
+    // Added again after that, its new place waits.
+    keepWaitingSync(laptop, [removed, progress(300)], 301);
+    expect(waitingCount(laptop)).toBe(1);
   });
 
   it('is not counted among an import’s own', async () => {

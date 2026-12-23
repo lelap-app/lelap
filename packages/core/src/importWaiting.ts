@@ -1,8 +1,6 @@
 // Changes from an import or from sync whose books aren't on this device yet: kept, and applied
 // after a scan brings the books, such as once a server is added. Without them an import or a sync
 // before the servers lost places, tags and bookmarks.
-import { eq } from 'drizzle-orm';
-
 import type { Db } from './db';
 import type { IdGenerator } from './ids';
 import { deviceValue, setDeviceValue } from './profiles';
@@ -57,17 +55,28 @@ function write(db: Db, waiting: Waiting[], now: number): void {
 
 const rowOf = (op: Op) => `${op.type}\n${'profile' in op ? op.profile : ''}\n${op.key}`;
 
-/** Those of `ops` whose book isn't here; checked after they were applied. */
-function unplaced(db: Db, ops: Op[]): Op[] {
-  const own = toOwnNames(db, ops);
-  return ops.filter((_, i) => {
-    const op = own[i];
-    const book = op ? bookOfOp(op) : null;
-    return book !== null && bookIdForKey(db, book) === null;
+/** For each change whether its book is here; null for one that names none. Asks once per book. */
+function booksHere(db: Db, ops: Op[]): (boolean | null)[] {
+  const here = new Map<string, boolean>();
+  return toOwnNames(db, ops).map((op) => {
+    const book = bookOfOp(op);
+    if (book === null) return null;
+    const known = here.get(book) ?? bookIdForKey(db, book) !== null;
+    here.set(book, known);
+    return known;
   });
 }
 
-/** Whether a removal among `ops` takes a waiting change with it: of the same row, and not older. */
+/** Those of `ops` whose book isn't here; checked after they were applied. */
+function unplaced(db: Db, ops: Op[]): Op[] {
+  const here = booksHere(db, ops);
+  return ops.filter((_, i) => here[i] === false);
+}
+
+/**
+ * Whether a removal among `ops` takes a waiting change with it: of the same row, its profile or its
+ * streamed book, and not older.
+ */
 function removedBy(ops: Op[]): (op: Op) => boolean {
   const rows = new Map<string, number>();
   const people = new Map<string, number>();
@@ -77,8 +86,10 @@ function removedBy(ops: Op[]): (op: Op) => boolean {
       op.kind === 'profile' ? [people, op.key] : [rows, `${op.kind}\n${op.profile}\n${op.key}`];
     gone.set(key, Math.max(gone.get(key) ?? 0, op.at));
   }
+  const bookGone = (op: Op) => rows.get(`book\n\n${bookOfOp(op)}`) ?? -Infinity;
   return (op) =>
     op.at <= (rows.get(rowOf(op)) ?? -Infinity) ||
+    op.at <= bookGone(op) ||
     ('profile' in op && op.at <= (people.get(op.profile) ?? -Infinity));
 }
 
@@ -113,16 +124,19 @@ export function keepWaitingSync(db: Db, ops: Op[], now: number): void {
   );
 }
 
-/** When each profile deleted here went; a change from before that brings it back otherwise. */
-const goneProfiles = (db: Db): Map<string, number> =>
-  new Map(
-    db
-      .select({ id: tombstones.key, at: tombstones.deletedAt })
-      .from(tombstones)
-      .where(eq(tombstones.kind, 'profile'))
-      .all()
-      .map(({ id, at }) => [id, at]),
-  );
+/** What was removed on this device itself, such as a profile, as the changes sync sends. */
+const removedHere = (db: Db): Op[] =>
+  db
+    .select()
+    .from(tombstones)
+    .all()
+    .map((t) => ({
+      type: 'delete',
+      kind: t.kind,
+      profile: t.profileId,
+      key: t.key,
+      at: t.deletedAt,
+    }));
 
 /** How many changes wait for their books. */
 export function waitingCount(db: Db): number {
@@ -136,17 +150,13 @@ export function waitingCount(db: Db): number {
 export function applyWaiting(db: Db, now: number, newId: IdGenerator): number {
   const all = read(db);
   if (all.length === 0) return 0;
-  const gone = goneProfiles(db);
-  const live = all.filter(
-    ({ op, until }) =>
-      until > now && !('profile' in op && (gone.get(op.profile) ?? -Infinity) >= op.at),
+  const removed = removedBy(removedHere(db));
+  const live = all.filter((w) => w.until > now && !removed(w.op));
+  const here = booksHere(
+    db,
+    live.map((w) => w.op),
   );
-  const own = toOwnNames(db, live);
-  const ready = live.filter((_, i) => {
-    const op = own[i]?.op;
-    const book = op ? bookOfOp(op) : null;
-    return book !== null && bookIdForKey(db, book) !== null;
-  });
+  const ready = live.filter((_, i) => here[i]);
   if (ready.length > 0)
     applyOps(
       db,
@@ -154,7 +164,7 @@ export function applyWaiting(db: Db, now: number, newId: IdGenerator): number {
       now,
       newId,
     );
-  const rest = live.filter((w) => !ready.includes(w));
+  const rest = live.filter((_, i) => !here[i]);
   if (rest.length !== all.length) write(db, rest, now);
   return ready.length;
 }
