@@ -5,10 +5,30 @@
 export const PICTURE = { width: 1080, height: 1920 };
 export const SCREEN = { width: 460, height: 815, scale: 1.8 };
 
+// Lies over the lower half of “Add a server”: add-ons have a page of their own, whose field this
+// draws. The icon is the app's `addons` (Icon.tsx). In the Day theme, so it reads as laid on top.
+const addonCard = (accents, day) => `<div class="card"><style>
+.card { position: absolute; left: 66px; top: 1478px; width: 948px; height: 336px; box-sizing: border-box;
+  padding: 56px 48px 0; border-radius: 44px; background: ${day.night}; text-align: left;
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.55); }
+.card div { display: flex; align-items: center; gap: 24px; }
+.card b { font: 700 54px/1.2 'Space Grotesk', sans-serif; letter-spacing: -0.02em; }
+.card svg { width: 64px; height: 64px; }
+.card .row { margin-top: 40px; }
+.card .row span { height: 112px; box-sizing: border-box; display: flex; align-items: center;
+  font: 400 34px/1 Inter, sans-serif; }
+.card .field { flex: 1; padding: 0 32px; border: 3px solid ${day.muted}; border-radius: 24px; }
+.card .add { padding: 0 48px; border-radius: 56px; background: ${accents.amber.light}; color: ${day.night}; font-weight: 600; }
+</style><div><svg viewBox="0 0 24 24" fill="none" stroke="${accents.amber.light}" stroke-width="2" stroke-linecap="round">
+<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+<rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><b>Add an add-on</b></div>
+<div class="row"><span class="field">https://example.org/manifest.json</span><span class="add">Add</span></div></div>`;
+
 /**
  * In the order the listing shows them; Play shows the first three in search. `ground` is one of the
  * app's own accents (`ACCENTS` in packages/core/src/themes.ts), softened with the Day theme's
  * background so the dark screen stands out. Two short lines, then one under them.
+ * `over` draws something on top of the screen.
  */
 export const PICTURES = [
   {
@@ -30,10 +50,10 @@ export const PICTURES = [
     under: 'New episodes are marked on the cover.',
   },
   {
-    screen: 'nodded-off',
+    screen: 'phone',
     ground: 'blue',
-    lines: ['Nodded off?', 'Find your way back'],
-    under: 'One tap goes back to when you last used it.',
+    lines: ['Already have books', 'on your phone?'],
+    under: 'Choose the folder, and they’re in your Library.',
   },
   {
     screen: 'bookmarks',
@@ -51,7 +71,8 @@ export const PICTURES = [
     screen: 'servers',
     ground: 'teal',
     lines: ['Books on your', 'own server?'],
-    under: 'Connect it, and play them straight from there.',
+    under: 'Connect it, or add an add-on by its address.',
+    over: addonCard,
   },
   {
     screen: 'light',
@@ -62,7 +83,7 @@ export const PICTURES = [
 ];
 
 /** One picture as a page: the caption, and the screen under it in a rounded frame. */
-export function picturePage({ screen, ground, lines, under }, accents, day) {
+export function picturePage({ screen, ground, lines, under, over }, accents, day) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face { font-family: 'Space Grotesk'; src: url(/fonts/space-grotesk.woff2); font-weight: 300 700; }
 @font-face { font-family: Inter; src: url(/fonts/inter.woff2); font-weight: 100 900; }
@@ -75,5 +96,5 @@ img { position: absolute; left: ${(PICTURE.width - SCREEN.width * SCREEN.scale) 
   width: ${SCREEN.width * SCREEN.scale}px; height: ${SCREEN.height * SCREEN.scale}px;
   border-radius: 56px; box-shadow: 0 24px 70px rgb(0 0 0 / 0.35); }
 </style></head><body><h1>${lines.join('<br>')}</h1><p>${under}</p>
-<img src="/store-screen/${screen}.png" alt=""></body></html>`;
+<img src="/store-screen/${screen}.png" alt="">${over?.(accents, day) ?? ''}</body></html>`;
 }

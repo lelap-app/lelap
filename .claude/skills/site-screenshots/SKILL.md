@@ -40,7 +40,11 @@ English only. Each phone picture is a real screen of the app in a rounded frame 
 - **Which screens, words and grounds:** `PICTURES` in `store.mjs`, in the listing's order. Play
   shows the first three in search. The file names follow that order, and a run removes the old ones.
 - **Taking the screens:** `shootStore` in `shoot.mjs`, on a 460 × 815 dp phone whose clock starts at
-  22:31. The sleep timer's stop is real: the script moves the clock and the audio 15 minutes on.
+  22:31.
+- **The phone's folder:** the web app has no local folders, so `phoneFolder` gives the app a made-up
+  one in place of the Kotlin module. The Library, the scan and the covers are the app's own.
+- **On top of a screen:** `over` in `PICTURES` draws a card over it, such as the add-on address on
+  “Add a server”. Keep it to things the app really has, and let it hide whole fields, not halves.
 - **What is on them:** public-domain classics on the shelves, so the listing never shows a book
   still in copyright, and made-up books and podcasts (`library.mjs`) everywhere else.
 - **Captions:** two short lines to the person, not a feature's name, and at most one line under
