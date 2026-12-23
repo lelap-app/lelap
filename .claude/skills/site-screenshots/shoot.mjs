@@ -15,7 +15,14 @@ import { extname, join, normalize, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { launchChrome } from './chrome.mjs';
-import { COVER_KEYS, coverSource, demoLibrary, LANGUAGES, PODCASTS } from './library.mjs';
+import {
+  COVER_KEYS,
+  coverSource,
+  demoLibrary,
+  phoneBooks,
+  LANGUAGES,
+  PODCASTS,
+} from './library.mjs';
 import { PICTURE, picturePage, PICTURES, SCREEN } from './store.mjs';
 
 const { values: args } = parseArgs({
@@ -116,7 +123,7 @@ function sendSilence(req, res, durationMs) {
 }
 
 // 3. The demo add-on, in whichever language is being shot.
-const state = { lang: 'en', covers: new Map(), screens: new Map(), fresh: false };
+const state = { lang: 'en', covers: new Map(), screens: new Map(), fresh: 0 };
 
 function addon(path) {
   const lib = demoLibrary(state.lang, STORE);
@@ -203,7 +210,8 @@ function feed(id) {
     item(show.episodes - i, now - (i + 1) * 7 * 86_400_000),
   );
   const fresh = Array.from({ length: state.fresh ? show.fresh : 0 }, (_, i) =>
-    item(show.episodes + i + 1, now),
+    // A second apart, so the shows always come in the same order.
+    item(show.episodes + i + 1, state.fresh + (PODCASTS.length - PODCASTS.indexOf(show)) * 1000),
   );
   return `<?xml version="1.0"?><rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
 <channel><title>${show.title}</title><itunes:author>${show.author}</itunes:author>
@@ -441,38 +449,145 @@ const EVENING = new Date(new Date().setHours(22, 31, 0, 0)).getTime();
 const STARTED = Date.now();
 const storeNow = () => EVENING + Date.now() - STARTED;
 
-// Runs in the page before the app: moves its clock, and keeps hold of its one <audio> element.
+// Runs in the page before the app: moves its clock.
 const eveningClock = (shift) => {
   const Real = Date;
-  let ahead = shift;
   globalThis.Date = class extends Real {
     constructor(...parts) {
       if (parts.length > 0) super(...parts);
-      else super(Real.now() + ahead);
+      else super(Real.now() + shift);
     }
     static now() {
-      return Real.now() + ahead;
+      return Real.now() + shift;
     }
   };
-  const play = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function (...rest) {
-    globalThis.shotAudio = this;
-    return play.apply(this, rest);
+};
+
+// Runs in the page before the app: the web app has no local folders, so this gives it the phone's
+// side of `platform/library`, reading a made-up folder. The app does the rest itself, as on a phone:
+// it lists the folder, reads the tags and fills the Library. The module is known by a line in it, as
+// the bundle has no names; `phoneFolderFound` says it was there.
+const phoneFolder = (books) => {
+  const tagsOf = async (uri) => {
+    const { name, author, durationMs, chapters, cover } = books.find((b) => b.uri === uri);
+    const image = await (await fetch(cover)).blob();
+    const root = await navigator.storage.getDirectory();
+    const covers = await root.getDirectoryHandle('covers', { create: true });
+    const file = `${name}.png`;
+    const out = await (await covers.getFileHandle(file, { create: true })).createWritable();
+    await out.write(image);
+    await out.close();
+    return {
+      durationMs,
+      title: name,
+      album: name,
+      artist: author,
+      albumArtist: author,
+      coverPath: `/covers/${file}`,
+      chapters,
+    };
   };
-  /** The book and the clock both move on, as if the listener had left it playing. */
-  globalThis.shotPlayOn = (ms) => {
-    globalThis.shotAudio.currentTime += ms / 1000;
-    setTimeout(() => (ahead += ms), 1000);
+  const phone = {
+    LOCAL_FOLDERS: true,
+    pickFolder: async () => ({
+      uri: 'content://audiobooks',
+      name: 'Audiobooks',
+      location: 'primary:Audiobooks',
+    }),
+    hasPermission: async () => true,
+    listTree: async () => books.map((b) => b.file),
+    readTags: tagsOf,
   };
+  let define;
+  Object.defineProperty(globalThis, '__d', {
+    configurable: true,
+    get: () => define,
+    set: (metro) => {
+      define = (factory, ...rest) => {
+        if (!String(factory).includes('Local folders are only on Android.')) {
+          return metro(factory, ...rest);
+        }
+        globalThis.phoneFolderFound = true;
+        return metro(
+          (g, r, i, a, m, e, d) => {
+            const web = {};
+            factory(g, r, i, a, { exports: web }, web, d);
+            Object.assign(e, web, phone);
+          },
+          ...rest,
+        );
+      };
+    },
+  });
 };
 
 // The hero of these pictures is A Slow Boat to Morning, whose title fits on one line of the player.
 // Chapter 3 at 12:04, after two chapters of 24 minutes.
 const HERE = '1:00:04';
 
+// The Library of someone whose books are in a folder on the phone, some of them under way.
+async function shootPhone(browser) {
+  const page = await browser.newPage(SCREEN);
+  const books = phoneBooks().map(({ cover, chapters, ...book }) => {
+    const fileName = `${book.name}.m4b`;
+    const uri = `${ORIGIN}/demo/audio/${book.durationMs}.wav?${encodeURIComponent(book.name)}`;
+    return {
+      ...book,
+      uri,
+      cover: `${ORIGIN}/demo/covers/en/${cover}.png`,
+      chapters: chapters.map((c, i) => ({ title: c.title, startMs: i * c.durationMs })),
+      file: {
+        location: `primary:Audiobooks/${fileName}`,
+        relPath: fileName,
+        name: fileName,
+        size: book.durationMs * 8,
+        modifiedAt: EVENING,
+        uri,
+      },
+    };
+  });
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(${eveningClock})(${EVENING - STARTED});(${phoneFolder})(${JSON.stringify(books)})`,
+  });
+  const { pause, settle, jump } = driver(page, (text) => text);
+  await page.goto(`${ORIGIN}/`);
+  await page.find('Skip', 40_000);
+  if (!(await page.eval('globalThis.phoneFolderFound'))) {
+    throw new Error('The app has no “Local folders are only on Android.” module any more.');
+  }
+  await page.click('Skip');
+  await pause(2500);
+  await page.goto(`${ORIGIN}/library`);
+  await page.click('Choose your audiobooks folder');
+  for (const { name, at } of books.filter((b) => b.at)) {
+    await page.click(name); // a book in the Library plays at once
+    await jump(at);
+    await pause(2500); // the position is saved every few seconds
+    await page.goto(`${ORIGIN}/library`);
+  }
+  await page.find(books[0].name, 40_000);
+  // A mouse gets a button for each row's menu; a phone has the long press instead.
+  await page.eval(`document.querySelectorAll('[aria-label^="More for "]').forEach((el) => {
+    el.style.display = 'none';
+  })`);
+  await settle(true);
+  const png = await page.screenshot();
+  if (args.debug) await writeFile(join(WORK, 'debug-phone.png'), png);
+  if (page.errors.length) log('page errors:', page.errors.join('\n'));
+  await page.dispose();
+  return png;
+}
+
 async function shootStore(browser) {
   state.lang = 'en';
   await renderCovers(browser, 'en');
+  // Two phones at once: each page has its own storage.
+  const [phone, shots] = await Promise.all([shootPhone(browser), shootEvening(browser)]);
+  return { ...shots, phone };
+}
+
+// One evening with the demo library: every screen but the phone's folder.
+async function shootEvening(browser) {
   const lib = demoLibrary('en', true);
   const page = await browser.newPage(SCREEN);
   state.page = page;
@@ -527,7 +642,7 @@ async function shootStore(browser) {
     await page.click('Back');
   }
   await pause(2500);
-  state.fresh = true;
+  state.fresh = storeNow();
 
   await play(lib.lamp);
   await bookmark('22:10', 'The song they sing on the quay');
@@ -564,22 +679,11 @@ async function shootStore(browser) {
   await page.click(/^Sleep timer/);
   await shoot('sleep');
 
-  // The timer runs out while nobody touches the phone.
-  await page.click('15 minutes');
-  await sheetGone();
-  await jumpTo('1:14:40');
-  await pause(2000);
-  await page.eval(`shotPlayOn(${15 * 60_000})`);
-  await page.find('Back to when you last used it');
-  await page.waitFor(() => !document.body.innerText.includes('Go back'), 'the jump’s undo to go');
-  await shoot('nodded-off', true);
-
   await page.goto(`${ORIGIN}/server`);
   await page.click('Jellyfin');
   for (const [label, text] of [
     ['Server address', 'https://books.example.org'],
-    ['Username', 'mira'],
-    ['Password', 'made-up'],
+    ['Username', 'mira'], // the add-on card lies over what is below
   ]) {
     // The label's own text comes first on the page, so the field is found by what it is.
     await page.eval(`document.querySelector('input[aria-label="${label}"]').focus()`);

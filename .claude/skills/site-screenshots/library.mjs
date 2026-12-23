@@ -387,6 +387,22 @@ export function demoLibrary(lang, store = false) {
   };
 }
 
+/**
+ * The store's folder of audiobooks on the phone. `at` is where the listener has got to, for the
+ * ones already begun, the latest last. Made up or in the public domain, like the shelves.
+ */
+export function phoneBooks() {
+  const { boat, lamp, rows } = demoLibrary('en', true);
+  const titled = (name) => rows.flatMap((row) => row.books).find((b) => b.name === name);
+  return [
+    { ...titled('Treasure Island'), at: '2:55:00' },
+    { ...lamp, at: '3:20:00' },
+    { ...boat, at: '1:00:04' },
+    titled('Dracula'),
+    titled('Peter Pan'),
+  ];
+}
+
 export const COVER_KEYS = [...Object.keys(typeCovers), ...Object.keys(art)];
 
 /** One cover: an SVG for the drawn scenes, an HTML page for a made-up book, whose cover has type. */
