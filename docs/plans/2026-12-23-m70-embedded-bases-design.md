@@ -1,6 +1,6 @@
 # M70 Patches from the bundle inside the APK: design
 
-Status: proposal, nothing built. Milestone: [M70, Later](../milestones/m70.md). Read from the code
+Status: proposal, nothing built; the owner decides whether to build it. Milestone: [M70, Later](../milestones/m70.md). Read from the code
 on 2026-12-23; the parts marked “to check” were not tried.
 
 ## Intent
