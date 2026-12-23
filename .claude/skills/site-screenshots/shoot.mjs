@@ -526,8 +526,7 @@ const phoneFolder = (books) => {
 const HERE = '1:00:04';
 
 // The Library of someone whose books are in a folder on the phone, some of them under way.
-async function shootPhone(browser) {
-  const page = await browser.newPage(SCREEN);
+async function shootPhone(page) {
   const books = phoneBooks().map(({ cover, chapters, ...book }) => {
     const fileName = `${book.name}.m4b`;
     const uri = `${ORIGIN}/demo/audio/${book.durationMs}.wav?${encodeURIComponent(book.name)}`;
@@ -582,7 +581,12 @@ async function shootStore(browser) {
   state.lang = 'en';
   await renderCovers(browser, 'en');
   // Two phones at once: each page has its own storage.
-  const [phone, shots] = await Promise.all([shootPhone(browser), shootEvening(browser)]);
+  const page = await browser.newPage(SCREEN);
+  const folder = shootPhone(page).catch((error) => {
+    state.page = page; // the screen to save is this one's
+    throw error;
+  });
+  const [phone, shots] = await Promise.all([folder, shootEvening(browser)]);
   return { ...shots, phone };
 }
 
