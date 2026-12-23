@@ -170,6 +170,8 @@ export type RemoteSource =
       addonUrl: string;
       /** Random; names this server's files, `addon-source:<key>/<path>`. */
       key: string;
+      /** Stands in for `key` in sync and exports (`remote/sharedNames.ts`). Absent before M16's fix. */
+      shared?: string;
       /** Shown in Settings, such as `HTTP folder · nas.local:8080`. */
       name: string;
       /** The text and address fields of the add-on's settings form. */
