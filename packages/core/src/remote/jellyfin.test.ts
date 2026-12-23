@@ -195,7 +195,8 @@ describe('Jellyfin', () => {
         : null,
     );
     await reportJellyfinProgress(fetcher, source, 'item', 61_234, 'pause');
-    await markJellyfinPlayed(fetcher, source, 'item');
+    const at = Date.parse('2026-12-23T02:00:00Z');
+    await markJellyfinPlayed(fetcher, source, 'item', at);
     expect(seen[0]?.url.pathname).toBe('/jellyfin/Sessions/Playing/Progress');
     expect(JSON.parse(String(seen[0]?.init?.body))).toMatchObject({
       ItemId: 'item',
@@ -206,6 +207,12 @@ describe('Jellyfin', () => {
     expect(seen.slice(1).map((s) => s.url.pathname)).toEqual([
       '/jellyfin/UserPlayedItems/item',
       `/jellyfin/Users/${source.userId}/PlayedItems/item`,
+    ]);
+    // On new and older servers alike it is dated by when the listener finished, so a book marked
+    // only in part goes on where it stopped when it is sent again.
+    expect(seen.slice(1).map((s) => s.url.searchParams.get('datePlayed'))).toEqual([
+      '2026-12-23T02:00:00.000Z',
+      '2026-12-23T02:00:00.000Z',
     ]);
   });
 });

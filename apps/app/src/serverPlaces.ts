@@ -180,7 +180,7 @@ async function sendPlace(root: Root, files: Part[], place: Place): Promise<boole
     if (finished) {
       for (const part of files) {
         const id = jellyfinItemId(part.location);
-        if (id) await atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id));
+        if (id) await atServer(root.id, remote, (at) => markJellyfinPlayed(send, at, id, place.at));
       }
       return true;
     }
