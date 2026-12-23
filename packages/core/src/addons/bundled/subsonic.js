@@ -43,6 +43,9 @@ let skew = 0;
 const SKEW_MIN_MS = 60_000;
 // A place sent later than this after its time waited somewhere, such as while the server was away.
 const LATE_MS = 30_000;
+// Lelap's own bookmarks carry this comment, and when the listener was there: the server only knows
+// when the place reached it, which can be hours later.
+const OWN = 'Lelap';
 
 // MD5 (RFC 1321), which the Subsonic token needs; a worker has no MD5 of its own.
 const K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32));
@@ -281,7 +284,17 @@ async function bookmarks(s) {
       const at = Date.parse(mark.changed || mark.created || '') - skew;
       const position = Math.round(Number(mark.position));
       if (!id || !Number.isFinite(at) || at < 0 || !(position >= 0)) continue;
-      marks.set(String(id), { positionMs: position, at });
+      const comment = String(mark.comment || '');
+      const own = comment === OWN || comment.startsWith(`${OWN} `);
+      const listened = own ? Date.parse(comment.slice(OWN.length).trim()) : NaN;
+      const timed = Number.isFinite(listened) && listened >= 0;
+      marks.set(String(id), {
+        positionMs: position,
+        // Never later than the server got it, whatever the clock of the phone that sent it said.
+        at: timed ? Math.min(listened, at) : at,
+        own,
+        timed,
+      });
     }
     return marks;
   } catch {
@@ -406,7 +419,7 @@ function filesOf(s, songs, marks) {
         artist: song.artist || undefined,
         albumArtist: author || undefined,
         ...(ids.length > 0 ? { ids } : {}),
-        ...(place ? { place } : {}),
+        ...(place ? { place: { positionMs: place.positionMs, at: place.at } } : {}),
       });
     });
     if (first.coverArt && files.length < MAX_FILES) {
@@ -465,7 +478,13 @@ async function place(settings, report) {
       marksRead = true;
       // The listener went on in another player meanwhile: that bookmark stays, and the next scan
       // brings it here.
-      const newer = (f) => (marks.get(songId(f.url)) || { at: 0 }).at > report.at;
+      const newer = (f) => {
+        const mark = marks.get(songId(f.url));
+        // Lelap's own doesn't stop the end of the book, folded in with a time just before it, or
+        // count when an older Lelap left it without a time.
+        if (!mark || (mark.own && (report.finished || !mark.timed))) return false;
+        return mark.at > report.at;
+      };
       if (late && report.files.some(newer)) return { saved: false };
     }
   }
@@ -477,7 +496,7 @@ async function place(settings, report) {
     await api(s, 'createBookmark', {
       id,
       position: String(Math.max(0, Math.round(report.positionMs))),
-      comment: 'Lelap',
+      comment: `${OWN} ${new Date(report.at).toISOString()}`,
     });
     known.add(id);
   }
