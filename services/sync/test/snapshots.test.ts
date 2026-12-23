@@ -242,6 +242,7 @@ describe('snapshots', () => {
       expect(await unfinished()).toBe(0);
     });
 
+    // Forty uploads: about 2 s in CI, and over the usual 5 s on a busy computer.
     it('stay within the limit when they arrive together', async () => {
       const g = await withGroup(undefined, limits);
       await g.push(['aaaa']);
@@ -253,7 +254,7 @@ describe('snapshots', () => {
         expect(new Set(await Promise.all(sent))).toEqual(new Set([204]));
         expect(await unfinished()).toBeLessThanOrEqual(limits.groupBytes);
       }
-    });
+    }, 30_000);
 
     it('never keep a group from its next snapshot when one is left behind', async () => {
       const g = await withGroup(undefined, limits);
