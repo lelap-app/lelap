@@ -30,7 +30,7 @@ signing key and the first releases were set up is in [M161](milestones/m161.md).
 
 | Field               | Answer                                                                                                                           |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| App name            | `title.txt`                                                                                                                      |
+| App name            | “Lelap: Audiobook Player” (30 characters at most). `title.txt` stays “Lelap”: F-Droid shows it, and it is the name on the phone  |
 | Short description   | `short_description.txt` (80 characters at most)                                                                                  |
 | Full description    | `full_description.txt` with `<ul>`/`<li>` as “• ” lines: Play shows no lists, and the file is over 4000 characters with the tags |
 | App icon            | `images/icon.png`, 512 × 512                                                                                                     |
