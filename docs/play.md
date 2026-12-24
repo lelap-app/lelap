@@ -9,8 +9,10 @@ pictures are in `fastlane/metadata/android/en-US/`; the pictures come from
 ## Each release
 
 The tag workflow builds and signs the bundle and attaches it to the GitHub release as
-`lelap-<version>-play.aab`. Until uploads are automated, download it there and upload it in Play
-Console as a new release: a stable one to production, a beta to a testing track. How the app, the
+`lelap-<version>-play.aab`. Download it there. To the internal test, one of the maintainer's agents
+uploads it with the studio's own `scripts/play-upload.mts`, on the maintainer's yes for that version
+([how](https://github.com/sayang-studio/studio/blob/main/playbooks/store-release.md#uploading-to-the-internal-test)).
+To production, the maintainer promotes or uploads it in Play Console: the script can't. How the app, the
 signing key and the first releases were set up is in [M161](milestones/m161.md).
 
 ## The build

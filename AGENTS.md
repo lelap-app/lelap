@@ -7,6 +7,8 @@ Studio-wide rules, the portfolio and a map of every repo live in the hub,
 [sayang-studio/studio](https://github.com/sayang-studio/studio) (`~/Documents/GitHub/Sayang.Studio`):
 start there for work that spans several projects or for a new one.
 
+How a release gets to Google Play, and what an agent may upload: [`docs/play.md`](docs/play.md), “Each release”.
+
 ## What this is
 
 Lelap is an open-source audiobook and podcast player. The app plays, downloads, remembers and
