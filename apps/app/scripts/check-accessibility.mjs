@@ -567,3 +567,4 @@ console.log(
 // change there would keep an over-the-air update from older APKs.
 await import('./check-routes.mjs');
 await import('./check-background-entry.mjs');
+await import('./check-icon.mjs');
