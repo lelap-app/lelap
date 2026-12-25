@@ -102,7 +102,8 @@ drizzle-kit rebuilds a table to change it, which would drop them or fail on them
   other sites and does not work in Safari. The file is kept as 256 KB chunk files and a manifest
   (`packages/core/src/chunkedFile.ts`): a save writes only the chunks whose fingerprint (two
   32-bit hashes) differs from the last save's (M106; M80 kept a 49 MB copy to compare with), each
-  to a new name, then the manifest, so a save cut short leaves the last one whole. A change in a
+  to a new name, then the manifest, so a save cut short leaves the last one whole. Each chunk is
+  written from a copy of its own, since WebKit writes a view's whole buffer. A change in a
   10,000-book library (49 MB) writes 256 KB instead of the whole file. sql.js has no VFS hook, and
   OPFS's in-place writes (`createSyncAccessHandle`) work only in a worker. The database starts
   opening as soon as its file loads, not after the first render (M106).
