@@ -40,6 +40,18 @@ import { useColors } from '../src/theme';
 
 const HOUR = 3_600_000;
 
+/** “2 books · 1 episode”: what is on the list, each kind counted on its own. */
+function describeCount(books: LibraryBook[]): string {
+  const episodes = books.filter((b) => b.source === 'feed').length;
+  const rest = books.length - episodes;
+  return [
+    rest > 0 || episodes === 0 ? (rest === 1 ? t('1 book') : t('{n} books', { n: rest })) : null,
+    episodes > 0 ? (episodes === 1 ? t('1 episode') : t('{n} episodes', { n: episodes })) : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
+}
+
 /** One line for a smart list's rule, such as “Not started · under 3 h · on this phone”. */
 function describeRule(rule: SmartRule): string {
   const parts = [
@@ -342,8 +354,8 @@ export default function ListScreen() {
                 />
               ) : (
                 <Text className="text-detail text-muted">
-                  {books.length === 1 ? t('1 book') : t('{n} books', { n: books.length })}
-                  {manual ? t(' · hold a book for more') : ''}
+                  {describeCount(books)}
+                  {manual ? t(' · press and hold for more') : ''}
                 </Text>
               )}
             </ScreenHeader>
