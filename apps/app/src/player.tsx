@@ -761,6 +761,15 @@ let lastHandedOver: string | null = null;
 let onFollowChange: () => void = () => {};
 
 /**
+ * A book the service may start by itself later. An episode goes with the file its show's choice
+ * calls for now, not the one it was last pointed at. Never for the loaded one, whose file is playing.
+ */
+function waitingLoad(bookId: string, options: Parameters<typeof bookLoad>[1]) {
+  pickEpisodeFile(bookId);
+  return bookLoad(bookId, options);
+}
+
+/**
  * Gives the playback service what plays after the loaded book: Up Next in order, up to and
  * including the first book (a book stops at its end, so nothing after it can follow on). While a
  * list plays, everything hands over, and the rest of the list follows Up Next (M112).
@@ -819,7 +828,7 @@ async function sendQueue(): Promise<void> {
   const added = new Set<string>(loaded ? [loaded] : []);
   const add = (bookId: string, fromStart = false, episode: string | null = null): boolean => {
     if (added.has(bookId) || queue.length >= QUEUE_LIMIT) return true;
-    const book = bookLoad(bookId, { fromStart, following: following !== null, episode });
+    const book = waitingLoad(bookId, { fromStart, following: following !== null, episode });
     if (!book) return true;
     added.add(bookId);
     queue.push(book);
@@ -843,7 +852,7 @@ async function sendQueue(): Promise<void> {
     const before = from
       ? listEarlier(items, from, keep)
           .slice(0, BEFORE_LIMIT)
-          .map((b) => bookLoad(b.id, { fromStart: playsFromStart(b, keep), following: true }))
+          .map((b) => waitingLoad(b.id, { fromStart: playsFromStart(b, keep), following: true }))
           .filter((b): b is audio.BookLoad => b !== null)
       : [];
     list = { id: playlist.id, title: playlist.name, at, before, keepsFinished: keep };
@@ -858,11 +867,14 @@ async function sendQueue(): Promise<void> {
 async function syncCar(): Promise<void> {
   if (playerProfile() !== profileId) return;
   const shelves = carShelves(db, profileId);
+  const loaded = (await audio.getState()).bookId;
   // A book often sits on several shelves and lists; each is read once.
   const read = new Map<string, audio.BookLoad | null>();
   const once = (id: string, options: { fromStart?: boolean; following: boolean }) => {
     const key = `${id}:${options.fromStart ? 1 : 0}:${options.following ? 1 : 0}`;
-    if (!read.has(key)) read.set(key, bookLoad(id, options));
+    if (!read.has(key)) {
+      read.set(key, id === loaded ? bookLoad(id, options) : waitingLoad(id, options));
+    }
     return read.get(key) ?? null;
   };
   // A book picked in the car plays on its own, as in the app outside a list.
