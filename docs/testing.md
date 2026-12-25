@@ -284,7 +284,7 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   from an add-on, a feed and a WebDAV server on the same computer. Not on a real phone.
 - **Passed:** 17 checks: all that were open for an agent in M12, M15, M24, M32, M42 and M49, one in
   M16 and one in M43. Two in M42 only with a fix below.
-- **Found and fixed:** at the largest font, cut tab labels, a word broken in two, “More” pushed off
+- **Found and fixed** in [#456](https://github.com/lelap-app/lelap/pull/456): at the largest font, cut tab labels, a word broken in two, “More” pushed off
   the screen and details cut short; switches 27 dp high; LibriVox recordings not found for titles
   with an apostrophe or a bracketed note (needs the services deployed); “0 kB on this phone” after
   a download whose add-on gave no sizes; with 10,000 books, Home reading the whole library again
