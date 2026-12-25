@@ -77,22 +77,26 @@ ephemerally and data sent end-to-end encrypted. On that basis Lelap collects and
 
 - **No account, no analytics, no ads, no crash reporting.** Nothing in the app reports usage.
 - **Sync** sends the library, progress and bookmarks encrypted on the phone; our server can't read
-  them. End-to-end encrypted, so not collected. Groups idle for 2 years are deleted.
+  them. End-to-end encrypted, so not collected. Groups idle for 2 years are deleted, and “Reset
+  sync” deletes the old group at once; stopping sync on a device leaves it on the server.
 - **Lelap's own add-ons** (catalog, proxy for feeds and covers) answer a search or a feed request,
   log only what running them needs and keep no listening history: ephemeral processing.
 - **Third-party add-ons, podcasts, Audiobookshelf and other servers** are added by the listener;
   what they receive goes there at the listener's request (a transfer the user initiates, which
   Google doesn't count as sharing), under their own privacy policies.
 - **Scrobblers** (Hardcover, gPodder, the Open Library reading log) send listening only once the
-  listener connects one: also user-initiated.
+  listener connects one: also user-initiated. The Hardcover, gPodder and BookWyrm add-ons run on our
+  catalog server, which passes the events on and keeps none of them. It does keep a Hardcover
+  sign-in made with the button: the tokens, encrypted with a key only the listener's add-on link
+  holds, deleted after 190 days unused. The maintainer decides whether that changes the answer below.
 - **The diagnostics log** never leaves the phone unless the listener shares the file.
 
 Answer: “Does your app collect or share any of the required user data types?” No; the form then
 asks nothing more. Read Google's help on the two exceptions again before submitting. If a
 reviewer disagrees about search queries reaching our catalog, the fallback is to declare App
 activity, “In-app search history”, collected, not shared, processed ephemerally, not required, for
-app functionality; then “encrypted in transit” is Yes and deletion is by removing sync from the
-devices or writing to the privacy address.
+app functionality; then “encrypted in transit” is Yes and deletion is by writing to the privacy
+address (searches are not kept).
 
 ## Foreground services
 
