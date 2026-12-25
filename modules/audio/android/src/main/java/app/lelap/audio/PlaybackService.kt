@@ -1061,7 +1061,7 @@ class PlaybackService : MediaLibraryService() {
   private fun liveMetadata(builder: MediaMetadata.Builder, playlist: BookPlaylist, line: String?) {
     builder
       .setTitle(line ?: playlist.title)
-      .setArtist(NativeText.get(this).t("Live"))
+      .setArtist(LiveStream.sourceLine(NativeText.get(this).t("Live"), playlist.title, line))
       .setAlbumTitle(playlist.title)
       .setExtras(
         Bundle().apply {
@@ -1527,6 +1527,7 @@ class PlaybackService : MediaLibraryService() {
         skipMs = skipIntervalMs,
         list = following?.title,
         listNext = following?.let { queue.getOrNull(listNext)?.playlist?.title },
+        live = playlist.live,
       ).encode()
     }
     if (encoded == lastNowPlaying) return

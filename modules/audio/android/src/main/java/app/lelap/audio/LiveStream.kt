@@ -43,6 +43,13 @@ object LiveStream {
     return if (t != null && a != null) "$a - $t" else t ?: a
   }
 
+  /**
+   * The line under what is on air: “Live” with the station, which Android's media controls have no
+   * other place for. Without a song the station's name is the title already.
+   */
+  fun sourceLine(live: String, station: String, line: String?): String =
+    if (line == null) live else "$live · $station"
+
   /** The MIME type ExoPlayer needs for an HLS playlist whose address has no `.m3u8`; else null. */
   fun mimeFor(uri: String, mime: String?): String? {
     val type = mime?.substringBefore(';')?.trim()?.lowercase()
