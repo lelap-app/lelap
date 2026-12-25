@@ -21,7 +21,7 @@ private const val CHANGE_EVENT = "onChange"
  */
 class FoldModule : Module() {
   private var tracker: WindowInfoTrackerCallbackAdapter? = null
-  private var activity: Activity? = null
+  @Volatile private var activity: Activity? = null
   // Written on the main thread, read by `current()` on the JavaScript thread.
   @Volatile private var hinge: Hinge? = null
   private val listener = Consumer<WindowLayoutInfo> { info -> onLayout(info) }
@@ -34,22 +34,24 @@ class FoldModule : Module() {
 
     AsyncFunction("start") { follow() }.runOnQueue(Queues.MAIN)
 
-    // A new activity (after the app was in the background) needs its own listener.
-    OnActivityEntersForeground { follow() }
+    // A new activity (after the app was in the background) needs its own listener. This runs on
+    // the JavaScript thread, while the listener is called on the main one.
+    OnActivityEntersForeground { appContext.currentActivity?.runOnUiThread { follow() } }
 
     OnActivityDestroys { stop() }
 
     OnDestroy { stop() }
   }
 
+  /** On the main thread only: a report that came before `activity` was set would be lost. */
   private fun follow() {
     val current = appContext.currentActivity ?: return
     if (current === activity) return
     stop()
     val adapter = WindowInfoTrackerCallbackAdapter(WindowInfoTracker.getOrCreate(current))
-    adapter.addWindowLayoutInfoListener(current, ContextCompat.getMainExecutor(current), listener)
     tracker = adapter
     activity = current
+    adapter.addWindowLayoutInfoListener(current, ContextCompat.getMainExecutor(current), listener)
   }
 
   private fun stop() {
