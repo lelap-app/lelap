@@ -2,6 +2,56 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.1.8 (2026-12-25)
+
+Finished books and episodes: clear away their downloads with one button, and start them over with
+Play. It changes the app’s Android code, so 0.1.7 can’t get it over the air: install the new APK, or
+the update from Google Play. No database changes and no new permissions.
+
+### New
+
+- Downloads puts finished books together, with one button that removes them and says how much space
+  that frees. It asks first, and only takes books that can be downloaded again. (#457)
+- Add a podcast episode to a list from its menu on the show’s page. (#448)
+
+### Improved
+
+- Play on a book or episode you have finished starts it from the beginning. It used to finish again
+  at once and go on to the next. (#454)
+- With thousands of books, Lelap no longer stands still for seconds after you open it. (#456)
+- “Because you finished …” leaves out other recordings of books you already have. (#448)
+- The check for updates no longer sends a random ID for your install, or the error after a failed
+  start. (#454)
+- At the largest text size, labels and buttons are no longer cut off, and switches are easier to
+  hit. (#456)
+- On a half-open foldable, sheets open beside the hinge instead of across it. (#448)
+
+### Fixed
+
+- Questions such as “Remove download?” follow Lelap’s theme on Android. They were white over a dark
+  theme when the phone was set to light. (#460)
+- A switch that is off is easy to see in the dark themes on Android. (#460)
+- When a server has a home and an away address, a book that stopped as you left home plays on from
+  the other address. It used to move there and stay paused. (#449)
+- An episode in Up next plays the file you chose for its show, also when you chose it later. (#449)
+- An episode that failed to download says so on the show’s page and can be downloaded again. (#449)
+- A transcript that an add-on adds later is kept when you open the episode’s page. (#449)
+- For a live station, the widget says “Live” without buttons for back and forward, and the
+  notification names the station. (#449)
+- A download from an add-on that gives no sizes no longer shows “0 kB on this phone”. (#456)
+- With the phone’s animations removed, covers and the mini player no longer stay invisible. (#447)
+- Foldables and tablets: Lelap fits the screen when you open a flip phone, keeps the cover and an
+  open sheet when you fold, and no longer leaves a dragged row behind after a slow swipe. (#447)
+- The web app opens your library again in the newest Safari engine; it used to open only once. (#453)
+
+### Known issues
+
+- With around 10,000 books, Lelap still uses a lot of memory while you scroll through them.
+- The web app doesn’t open in older versions of Safari, such as 18.6.
+- Plex still takes a late place over a newer one of its own.
+- Tested on emulators and with stand-in servers. Casting, Bluetooth, foldables and a whole night with
+  the sleep timer haven’t been checked on a real phone for this release yet.
+
 ## 0.1.7 (2026-12-23)
 
 A safer download, quicker pairing, and places that reach your server. It changes the app’s Android
