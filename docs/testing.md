@@ -264,7 +264,7 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   of the live site, was gone.
 - **Passed:** both checks that were open for the web app: M6 (Firefox and WebKit) and M126 (a save
   doesn't stutter). The first only with the fix below.
-- **Found and fixed:** in WebKit the web app opened once and never again (“The saved library lost
+- **Found and fixed** in [#453](https://github.com/lelap-app/lelap/pull/453): in WebKit the web app opened once and never again (“The saved library lost
   part 0.”), as each saved part held the whole database. Libraries saved that way open again.
 - **Offline:** the service worker registers, caches all 31 files and starts the app without a
   network in all three browsers, on the live site and on the local build.
