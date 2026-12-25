@@ -20,6 +20,8 @@ import {
   parseTime,
   removeFoundChapters,
   resetOwnChapters,
+  coverOnTable,
+  playerButtons,
 } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -286,8 +288,8 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
   const [scrubbing, setScrubbing] = useState(false);
   // Under 304 points the five controls don't fit at full size, as on a 320 dp phone.
   const [controlsWidth, setControlsWidth] = useState(dims.width - 48);
-  const compact = controlsWidth < 304;
-  const playSize = compact ? 72 : 80;
+  const { button: buttonSize, play: playSize } = playerButtons(controlsWidth);
+  const compact = buttonSize < 56;
   // `version` is the signal to re-read the setting.
   const skipSeconds = useMemo(() => getSettings(db, profileId).skipIntervalMs / 1000, [version]);
   const shakeToExtend = useMemo(() => getSettings(db, profileId).shakeToExtend, [version]);
@@ -449,8 +451,11 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
 
   // Sideways, the cover fills the height beside the controls. Upright it takes what the header and
   // the controls leave, once measured, so Play and the tools stay on a short screen.
+  const beside = (below ?? dims.height) - top - insets.bottom - 48;
   const coverSize = landscape
-    ? Math.max(120, Math.min(320, (below ?? dims.height) - top - insets.bottom - 48))
+    ? below !== undefined
+      ? coverOnTable(dims.width - 2 * Math.max(insets.left, insets.right), beside)
+      : Math.max(120, Math.min(320, beside))
     : Math.round(
         Math.max(
           96,
@@ -809,7 +814,10 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
       >
         {landscape ? (
           <View className="flex-1 flex-row items-center gap-8">
-            <View className="flex-1 items-center justify-center">{cover}</View>
+            {/* Half open on a table the controls get what the cover leaves. */}
+            <View className={`items-center justify-center ${below === undefined ? 'flex-1' : ''}`}>
+              {cover}
+            </View>
             <View className="flex-1 justify-center">
               {header}
               {details}
