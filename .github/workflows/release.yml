@@ -1,7 +1,7 @@
 name: Release
 
 # Runs on version tags: v1.2.3 (stable) and v1.2.3-beta.4 (beta). Signing and publishing run in
-# the `release` environment, which only tags can use and which needs a reviewer's approval.
+# the `release` environment, which only tags can use, after a reviewer's one approval (`approve`).
 on:
   push:
     tags: ['v*']
@@ -160,11 +160,24 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The one approval of a release: every job that holds a release secret waits for this one, directly
+  # or through `apk`. The reviewer sits on this environment and not on `release`, because GitHub asks
+  # again each time new jobs reach a reviewed environment (four times per release).
+  approve:
+    name: Release approval
+    needs: [verify, build]
+    runs-on: ubuntu-latest
+    permissions: {}
+    environment:
+      name: release-approval
+    steps:
+      - run: echo "Approved $GITHUB_REF_NAME"
+
   # Signs the two direct APKs. Holds the keystore, so it uses no cache and installs no packages:
   # it only checks the SHA-256 the build job reported, checks alignment and signs.
   apk:
     name: Signed APK
-    needs: [verify, build]
+    needs: [verify, build, approve]
     runs-on: ubuntu-latest
     environment:
       name: release
@@ -231,7 +244,7 @@ jobs:
   # (docs/milestones/m28.md, docs/milestones/m54.md).
   apk-fdroid:
     name: Signed APK for F-Droid
-    needs: [verify, build]
+    needs: [verify, build, approve]
     runs-on: ubuntu-latest
     environment:
       name: release
@@ -277,7 +290,7 @@ jobs:
   # the GitHub release until the Play account exists and an upload step is added.
   aab:
     name: Signed bundle for Google Play
-    needs: [verify, build]
+    needs: [verify, build, approve]
     runs-on: ubuntu-latest
     environment:
       name: release
@@ -593,7 +606,7 @@ jobs:
   # the first stable release.
   sync:
     name: Deploy sync to production
-    needs: verify
+    needs: [verify, approve]
     runs-on: ubuntu-latest
     environment:
       name: release
