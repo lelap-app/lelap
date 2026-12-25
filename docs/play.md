@@ -72,31 +72,44 @@ browser or search engine, and being a news or education product: No to each. Res
 
 ## Data safety
 
-Google counts data as collected when the app sends it off the phone, except data processed only
-ephemerally and data sent end-to-end encrypted. On that basis Lelap collects and shares nothing:
+Google counts data as collected when the app sends it off the phone, also when a library does it. Two
+exceptions need no answer: data used only on the phone, and data sent end-to-end encrypted.
+[Google's help][data-safety] was read again on 2026-12-25, and two things in it change the answer given
+on 2026-12-09, which was No:
 
-- **No account, no analytics, no ads, no crash reporting.** Nothing in the app reports usage.
-- **Sync** sends the library, progress and bookmarks encrypted on the phone; our server can't read
-  them. End-to-end encrypted, so not collected. Groups idle for 2 years are deleted, and “Reset
-  sync” deletes the old group at once; stopping sync on a device leaves it on the server.
-- **Lelap's own add-ons** (catalog, proxy for feeds and covers) answer a search or a feed request,
-  log only what running them needs and keep no listening history: ephemeral processing.
-- **Third-party add-ons, podcasts, Audiobookshelf and other servers** are added by the listener;
-  what they receive goes there at the listener's request (a transfer the user initiates, which
-  Google doesn't count as sharing), under their own privacy policies.
-- **Scrobblers** (Hardcover, gPodder, the Open Library reading log) send listening only once the
-  listener connects one: also user-initiated. The Hardcover, gPodder and BookWyrm add-ons run on our
-  catalog server, which passes the events on and keeps none of them. It does keep a Hardcover
-  sign-in made with the button: the tokens, encrypted with a key only the listener's add-on link
-  holds, deleted after 190 days unused. The maintainer decides whether that changes the answer below.
+- Data processed “ephemerally” (in memory only, for that one request) must still be declared. It is
+  only left out of what the store page shows.
+- That the listener started a transfer exempts it from sharing, not from collection.
+
+Answer: “Does your app collect or share any of the required user data types?” **Yes**: collected, not
+shared, all of it for app functionality only.
+
+| Data type                                | What it is                                                                                                                                                               | Ephemeral | Required or optional |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | -------------------- |
+| Personal info: User IDs                  | The accounts behind the Hardcover, gPodder and BookWyrm add-ons on our catalog server                                                                                    | No        | Optional             |
+| App activity: In-app search history      | Searches sent to our add-ons; the answers are cached by what was asked, for up to a week, without who asked                                                              | No        | Required             |
+| App activity: Other actions              | The items opened (cached the same way) and, with one of those three add-ons, what is played, how far, and ratings, which are passed on and not kept                      | No        | Required             |
+| App info and performance: Crash logs     | Expo's updater sends the error from a failed start with its next check (`Expo-Fatal-Error`); our server ignores it                                                       | Yes       | Required             |
+| Device or other IDs: Device or other IDs | Sync's random ID per device, kept next to the encrypted data; and the random ID per install that Expo's updater sends with each check (`EAS-Client-ID`), which we ignore | No        | Required             |
+
+“Required” stands wherever some of the data goes without the listener choosing it, as Google asks.
+
+- **The Hardcover sign-in** alone would change the answer. Google's list has no type for sign-in
+  tokens; User IDs is the closest, as they stand for one person's account. Our server keeps them
+  encrypted for up to 190 days unused, but opens them to use them, so they aren't end-to-end encrypted.
+- **Encrypted in transit:** Yes, every service of ours is https only.
+- **Can users ask for deletion:** Yes: “Reset sync” in the app, and the privacy address.
+- **Account creation:** the app has no accounts.
+
+What stays out of the form:
+
+- **The library, progress and bookmarks in sync** are encrypted on the phone and our server can't read
+  them. Groups idle for 2 years are deleted, and “Reset sync” deletes the old group at once; stopping
+  sync on a device leaves it on the server.
+- **Third-party add-ons, podcasts, Audiobookshelf and other servers** are added by the listener, who
+  sends to them directly under their own privacy policies; we never get that data.
+- **The proxy** for feeds and covers is used by the web app only.
 - **The diagnostics log** never leaves the phone unless the listener shares the file.
-
-Answer: “Does your app collect or share any of the required user data types?” No; the form then
-asks nothing more. Read Google's help on the two exceptions again before submitting. If a
-reviewer disagrees about search queries reaching our catalog, the fallback is to declare App
-activity, “In-app search history”, collected, not shared, processed ephemerally, not required, for
-app functionality; then “encrypted in transit” is Yes and deletion is by writing to the privacy
-address (searches are not kept).
 
 ## Foreground services
 
@@ -147,6 +160,7 @@ library servers at home.
 Check the answers against the app again before sending them. The help page also says the Output
 Switcher is not required for casting.
 
+[data-safety]: https://support.google.com/googleplay/android-developer/answer/10787469
 [local-network]: https://support.google.com/googleplay/android-developer/answer/16935362
 
 ## Add-ons and code from outside Play

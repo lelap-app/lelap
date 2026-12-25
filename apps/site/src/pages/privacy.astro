@@ -16,6 +16,13 @@ import { site } from '../site';
       no analytics and no advertising.
     </p>
 
+    <h2>Who is responsible</h2>
+    <p>
+      {site.name} is made and run by Sayang Studio, a one-person studio in Denmark, which is
+      responsible for the little data our services handle (the data controller). Write to{' '}
+      <a href={`mailto:${site.privacyEmail}`}>{site.privacyEmail}</a>.
+    </p>
+
     <h2>This website and the web app</h2>
     <ul>
       <li>
@@ -68,8 +75,10 @@ import { site } from '../site';
         address, as any website does.
       </li>
       <li>
-        The Android app asks our server whether there is an update. It sends its version and the
-        kind of update it takes, nothing about you or your library.
+        The Android app asks our server whether there is an update. It sends its version, the kind
+        of update it takes and a random ID that the update library makes for each install, and after
+        a failed start it can send the error. Our server uses neither the ID nor the error. It gets
+        nothing about your library.
       </li>
       <li>
         The diagnostics log in Settings is off until you turn it on. It stays on your device, holds
@@ -85,8 +94,9 @@ import { site } from '../site';
     </p>
     <p>
       Our own add-ons get what you search for and the items you open, and ask open sources such as
-      Open Library, the Internet Archive, Podcast Index and Wikidata for the answer. They log only
-      what is needed to run them and keep no listening history.
+      Open Library, the Internet Archive, Podcast Index and Wikidata for the answer. Our server
+      keeps the answers for up to a week so it can reuse them, without noting who asked. The add-ons
+      log only what is needed to run them and keep no listening history.
     </p>
     <p>
       Our Hardcover, gPodder and BookWyrm add-ons do nothing until you set them up. Then the app
@@ -98,9 +108,21 @@ import { site } from '../site';
       ten minutes at most.
     </p>
 
-    <h2>Contact</h2>
+    <h2>Your rights</h2>
     <p>
-      Questions about privacy: <a href={`mailto:${site.privacyEmail}`}>{site.privacyEmail}</a>
+      You can ask what we hold about you, get a copy, and have it corrected or deleted. You can also
+      ask us to limit what we do with it, or object to it. Write to{' '}
+      <a href={`mailto:${site.privacyEmail}`}>{site.privacyEmail}</a>. There are no accounts, so we
+      usually can’t tell which data is yours, and may ask for something that helps us find it.
+    </p>
+    <p>
+      You can do most of it yourself: “Reset sync” in the app deletes what our sync server holds,
+      and you can end a Hardcover sign-in at Hardcover.
+    </p>
+    <p>
+      If you are unhappy with how we handle your data, you can complain to the Danish data
+      protection agency, <a href="https://www.datatilsynet.dk/english">Datatilsynet</a>, or to the
+      authority where you live.
     </p>
   </article>
 </Base>
