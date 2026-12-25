@@ -75,7 +75,15 @@ export { addonHealth };
 // set up with settings (revision 9) gets them on every call.
 const route: Fetcher = async (url, init) => {
   const local = splitLocalUrl(url);
-  if (!local) return fetch(url, init);
+  if (!local) {
+    // Android's fetch drops `cache` and answers from its disk cache; a header asks past that one.
+    // On the web the browser reads `cache`, and the header would need the add-on's leave (CORS).
+    const past = Platform.OS !== 'web' && init.cache === 'no-store';
+    return fetch(
+      url,
+      past ? { ...init, headers: { ...init.headers, 'Cache-Control': 'no-cache' } } : init,
+    );
+  }
   const { status, body } =
     (await callWithSettings(local.manifestUrl, local.path)) ??
     (await callLocalAddon(local.manifestUrl, local.path));

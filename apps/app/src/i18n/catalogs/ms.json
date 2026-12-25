@@ -1333,5 +1333,14 @@
   "{address} needs https. Lelap uses plain http only for servers on your home network.": "{address} memerlukan https. Lelap menggunakan http biasa hanya untuk pelayan dalam rangkaian rumah anda.",
   "Plain http: the login and the books go unencrypted, so anyone on your home network could read them. Use https if the server has it.": "Http biasa: log masuk dan buku dihantar tanpa penyulitan, jadi sesiapa dalam rangkaian rumah anda boleh membacanya. Gunakan https jika pelayan menyokongnya.",
   "1 change is for a book that isn’t here yet, such as on a server you haven’t added. It follows once a scan finds that book.": "1 perubahan adalah untuk buku yang belum ada di sini, contohnya pada pelayan yang belum anda tambah. Ia akan menyusul apabila imbasan menemui buku itu.",
-  "{n} changes are for books that aren’t here yet, such as on a server you haven’t added. They follow once a scan finds those books.": "{n} perubahan adalah untuk buku yang belum ada di sini, contohnya pada pelayan yang belum anda tambah. Ia akan menyusul apabila imbasan menemui buku-buku itu."
+  "{n} changes are for books that aren’t here yet, such as on a server you haven’t added. They follow once a scan finds those books.": "{n} perubahan adalah untuk buku yang belum ada di sini, contohnya pada pelayan yang belum anda tambah. Ia akan menyusul apabila imbasan menemui buku-buku itu.",
+  "Remove these": "Buang semua ini",
+  "Remove these ({size})": "Buang semua ini ({size})",
+  "Other downloads": "Muat turun lain",
+  "Remove 1 finished download?": "Buang 1 muat turun yang selesai didengar?",
+  "Remove {n} finished downloads?": "Buang {n} muat turun yang selesai didengar?",
+  "The books stay in your library and stream while online.": "Buku-buku kekal dalam pustaka anda dan distrim semasa dalam talian.",
+  "You’re offline now: a removed book needs a connection to play.": "Anda di luar talian sekarang: buku yang dibuang memerlukan sambungan untuk dimainkan.",
+  "Nothing was removed": "Tiada apa-apa dibuang",
+  "The add-ons didn’t say they still have these books, so the downloads stay.": "Alat tambah tidak mengesahkan bahawa buku-buku ini masih ada padanya, jadi muat turun dikekalkan."
 }
