@@ -72,22 +72,21 @@ export function TextButton({
 // takes no more room in its row.
 const TARGET = { minHeight: 48, minWidth: 48, marginVertical: -10 } as const;
 
-// The web's switch is 40 by 20 in grey and teal: too small to hit and faint on the night theme.
-// There it is 48 by 24, with a muted track (5:1 on night) that turns to the accent when on, and a
-// thumb in the background's colour on a light theme. `activeThumbColor` is the web's own prop for
-// the thumb when on.
-const webSwitch = ({
+// Left alone, a switch is grey and teal, and an off one all but vanishes on the night theme: on
+// Android its colours follow the phone's light or dark, not the theme. So the track is muted (5:1 on
+// night) and turns to the accent when on. Android's thumb is wider than its track, so it takes the
+// text's colour, which stands out from the background on every theme. The web's sits inside, and
+// takes the background's on a light theme. The web's switch is 40 by 20, too small to hit, so there
+// it is 48 by 24; `activeThumbColor` is the web's own prop for the thumb when on.
+const themedSwitch = ({
   dark,
   colors,
-}: Theme): Partial<SwitchProps> & { activeThumbColor?: string } =>
-  Platform.OS === 'web'
-    ? {
-        style: { height: 24 },
-        trackColor: { false: colors.muted, true: colors.amber },
-        thumbColor: dark ? colors.paper : colors.night,
-        activeThumbColor: dark ? colors.paper : colors.night,
-      }
-    : { style: TARGET };
+}: Theme): Partial<SwitchProps> & { activeThumbColor?: string } => {
+  const trackColor = { false: colors.muted, true: colors.amber };
+  if (Platform.OS !== 'web') return { style: TARGET, trackColor, thumbColor: colors.paper };
+  const thumbColor = dark ? colors.paper : colors.night;
+  return { style: { height: 24 }, trackColor, thumbColor, activeThumbColor: thumbColor };
+};
 
 /** A switch named by its settings row, or by `accessibilityLabel` outside one. */
 export function Toggle(props: SwitchProps) {
@@ -96,7 +95,7 @@ export function Toggle(props: SwitchProps) {
   const theme = useTheme();
   return (
     <Switch
-      {...webSwitch(theme)}
+      {...themedSwitch(theme)}
       {...props}
       {...(label === undefined ? {} : { accessibilityLabel: label })}
     />
