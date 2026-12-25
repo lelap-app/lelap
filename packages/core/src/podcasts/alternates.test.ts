@@ -8,7 +8,7 @@ import { planDownload, requestDownload } from '../downloads';
 import { getBook } from '../library/queries';
 import { DEFAULT_PROFILE_ID as ME } from '../profiles';
 import { saveProgress } from '../progress';
-import { bookFiles } from '../schema';
+import { bookFiles, downloads } from '../schema';
 import {
   audioFileLabel,
   audioFilesOf,
@@ -138,6 +138,21 @@ describe('alternate enclosures', () => {
     requestDownload(db, planDownload(db, bookId), null, 55);
     expect(chooseEpisodeFile(db, ME, bookId, false, 60)).toBe(false);
     expect(uri()).toBe('https://cdn.example.org/gh41-small.aac');
+  });
+
+  it('a failed download no longer holds the file: another choice plays and downloads', () => {
+    const db = createTestDb();
+    const { podcastId } = saveFeed(db, FEED, feed, NO_CACHE, 10, newId);
+    subscribe(db, ME, podcastId, 10);
+    const episode = listEpisodes(db, ME, podcastId).find((e) => e.title === leeks.title);
+    const bookId = episodeBook(db, must(episode).id, 20, newId);
+    requestDownload(db, planDownload(db, bookId), null, 30);
+    expect(chooseEpisodeFile(db, ME, bookId, true, 40)).toBe(false);
+
+    db.update(downloads).set({ state: 'failed' }).where(eq(downloads.bookId, bookId)).run();
+    expect(automaticEpisodeFiles(db, ME, bookId)).not.toBeNull();
+    expect(chooseEpisodeFile(db, ME, bookId, true, 50)).toBe(true);
+    expect(planDownload(db, bookId).files[0]?.url).toBe('https://cdn.example.org/gh41-small.aac');
   });
 
   it('gives the service both files of an automatic choice for a streamed episode', () => {
