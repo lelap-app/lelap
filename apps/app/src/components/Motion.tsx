@@ -49,10 +49,12 @@ export function FadeIn({
   const reduced = useReducedMotion();
   const progress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!show) return;
-    Animated.timing(progress, { toValue: 1, duration, useNativeDriver: DRIVER }).start();
-  }, [show, duration, progress]);
-  if (reduced) return <Animated.View style={style}>{children}</Animated.View>;
+    // The setting arrives after the first draw, when the fade may have begun: go to its end.
+    // Taking the animated style off instead could leave the children at 0, so out of sight.
+    if (reduced) progress.setValue(1);
+    else if (show)
+      Animated.timing(progress, { toValue: 1, duration, useNativeDriver: DRIVER }).start();
+  }, [show, duration, progress, reduced]);
   return (
     <Animated.View
       style={[
