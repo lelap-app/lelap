@@ -331,7 +331,7 @@ const checkSource = (file, source, problems) => {
       // NativeWind drops a style given as a function on Android: no size, no colour, no border.
       if (/^\{\s*(?:\([^)]*\)|\w+)\s*=>/.test(a.get('style')?.initializer?.getText() ?? ''))
         problems.push(`${at}: ${tag} with a style function; use a plain style and active: classes`);
-      // Toggle sizes and colours the switch on the web, and names it by its row.
+      // Toggle sizes the switch, colours it from the theme, and names it by its row.
       if (tag === 'Switch' && !/TextButton\.tsx$|[/\\]dev[/\\]/.test(file))
         problems.push(`${at}: Switch; use Toggle from TextButton.tsx`);
       // Android draws a switch 27 points tall, and its box is the target.
