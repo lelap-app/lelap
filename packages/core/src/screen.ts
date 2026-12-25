@@ -188,9 +188,18 @@ export const DRAG_HOLD_MS = { min: 250, max: 500 } as const;
 /** How far the pointer moves, in points, before a held row starts its drag. */
 export const DRAG_SLOP = 4;
 
-/** Whether a press held `heldMs` and then moved by `dx`, `dy` starts dragging the row. */
-export function dragStarts(heldMs: number, dx: number, dy: number): boolean {
-  return heldMs >= DRAG_HOLD_MS.min && heldMs < DRAG_HOLD_MS.max && Math.hypot(dx, dy) >= DRAG_SLOP;
+/** Moving this far before the hold is up is a scroll or a swipe: Android's own touch slop. */
+const EARLY_SLOP = 8;
+
+/**
+ * What a press on a row becomes, held `heldMs` and moved by `dx`, `dy`: `drag` starts dragging it,
+ * `wait` may still, and `never` is a scroll, a swipe or a long press until the finger lifts.
+ */
+export function dragStep(heldMs: number, dx: number, dy: number): 'wait' | 'drag' | 'never' {
+  if (heldMs >= DRAG_HOLD_MS.max) return 'never';
+  const moved = Math.hypot(dx, dy);
+  if (heldMs < DRAG_HOLD_MS.min) return moved >= EARLY_SLOP ? 'never' : 'wait';
+  return moved >= DRAG_SLOP ? 'drag' : 'wait';
 }
 
 /** A place that takes a drop, in page points. */
@@ -323,4 +332,25 @@ export function shortcutFor(press: KeyPress): Shortcut | null {
   if (press.target === 'slider' && (press.key === 'ArrowLeft' || press.key === 'ArrowRight'))
     return null;
   return action;
+}
+
+/**
+ * The player's row of buttons, in points: four of `button` wide and Play between them. At the
+ * narrowest player pane (252 points inside its margins) Play gives way so the row stays inside.
+ */
+export function playerButtons(width: number): { button: number; play: number } {
+  if (width >= 304) return { button: 56, play: 80 };
+  return { button: 48, play: Math.max(56, Math.min(72, width - 4 * 48)) };
+}
+
+/** Five of the player's tools side by side, 76 points each, and a little for rounding to pixels. */
+const FIVE_TOOLS = 5 * 76 + 4;
+
+/**
+ * The cover beside the controls below a half-open fold, in points. `width` is the window's and
+ * `height` what the cover may fill. It leaves the controls (after the page's 24-point sides and the
+ * 32 between) room for the tools in one row; a second row would start below the screen.
+ */
+export function coverOnTable(width: number, height: number): number {
+  return Math.max(120, Math.min(320, height, width - 48 - 32 - FIVE_TOOLS));
 }

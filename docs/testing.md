@@ -214,3 +214,21 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   that shows it, and 3 because an earlier round, a live file or another app's source answers them.
 - **Removed as outdated:** M19's one-time look after updating to the hardened build, M44's large
   phone turned sideways, and M149's type sizes compared with an older build.
+
+### Round 8 (2026-12-25)
+
+- **Build:** release builds of `main` after 0.1.7 with the fixes below added as they came, signed
+  with a throwaway key, on Android 17 emulators: a phone, a 10-inch tablet, a Pixel Fold and a
+  6.7" flip phone. Made-up tone books, and LibriVox for the rest. Not on a real phone.
+- **Passed:** 16 checks: M107 (car mode), M112, M117, M118, M119, all of M113's and all of M120's.
+  Four of them only with a fix below.
+- **Found and fixed**, all in [#447](https://github.com/lelap-app/lelap/pull/447): the mini player and covers could stay invisible with
+  the phone's animations removed; a slow swipe on a tablet row left a drag behind; a cold start half
+  open sometimes missed the fold; a flip phone opened flat laid the app out wider than its screen;
+  Cast and More started below the screen on a half-open Pixel Fold; the player's buttons ran past
+  the margin in the narrowest pane; folding blanked the cover and closed an open sheet.
+- **Not tried:** M106's battery checks, a real foldable, TalkBack.
+- **Notes:** `screencap` on a foldable needs `-d <display id>`, or a warning lands in the picture.
+  Folding shut locks the phone. Gradle doesn't see a change in `packages/core` alone: add
+  `:app:createBundleReleaseJsAndAssets --rerun`, or the APK keeps the old JavaScript. Changing
+  `wm density` while the app is open leaves text cut until it restarts.

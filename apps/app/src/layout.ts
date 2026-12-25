@@ -39,11 +39,12 @@ const foldListeners = new Set<() => void>();
 function subscribeFold(listener: () => void): () => void {
   if (!following) {
     following = true;
-    hinge = fold.current();
     fold.addChangeListener((next) => {
       hinge = next;
       for (const l of foldListeners) l();
     });
+    // Read after listening, so a report between the two is not missed.
+    hinge = fold.current();
     void fold.start().catch(() => {});
   }
   foldListeners.add(listener);
