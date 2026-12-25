@@ -213,6 +213,34 @@ function transcriptsOf(stream: Stream): Pick<AddonItemRef, 'transcripts'> {
 }
 
 /**
+ * Transcripts an add-on sends later for a book already in the library: opening its page keeps
+ * them, without playing it again (M145). Returns whether the book changed.
+ */
+export function takeLaterTranscripts(db: Db, bookId: string, stream: Stream, now: number): boolean {
+  const { transcripts } = transcriptsOf(stream);
+  const book = db
+    .select({ source: books.source, addonItem: books.addonItem })
+    .from(books)
+    .where(eq(books.id, bookId))
+    .get();
+  const own = book?.addonItem;
+  if (!transcripts || book?.source !== 'addon' || own?.sourceKey !== stream.sourceKey) return false;
+  const files = db
+    .select({ id: bookFiles.id })
+    .from(bookFiles)
+    .where(eq(bookFiles.bookId, bookId))
+    .all();
+  // Lists go by index, so only for the same parts.
+  if (files.length !== transcripts.length) return false;
+  if (JSON.stringify(own.transcripts) === JSON.stringify(transcripts)) return false;
+  db.update(books)
+    .set({ addonItem: { ...own, transcripts }, updatedAt: now })
+    .where(eq(books.id, bookId))
+    .run();
+  return true;
+}
+
+/**
  * The transcripts of a streamed book's part (M136), shaped like a feed's, so the transcript screen
  * reads them as an episode's. Empty for any other file.
  */

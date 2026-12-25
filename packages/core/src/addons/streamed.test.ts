@@ -25,6 +25,7 @@ import {
   findStreamedBook,
   partTranscripts,
   removeStreamedBook,
+  takeLaterTranscripts,
 } from './streamed';
 
 let n = 0;
@@ -467,6 +468,24 @@ describe('partTranscripts', () => {
     add(db, parts(3), meta, 200);
     expect(db.select().from(books).get()?.addonItem).not.toHaveProperty('transcripts');
     expect(partTranscripts(db, bookId, 'stream:librivox:garden:64kb:0')).toEqual([]);
+  });
+
+  it('takes ones the add-on sends later for a book already in the library', () => {
+    const db = createTestDb();
+    const bookId = add(db, parts(3));
+    expect(takeLaterTranscripts(db, bookId, withTranscripts(), 200)).toBe(true);
+    expect(partTranscripts(db, bookId, 'stream:librivox:garden:64kb:2')).toEqual([
+      { ...text(2), rel: null },
+    ]);
+    // Newer, so a sync brings it to the other devices.
+    expect(db.select().from(books).get()?.updatedAt).toBe(200);
+    // Nothing new, none at all, other parts or another recording change nothing.
+    expect(takeLaterTranscripts(db, bookId, withTranscripts(), 300)).toBe(false);
+    expect(takeLaterTranscripts(db, bookId, parts(3), 300)).toBe(false);
+    expect(takeLaterTranscripts(db, bookId, parts(2), 300)).toBe(false);
+    const other = { ...withTranscripts(), sourceKey: 'librivox:other' };
+    expect(takeLaterTranscripts(db, bookId, other, 300)).toBe(false);
+    expect(db.select().from(books).get()?.updatedAt).toBe(200);
   });
 
   it('takes them from another item that plays the same recording', () => {
