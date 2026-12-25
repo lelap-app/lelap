@@ -56,7 +56,7 @@ import { startDownload } from '../downloads';
 import { formatClock, formatDate, formatDuration, formatLeft } from '../format';
 import * as audio from '../platform/audio';
 import { pickEpisodeFile } from '../episodeFiles';
-import { reloadBook, updateEpisodeFiles, useLibrary } from '../player';
+import { emptyFinished, reloadBook, updateEpisodeFiles, useLibrary } from '../player';
 import {
   fetchFeed,
   playEpisode,
@@ -486,7 +486,9 @@ export function PodcastPage({
         icon: 'check',
         label: e.finished ? t('Mark as unplayed') : t('Mark as played'),
         onPress: () => {
-          setFinished(db, profileId, bookId(), !e.finished, Date.now());
+          const id = bookId();
+          setFinished(db, profileId, id, !e.finished, Date.now());
+          if (!e.finished) void emptyFinished(id).catch(() => {});
           refresh();
         },
       },

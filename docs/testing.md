@@ -249,7 +249,7 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   server stopped answering moved to the other address but stayed paused; a live station's name was
   missing in the media controls, its widget had skip buttons that did nothing, and its `start` event
   after a pause carried a place.
-- **Still open:** Play on an episode played to its end finishes it again at once (M121, Later).
+- **Fixed afterwards:** Play on an episode played to its end finished it again at once (M121, Later).
 - **Not tried:** the real feeds, stations and lectures the checks name, a real phone, `[cast]` and
   `[car]`.
 - **Notes:** `uiautomator dump` hangs while the player ticks: pause first. Removing the task with

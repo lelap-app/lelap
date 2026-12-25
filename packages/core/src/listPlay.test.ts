@@ -101,7 +101,7 @@ describe('playing a list', () => {
     saveProgress(
       db,
       ME,
-      { bookId: b, fileLocation: 'b', filePositionMs: 20_000, savedAt: 5 },
+      { bookId: b, fileLocation: 'b', filePositionMs: 20_000, savedAt: 60_000 },
       'app',
     );
     const items = listPlayOrder(db, ME, must(getPlaylist(db, ME, id)));
@@ -112,7 +112,7 @@ describe('playing a list', () => {
     saveProgress(
       db,
       ME,
-      { bookId: b, fileLocation: 'b', filePositionMs: 59_000, savedAt: 6 },
+      { bookId: b, fileLocation: 'b', filePositionMs: 59_000, savedAt: 90_000 },
       'app',
     );
     const ended = must(

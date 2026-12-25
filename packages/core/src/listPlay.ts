@@ -1,6 +1,7 @@
 // Following a list as it plays (M112).
 import type { Db } from './db';
 import { listeningStatus } from './library/byProgress';
+import { heardAgain } from './library/heardAgain';
 import { type LibraryBook, listBooksById } from './library/queries';
 import { getPlaylist, type Playlist, playlistBooks, readLibrary, smartBooks } from './organise';
 import { deviceValue, setDeviceValue } from './profiles';
@@ -50,19 +51,6 @@ export function setFollowedList(
 const finished = (book: LibraryBook) => listeningStatus(book) === 'finished';
 
 /**
- * A finished item heard again, part way: played after it was finished, with its place short of the
- * end. It stays finished (marked finished wins), so a list that keeps finished items resumes it.
- */
-const REPLAY_END_MARGIN_MS = 30_000;
-const replaying = (book: LibraryBook) =>
-  book.finishedAt !== null &&
-  book.lastPlayedAt !== null &&
-  book.lastPlayedAt > book.finishedAt &&
-  book.bookPositionMs > 0 &&
-  book.durationMs > 0 &&
-  book.bookPositionMs < book.durationMs - REPLAY_END_MARGIN_MS;
-
-/**
  * The items a list plays through, in order: a hand-made list's own order (edits reach what comes
  * next), or a smart list's order as it was when Play was pressed.
  */
@@ -97,7 +85,7 @@ export function listStart(
   const at = lastBookId ? items.findIndex((b) => b.id === lastBookId) : -1;
   if (at < 0) return items[0] ?? null;
   const last = items[at];
-  if (last && (!finished(last) || replaying(last))) return last;
+  if (last && (!finished(last) || heardAgain(last))) return last;
   return items[(at + 1) % items.length] ?? null;
 }
 
@@ -140,7 +128,7 @@ export function listPrevious(
 
 /** Whether an item plays from its start: a finished one in a list that keeps them, unless heard again part way. */
 export const playsFromStart = (book: LibraryBook, keepFinished: boolean) =>
-  keepFinished && finished(book) && !replaying(book);
+  keepFinished && finished(book) && !heardAgain(book);
 
 /** The list being followed with its items, or null; a deleted list ends following it. */
 export function followedListItems(
