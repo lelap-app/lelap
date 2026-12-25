@@ -188,9 +188,18 @@ export const DRAG_HOLD_MS = { min: 250, max: 500 } as const;
 /** How far the pointer moves, in points, before a held row starts its drag. */
 export const DRAG_SLOP = 4;
 
-/** Whether a press held `heldMs` and then moved by `dx`, `dy` starts dragging the row. */
-export function dragStarts(heldMs: number, dx: number, dy: number): boolean {
-  return heldMs >= DRAG_HOLD_MS.min && heldMs < DRAG_HOLD_MS.max && Math.hypot(dx, dy) >= DRAG_SLOP;
+/** Moving this far before the hold is up is a scroll or a swipe: Android's own touch slop. */
+const EARLY_SLOP = 8;
+
+/**
+ * What a press on a row becomes, held `heldMs` and moved by `dx`, `dy`: `drag` starts dragging it,
+ * `wait` may still, and `never` is a scroll, a swipe or a long press until the finger lifts.
+ */
+export function dragStep(heldMs: number, dx: number, dy: number): 'wait' | 'drag' | 'never' {
+  if (heldMs >= DRAG_HOLD_MS.max) return 'never';
+  const moved = Math.hypot(dx, dy);
+  if (heldMs < DRAG_HOLD_MS.min) return moved >= EARLY_SLOP ? 'never' : 'wait';
+  return moved >= DRAG_SLOP ? 'drag' : 'wait';
 }
 
 /** A place that takes a drop, in page points. */
