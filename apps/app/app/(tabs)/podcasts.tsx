@@ -21,7 +21,7 @@ import { readPickedText, shareText } from '../../src/platform/files';
 import { activeProfile, profileId } from '../../src/profile';
 import { IconButton } from '../../src/components/Icon';
 import { TextButton } from '../../src/components/TextButton';
-import { LIST_COLUMN } from '../../src/layout';
+import { LIST_COLUMN, useLargeText } from '../../src/layout';
 import { useColors } from '../../src/theme';
 import { TabHeader } from '../../src/components/TabHeader';
 
@@ -29,6 +29,7 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 
 export default function PodcastsScreen() {
   const colors = useColors();
+  const large = useLargeText();
   const kids = activeProfile()?.kids ?? false;
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -186,7 +187,7 @@ export default function PodcastsScreen() {
               <Text numberOfLines={2} className="text-body text-paper">
                 {sub.title}
               </Text>
-              <Text numberOfLines={1} className="text-detail text-muted">
+              <Text numberOfLines={large ? undefined : 1} className="text-detail text-muted">
                 {status}
               </Text>
             </View>

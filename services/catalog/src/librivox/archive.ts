@@ -115,7 +115,7 @@ export function searchUrl({
   return `${ARCHIVE}/advancedsearch.php?${params}`;
 }
 
-/** Every word must appear in the title or the author; words come from `searchWords`. */
+/** Every word must appear in the title or the author; words come from `archiveWords`. */
 export function wordsQuery(words: string[]): string {
   return words.map((word) => `(title:${word} OR creator:${word})`).join(' AND ');
 }

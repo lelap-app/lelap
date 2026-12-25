@@ -182,7 +182,7 @@ function GroupTitle({
       aria-expanded={open}
       className="mt-2 min-h-12 flex-row items-center justify-between px-4 active:bg-raised"
     >
-      <Text className="text-detail font-semibold text-soft">{groupTitle(header)}</Text>
+      <Text className="shrink text-detail font-semibold text-soft">{groupTitle(header)}</Text>
       <Icon name={open ? 'up' : 'down'} size={20} color={colors.soft} />
     </Pressable>
   );

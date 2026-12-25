@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { htmlToText, naturalCompare, parseDuration, searchWords } from '../src/text';
+import { archiveWords, htmlToText, naturalCompare, parseDuration, searchWords } from '../src/text';
 
 describe('parseDuration', () => {
   it('reads seconds, minutes and hours', () => {
@@ -54,6 +54,23 @@ describe('searchWords', () => {
   it('drops one-letter words unless nothing else is left', () => {
     expect(searchWords("alice's adventures")).toEqual(['alice', 'adventures']);
     expect(searchWords('x')).toEqual(['x']);
+  });
+});
+
+describe('archiveWords', () => {
+  it('keeps the apostrophe inside a word, as archive.org indexes it', () => {
+    expect(archiveWords("Alice's Adventures")).toEqual(["alice's", 'adventures']);
+    expect(archiveWords('Gulliver’s travels, O’Brien')).toEqual([
+      "gulliver's",
+      'travels',
+      "o'brien",
+    ]);
+  });
+
+  it('never leaves an apostrophe at the edge of a word, which breaks the query', () => {
+    expect(archiveWords("the grimms' 'tales'")).toEqual(['the', 'grimms', 'tales']);
+    expect(archiveWords(`${'a'.repeat(39)}'s`)).toEqual(['a'.repeat(39)]);
+    expect(archiveWords("*:* ' ''")).toEqual([]);
   });
 });
 

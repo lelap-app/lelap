@@ -398,7 +398,8 @@ export function applyDownloadStatuses(
         tx.update(downloads)
           .set({
             state: 'done',
-            bytesTotal: status.bytesTotal || row.bytesTotal,
+            // An add-on may give no sizes; what is on disk then says how big the book is.
+            bytesTotal: status.bytesTotal || status.bytesDone || row.bytesTotal,
             error: null,
             completedAt: now,
             updatedAt: now,

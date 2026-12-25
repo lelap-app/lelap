@@ -334,6 +334,18 @@ const checkSource = (file, source, problems) => {
       // Toggle sizes and colours the switch on the web, and names it by its row.
       if (tag === 'Switch' && !/TextButton\.tsx$|[/\\]dev[/\\]/.test(file))
         problems.push(`${at}: Switch; use Toggle from TextButton.tsx`);
+      // Android draws a switch 27 points tall, and its box is the target.
+      if (tag === 'Switch' && !dev && !/minHeight: 48/.test(source))
+        problems.push(`${at}: Switch smaller than 48 points on Android; give it minHeight: 48`);
+      // A first text that can't shrink pushes what stands at the row's end off the screen.
+      if (/\bflex-row\b/.test(cls) && /\bjustify-between\b/.test(cls) && ts.isJsxElement(element)) {
+        const first = element.children.find((c) => isJsx(c));
+        const firstCls = first
+          ? (attrs(tagOf(first)).get('className')?.initializer?.getText() ?? '')
+          : '';
+        if (first && isText(first) && !/\b(shrink|flex-1)\b/.test(firstCls) && !kept(line, 'fits:'))
+          problems.push(`${at}: the row's first text can't shrink at font scale 2; add shrink`);
+      }
       // A text field is a target too: 8 points of padding around one line make 36.
       if (
         tag === 'TextInput' &&
@@ -530,8 +542,14 @@ const MUST_FAIL = [
     '<Pressable accessibilityRole="button" className="min-h-12">{busy ? <Text>Save</Text> : <ActivityIndicator />}</Pressable>',
     'spinner instead of its text',
   ],
+  ['<Switch accessibilityLabel="On" />', 'smaller than 48 points on Android'],
+  [
+    '<View className="flex-row justify-between"><Text>{title}</Text><Text>More</Text></View>',
+    "first text can't shrink",
+  ],
 ];
 const MUST_PASS = [
+  '<View className="flex-row justify-between"><Text className="shrink">{title}</Text><Text>More</Text></View>',
   '{error && <View accessibilityLiveRegion="polite"><Text>{error}</Text></View>}',
   '{error && <View><Text accessibilityLiveRegion="polite">{error}</Text></View>}',
   '<Pressable accessibilityRole="button" className="min-h-12">{busy && <ActivityIndicator />}<Text>Save</Text></Pressable>',

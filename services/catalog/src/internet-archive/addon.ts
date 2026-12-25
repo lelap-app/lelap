@@ -10,7 +10,7 @@ import {
 } from '@lelap/sdk';
 
 import { metadataUrl } from '../librivox/archive';
-import { searchWords } from '../text';
+import { archiveWords } from '../text';
 import { TTL, type Upstream } from '../upstream';
 import {
   type Item,
@@ -100,7 +100,7 @@ export function createInternetArchiveAddon(upstream: Upstream): Addon {
         if (!scope) return { metas: [], cacheMaxAge: TTL.catalog };
         let words: string | undefined;
         if (id.endsWith('search')) {
-          const found = searchWords(extra.search ?? '');
+          const found = archiveWords(extra.search ?? '');
           if (found.length === 0) return { metas: [], cacheMaxAge: TTL.catalog };
           words = wordsQuery(found);
         }

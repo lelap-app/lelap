@@ -3,8 +3,9 @@ import { and, asc, eq } from 'drizzle-orm';
 
 import type { Db } from './db';
 import type { IdGenerator } from './ids';
+import { type LibraryBooks, unsharedBooks } from './library/bookChanges';
 import { listeningStatus } from './library/byProgress';
-import { type LibraryBook, listAllBooks, listBooksById, onDevice } from './library/queries';
+import { type LibraryBook, listBooksById, onDevice } from './library/queries';
 import { bookTags, playlists, type SmartRule } from './schema';
 import { isShelf } from './kids';
 import { bookIdForKey, bookKey, recordDeletion } from './sync/keys';
@@ -99,8 +100,12 @@ const byRecent = (a: LibraryBook, b: LibraryBook) =>
 /** Every book with its tags, read once for several lists. */
 export type Library = { books: LibraryBook[]; tags: Map<string, string[]> };
 
-export const readLibrary = (db: Db, profileId: string): Library => ({
-  books: listAllBooks(db, profileId),
+export const readLibrary = (
+  db: Db,
+  profileId: string,
+  library: LibraryBooks = unsharedBooks(db),
+): Library => ({
+  books: library.read(profileId),
   tags: tagsByBook(db, profileId),
 });
 

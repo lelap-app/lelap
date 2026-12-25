@@ -15,6 +15,7 @@ import { Text, View } from 'react-native';
 
 import { db } from '../db';
 import { t } from '../i18n';
+import { bookReader } from '../libraryBooks';
 import { useLibrary } from '../player';
 import { profileId } from '../profile';
 
@@ -35,7 +36,7 @@ export function BadgeSourceProvider({ children }: { children: ReactNode }) {
   const source = useMemo(
     () =>
       getSettings(db, profileId).badgesOnCovers
-        ? { on: true, listening: listeningLookup(db, profileId) }
+        ? { on: true, listening: listeningLookup(db, profileId, bookReader) }
         : OFF,
     [version],
   );

@@ -8,6 +8,7 @@ import type { InstalledAddon } from './addons/client';
 import { LOCAL_SCHEME } from './addons/local';
 import { carLists, carShelves, voiceCatalogs } from './car';
 import type { Db } from './db';
+import { libraryBooks } from './library/bookChanges';
 import { setFinished } from './library/queries';
 import { episodeBook, listEpisodes, saveFeed, subscribe } from './podcasts/repository';
 import { parseFeed } from './podcasts/rss';
@@ -51,6 +52,18 @@ describe('car shelves', () => {
     expect(carShelves(db, ME).continueListening).toEqual([beta, alpha]);
     setFinished(db, ME, beta, true, 3);
     expect(carShelves(db, ME).continueListening).toEqual([alpha]);
+  });
+
+  it('takes books already read, so a library change reads them once for all', () => {
+    play(db, alpha, 'alpha/1', 1);
+    createPlaylist(db, ME, newId, { name: 'New', rule: { status: 'notStarted' } }, 1);
+    const reader = libraryBooks(db);
+    expect(carShelves(db, ME, reader)).toEqual(carShelves(db, ME));
+    expect(carLists(db, ME, reader)).toEqual(carLists(db, ME));
+    // Only what the reader holds is offered: the library is not read beside it.
+    const justBeta = { read: () => reader.read(ME).filter((b) => b.id === beta) };
+    expect(carShelves(db, ME, justBeta).onPhone).toEqual([beta]);
+    expect(carLists(db, ME, justBeta)[0]?.items.map((i) => i.bookId)).toEqual([beta]);
   });
 
   it('lists books on the phone but not missing ones', () => {
@@ -108,7 +121,7 @@ describe('car shelves', () => {
     const gamma = seedBook(db, 'Gamma', [{ location: 'gamma/1', durationMs: 1000 }]);
     setFinished(db, ME, gamma, true, 3);
     // One book per shelf: the other unfinished one is only for voice search.
-    const shelves = carShelves(db, ME, 1);
+    const shelves = carShelves(db, ME, undefined, 1);
     expect(shelves.onPhone).toHaveLength(1);
     expect(shelves.library).toEqual([alpha, beta].filter((id) => !shelves.onPhone.includes(id)));
     expect(shelves.episodes).toEqual([]);

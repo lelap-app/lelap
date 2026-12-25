@@ -13,6 +13,7 @@ import {
   checkWanted,
   listWanted,
   libraryLookup,
+  libraryLookups,
   rememberWanted,
   SourceCache,
   streamAvailability,
@@ -60,6 +61,24 @@ describe('libraryLookup', () => {
   let db: Db;
   beforeEach(() => {
     db = createTestDb();
+  });
+
+  it('is shared by every row of a screen until the library or the profile changes', () => {
+    let reads = 0;
+    const lookups = libraryLookups(db, {
+      read: () => {
+        reads += 1;
+        return [];
+      },
+    });
+    const first = lookups(1, ME);
+    expect(lookups(1, ME)).toBe(first);
+    first(work('ol:OL1W', 'Walden'));
+    first(work('ol:OL2W', 'Dune'));
+    expect(reads).toBe(1);
+    const second = lookups(2, ME);
+    expect(second).not.toBe(first);
+    expect(lookups(2, 'other')).not.toBe(second);
   });
 
   it('finds finished downloads and books from library folders', () => {

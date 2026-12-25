@@ -10,9 +10,8 @@ import { db } from '../src/db';
 import { isDiagnosticsOn, pullPlayerEvents, setDiagnostics } from '../src/diagnostics';
 import { showAlert } from '../src/dialog';
 import { t } from '../src/i18n';
-import { READABLE, useWide } from '../src/layout';
+import { READABLE, useLargeText, useWide } from '../src/layout';
 import { shareText } from '../src/platform/files';
-import { useFontScale } from '../src/platform/fontScale';
 import { activeProfile, profileId } from '../src/profile';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { RowLabel, TextButton, Toggle } from '../src/components/TextButton';
@@ -37,7 +36,7 @@ export default function DiagnosticsScreen() {
   const insets = useSafeAreaInsets();
   const wide = useWide();
   // At large font sizes the lines wrap, so nothing has to be read by scrolling sideways.
-  const wrap = useFontScale() >= 1.3;
+  const wrap = useLargeText();
   const [on, setOn] = useState(isDiagnosticsOn);
   const [report, setReport] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

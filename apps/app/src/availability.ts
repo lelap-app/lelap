@@ -7,6 +7,7 @@ import {
   getProfile,
   type InstalledAddon,
   libraryLookup,
+  libraryLookups,
   listAddons,
   listWanted,
   rememberWanted,
@@ -21,6 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'r
 import { fetcher, SHOWN_TYPES } from './addons';
 import { db } from './db';
 import { t } from './i18n';
+import { bookReader } from './libraryBooks';
 import { canNotify, notify } from './platform/downloads';
 import { useLibrary } from './player';
 import { profileId } from './profile';
@@ -64,12 +66,15 @@ export function useSourceCacheAddons(addons: InstalledAddon[]): void {
   }, [key]);
 }
 
+// Every row on screen shares one index of the library.
+const lookupFor = libraryLookups(db, bookReader);
+
 /** Re-renders whenever the cache learns something; returns a lookup for the current answers. */
 export function useAvailability(): (meta: MetaPreview) => Availability | undefined {
   const { version: library } = useLibrary();
   const cacheVersion = useSyncExternalStore(subscribe, getVersion, getVersion);
   // `library` is the signal to re-read the database.
-  const inLibrary = useMemo(() => libraryLookup(db, profileId), [library]);
+  const inLibrary = useMemo(() => lookupFor(library, profileId), [library]);
   return useCallback(
     (meta: MetaPreview) => {
       if (!badged(meta)) return undefined;

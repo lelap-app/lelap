@@ -79,6 +79,23 @@ export function searchWords(input: string, max = 8): string[] {
   return (useful.length > 0 ? useful : words).slice(0, max).map((word) => word.slice(0, 40));
 }
 
+/**
+ * `searchWords` for archive.org, which indexes `alice's` and `o'brien` as one word each and finds
+ * neither by its parts. Only an apostrophe inside a word is kept: one at its edge breaks the query.
+ */
+export function archiveWords(input: string, max = 8): string[] {
+  const words =
+    input
+      .normalize('NFKC')
+      .replace(/[’ʼ]/g, "'")
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu) ?? [];
+  const useful = words.filter((word) => word.length > 1);
+  return (useful.length > 0 ? useful : words)
+    .slice(0, max)
+    .map((word) => word.slice(0, 40).replace(/'$/, ''));
+}
+
 /** A URL with an http(s) scheme, or undefined. */
 export function httpUrl(value: string | undefined | null): string | undefined {
   if (!value) return undefined;

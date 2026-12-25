@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatTimeOfDay } from '../format';
 import { t } from '../i18n';
-import { READABLE, useWide } from '../layout';
+import { READABLE, useLargeText, useWide } from '../layout';
 import { useColors } from '../theme';
 import { Icon, IconButton } from '../components/Icon';
 import { ScreenHeader } from '../components/ScreenHeader';
@@ -117,9 +117,13 @@ export function Row({
   detail?: string;
   children?: ReactNode;
 }) {
+  const large = useLargeText();
   return (
-    <View className="flex-row items-center gap-4 border-b border-line py-4">
-      <View className="flex-1 gap-1">
+    <View
+      className={`flex-row items-center gap-4 border-b border-line py-4 ${large ? 'flex-wrap justify-end' : ''}`}
+    >
+      {/* In large text the label keeps half the row; buttons without room go below it. */}
+      <View className={`gap-1 ${large ? 'min-w-[50%] shrink grow basis-1/2' : 'flex-1'}`}>
         <Text className="text-body text-paper">{label}</Text>
         {detail !== undefined && <Text className="text-detail text-muted">{detail}</Text>}
       </View>

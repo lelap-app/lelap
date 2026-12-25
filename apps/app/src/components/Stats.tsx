@@ -102,7 +102,7 @@ export function SectionTitle({
       <Text
         accessibilityRole="header"
         style={{ color: palette.secondary }}
-        className="text-caption uppercase tracking-wider"
+        className="shrink text-caption uppercase tracking-wider"
       >
         {title}
       </Text>

@@ -101,6 +101,14 @@ describe('LibriVox catalogs', () => {
     );
   });
 
+  it('searches for a word with an apostrophe as archive.org indexes it', async () => {
+    const { get, fetch } = setup();
+    await get(`catalog/audiobook/search/search=${encodeURIComponent('gulliver’s')}.json`);
+    expect(fetch.calls[0]?.url.searchParams.get('q')).toContain(
+      "(title:gulliver's OR creator:gulliver's)",
+    );
+  });
+
   it('answers an empty search without calling archive.org', async () => {
     const { get, fetch } = setup();
     const { body } = await get('catalog/audiobook/search/search=%2A%3A%2A.json');
@@ -321,6 +329,25 @@ describe('LibriVox streams', () => {
     );
     expect(search?.url.searchParams.get('rows')).toBe('5');
     expect(search?.url.searchParams.get('sort[]')).toBe('downloads desc');
+  });
+
+  it('looks a work up without its bracketed note, with apostrophes kept', async () => {
+    const lookup = async (title: string) => {
+      const { get, fetch } = setup([
+        [path('/advancedsearch.php'), fixture('archive-search-ol-lookup.json')],
+        [path('/works/OL2W.json'), { key: '/works/OL2W', title }],
+      ]);
+      await get('stream/audiobook/ol%3AOL2W.json');
+      const search = fetch.calls.find((c) => c.url.pathname === '/advancedsearch.php');
+      return search?.url.searchParams.get('q')?.match(/title:\(([^)]*)\)/)?.[1];
+    };
+    expect(await lookup('The Adventures of Sherlock Holmes [12 stories]')).toBe(
+      'adventures AND sherlock AND holmes',
+    );
+    expect(await lookup("Alice's Adventures in Wonderland")).toBe(
+      "alice's AND adventures AND wonderland",
+    );
+    expect(await lookup('[Poems]')).toBe('poems');
   });
 
   it('answers an empty list when the lookup fails', async () => {

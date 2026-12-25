@@ -3,7 +3,8 @@ import type { ContentType } from '@lelap/sdk';
 import { and, eq, like } from 'drizzle-orm';
 
 import type { Db } from '../db';
-import { bookIndex, findBook } from '../importers/match';
+import { findBook, indexBooks } from '../importers/match';
+import { type LibraryBooks, unsharedBooks } from '../library/bookChanges';
 import { type LibraryBook, onDevice } from '../library/queries';
 import { settings } from '../schema';
 import { type Fetcher, fetchMeta, type InstalledAddon } from './client';
@@ -36,12 +37,16 @@ export const sourceCacheKey = (
  * downloaded, null for anything else. A book from a folder or server is known by its title and
  * author. Reads the library once, on the first lookup; make a new one when the library changes.
  */
-export function libraryLookup(db: Db, profileId: string): (work: WorkRef) => Availability | null {
+export function libraryLookup(
+  db: Db,
+  profileId: string,
+  library: LibraryBooks = unsharedBooks(db),
+): (work: WorkRef) => Availability | null {
   let index: Map<string, LibraryBook[]> | null = null;
   let downloaded: Set<string> | null = null;
   const load = () => {
     // A book the listener hid is not one they have: wanted books ask the add-ons instead.
-    index ??= bookIndex(db, profileId, 'visible');
+    index ??= indexBooks(library.read(profileId));
     downloaded ??= new Set([...index.values()].flat().flatMap((b) => (b.downloaded ? [b.id] : [])));
     return { index, downloaded };
   };
@@ -61,6 +66,25 @@ export function libraryLookup(db: Db, profileId: string): (work: WorkRef) => Ava
     let answer = answers.get(key);
     if (answer === undefined) answers.set(key, (answer = lookup(work)));
     return answer;
+  };
+}
+
+/**
+ * One `libraryLookup` for everything on screen: each row of Home asks, and one index of 10,000
+ * books per row held the app up for seconds at every library change. `change` is any number that
+ * is new when the library may have changed.
+ */
+export function libraryLookups(
+  db: Db,
+  library: LibraryBooks = unsharedBooks(db),
+): (change: number, profileId: string) => ReturnType<typeof libraryLookup> {
+  let last: { change: number; profileId: string; find: ReturnType<typeof libraryLookup> } | null =
+    null;
+  return (change, profileId) => {
+    if (last?.change !== change || last.profileId !== profileId) {
+      last = { change, profileId, find: libraryLookup(db, profileId, library) };
+    }
+    return last.find;
   };
 }
 

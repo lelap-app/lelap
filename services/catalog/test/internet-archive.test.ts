@@ -194,6 +194,12 @@ describe('Internet Archive catalogs', () => {
     expect(params?.get('sort[]')).toBeNull();
   });
 
+  it('searches for a word with an apostrophe as archive.org indexes it', async () => {
+    const { get, fetch } = setup();
+    await get(`catalog/audiobook/search/search=${encodeURIComponent("gulliver's")}.json`);
+    expect(fetch.calls[0]?.url.searchParams.get('q')).toContain("title:gulliver's OR");
+  });
+
   it('keeps lectures and readings to spoken word, and escapes search input', async () => {
     const { get, fetch } = setup();
     await get('catalog/audiobook/lectures.json');

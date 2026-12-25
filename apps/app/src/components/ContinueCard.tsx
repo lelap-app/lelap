@@ -7,6 +7,7 @@ import { hint } from '../a11y';
 import { t } from '../i18n';
 import { Icon } from './Icon';
 import { formatLeft } from '../format';
+import { useLargeText } from '../layout';
 import { BookCover, coverUri } from './BookCover';
 import { db } from '../db';
 import { useLibrary } from '../player';
@@ -16,6 +17,13 @@ import { useColors } from '../theme';
 export function ContinueCard({ book, onPress }: { book: LibraryBook; onPress: () => void }) {
   const colors = useColors();
   const { version } = useLibrary();
+  // Beside the cover there is no room for a whole word of the caption in large text.
+  const large = useLargeText();
+  const caption = (
+    <Text className={`text-caption uppercase tracking-wider text-muted ${large ? 'w-full' : ''}`}>
+      {t('Continue listening')}
+    </Text>
+  );
   // `version` is the signal to re-read the database: chapters found from silences arrive later.
   const chapter = useMemo(
     () => chapterTitleAt(db, book.id, book.bookPositionMs, profileId),
@@ -26,13 +34,12 @@ export function ContinueCard({ book, onPress }: { book: LibraryBook; onPress: ()
       onPress={onPress}
       accessibilityRole="button"
       {...hint(t('Plays from where you stopped'))}
-      className="mx-4 flex-row items-center gap-4 rounded-xl bg-raised p-3 active:opacity-80"
+      className={`mx-4 flex-row items-center gap-4 rounded-xl bg-raised p-3 active:opacity-80 ${large ? 'flex-wrap' : ''}`}
     >
+      {large && caption}
       <BookCover uri={coverUri(book)} title={book.title} size={72} />
       <View className="flex-1 gap-1">
-        <Text className="text-caption uppercase tracking-wider text-muted">
-          {t('Continue listening')}
-        </Text>
+        {!large && caption}
         <Text numberOfLines={2} className="text-body font-semibold text-paper">
           {book.title}
         </Text>

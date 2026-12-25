@@ -6,8 +6,9 @@ import { addonBase, type InstalledAddon, searchCatalogs, usableAddon } from './a
 import { isLocalAddonUrl } from './addons/local';
 import { APP_PROTOCOL_VERSION } from './addons/revision';
 import type { Db } from './db';
+import { type LibraryBooks, unsharedBooks } from './library/bookChanges';
 import { listeningStatus } from './library/byProgress';
-import { continueListening, type LibraryBook, listBooks, onDevice } from './library/queries';
+import { continueListening, type LibraryBook, listBooksFrom, onDevice } from './library/queries';
 import { followedList, listPlayOrder, listStart, playsFromStart } from './listPlay';
 import { type Library, listPlaylists, readLibrary, smartBooks } from './organise';
 import { newestUnfinishedEpisodes } from './podcasts/repository';
@@ -37,8 +38,14 @@ export type CarShelves = {
 
 const playable = (b: LibraryBook) => !b.missing && b.finishedAt === null;
 
-export function carShelves(db: Db, profileId: string, limit = 20, libraryLimit = 60): CarShelves {
-  const recent = listBooks(db, profileId, 'recent');
+export function carShelves(
+  db: Db,
+  profileId: string,
+  allBooks: LibraryBooks = unsharedBooks(db),
+  limit = 20,
+  libraryLimit = 60,
+): CarShelves {
+  const recent = listBooksFrom(db, profileId, allBooks.read(profileId), 'recent');
   const latest = continueListening(db, profileId);
   // A book given up (did not finish) leaves Continue listening, as on Home.
   const started = recent.filter(
@@ -132,7 +139,13 @@ const finished = (b: LibraryBook) => b.finishedAt !== null;
  * The profile's lists for the car, in their own order. Each brings a window of its items around
  * where it stands, so the service can play on from there and step back a few.
  */
-export function carLists(db: Db, profileId: string, lists = 10, items = 12): CarList[] {
+export function carLists(
+  db: Db,
+  profileId: string,
+  allBooks: LibraryBooks = unsharedBooks(db),
+  lists = 10,
+  items = 12,
+): CarList[] {
   const follow = followedList(db, profileId);
   // Read once, and only when a smart list is not the one playing.
   let library: Library | null = null;
@@ -142,7 +155,7 @@ export function carLists(db: Db, profileId: string, lists = 10, items = 12): Car
       const followed = follow?.listId === list.id ? follow : null;
       const all =
         list.rule && !followed?.order
-          ? smartBooks((library ??= readLibrary(db, profileId)), list.rule)
+          ? smartBooks((library ??= readLibrary(db, profileId, allBooks)), list.rule)
           : listPlayOrder(db, profileId, list, followed);
       const playable = all.filter((b) => list.keepFinished || !finished(b));
       const start = listStart(all, list.keepFinished, followed?.bookId ?? null);

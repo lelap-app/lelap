@@ -28,7 +28,14 @@ export function badgeLabel(availability: Availability): string | undefined {
  * Where an item plays from: on the device (amber) or the add-on that streams it (amber outline).
  * Nothing while the answer is still out, or when nothing plays it.
  */
-export function SourceBadge({ availability }: { availability: Availability | undefined }) {
+export function SourceBadge({
+  availability,
+  onCover = false,
+}: {
+  availability: Availability | undefined;
+  /** On a cover, which keeps its size at large font sizes: grow no more than its other badges. */
+  onCover?: boolean;
+}) {
   // High contrast puts no text over a picture: the badge covers the cover beneath it.
   const { highContrast } = useTheme();
   if (!availability || availability.kind === 'none') return null;
@@ -37,7 +44,11 @@ export function SourceBadge({ availability }: { availability: Availability | und
   const text = availability.kind === 'local' ? 'text-ink' : 'text-amber';
   return (
     <View className={`self-start rounded-full border px-1.5 py-px ${style}`}>
-      <Text numberOfLines={1} className={`text-caption font-semibold ${text}`}>
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={onCover ? 1.2 : undefined}
+        className={`text-caption font-semibold ${onCover ? 'max-text-[1.2]' : ''} ${text}`}
+      >
         {badgeLabel(availability)}
       </Text>
     </View>
@@ -89,7 +100,7 @@ export const MetaTile = memo(function MetaTile({
         <View>
           <BookCover uri={cover} title={meta.name} size={width} badges={badges} />
           <View className="absolute bottom-1.5 inset-x-1.5">
-            <SourceBadge availability={availability} />
+            <SourceBadge onCover availability={availability} />
           </View>
         </View>
         <Text numberOfLines={2} className="text-detail text-paper">

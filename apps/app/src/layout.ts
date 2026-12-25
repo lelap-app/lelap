@@ -17,6 +17,7 @@ import { Dimensions, I18nManager, useWindowDimensions } from 'react-native';
 
 import { db } from './db';
 import * as fold from './platform/fold';
+import { useFontScale } from './platform/fontScale';
 import { profileId } from './profile';
 
 /** True on tablets and desktop browsers, where the tabs are a rail and the player sits beside the list. */
@@ -24,6 +25,9 @@ export function useWide(): boolean {
   const { width, height } = useWindowDimensions();
   return isWide(width, height);
 }
+
+/** True once text is so large that lines wrap and rows stack instead of cutting text off (M42). */
+export const useLargeText = (): boolean => useFontScale() >= 1.3;
 
 /** A page of text and buttons on a wide screen: a readable column in the middle. */
 export const READABLE = { width: '100%', maxWidth: 720, alignSelf: 'center' } as const;

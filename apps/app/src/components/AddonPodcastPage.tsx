@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useArtwork } from '../addons';
 import { formatDate, formatDuration } from '../format';
 import { t } from '../i18n';
-import { READABLE, useWide } from '../layout';
+import { READABLE, useLargeText, useWide } from '../layout';
 import { openItem } from '../navigation';
 import { BookCover } from './BookCover';
 import { ScreenHeader } from './ScreenHeader';
@@ -44,6 +44,7 @@ export function AddonPodcastPage({
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const wide = useWide();
+  const large = useLargeText();
   const artwork = useArtwork({ id: meta.id, type: meta.type, cover: meta.cover });
   return (
     <FlatList
@@ -95,7 +96,7 @@ export function AddonPodcastPage({
               {e.title}
             </Text>
             {line !== '' && (
-              <Text numberOfLines={1} className="text-detail text-muted">
+              <Text numberOfLines={large ? undefined : 1} className="text-detail text-muted">
                 {line}
               </Text>
             )}

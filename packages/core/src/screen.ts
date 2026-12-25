@@ -14,6 +14,16 @@ export function fontScaleOf(rootFontSize: string): number {
   return size > 0 ? size / 16 : 1;
 }
 
+/** At this scale “Podcasts” still fits below its icon, in a fifth of a window this wide. */
+const TAB_LABEL_MAX_SCALE = 1.3;
+const TAB_LABEL_WIDTH = 360;
+
+/** How much a tab's label grows with the font size: only as long as the whole word fits. */
+export function tabLabelScale(width: number, fontScale: number): number {
+  const room = TAB_LABEL_MAX_SCALE * Math.min(1, width / TAB_LABEL_WIDTH);
+  return Math.min(fontScale, Math.max(1, room));
+}
+
 /** The player beside the list: about a third of the window, never cramped or sprawling. */
 export function playerPaneWidth(width: number): number {
   return Math.round(Math.min(440, Math.max(340, width * 0.36)));

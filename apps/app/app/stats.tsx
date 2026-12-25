@@ -158,8 +158,8 @@ export default function StatsScreen() {
           style={{ borderColor: palette.border }}
           className="mt-6 gap-2 rounded-xl border p-4"
         >
-          <View className="flex-row items-baseline justify-between">
-            <Text style={{ color: palette.text }} className="font-semibold">
+          <View className="flex-row items-baseline justify-between gap-3">
+            <Text style={{ color: palette.text }} className="shrink font-semibold">
               {t('Finished this year')}
             </Text>
             <Text style={{ color: palette.accentText }} className="text-detail">
@@ -241,7 +241,7 @@ export default function StatsScreen() {
                 style={{ borderColor: palette.border }}
                 className="mb-2 min-h-12 flex-row items-center justify-between rounded-xl border px-4 py-3"
               >
-                <Text style={{ color: palette.text }} className="font-semibold">
+                <Text style={{ color: palette.text }} className="shrink font-semibold">
                   {t('{year} in sound', { year: String(year) })}
                 </Text>
                 <Icon name="forward" size={20} color={palette.secondary} />

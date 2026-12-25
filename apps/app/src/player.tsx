@@ -80,6 +80,7 @@ import { db, newId } from './db';
 import { logCaught } from './diagnostics';
 import { foldHistory, logged, playPause as logPlayPause, pruneOldHistory } from './history';
 import { subscribeLanguage } from './i18n';
+import { bookReader } from './libraryBooks';
 import { pickEpisodeFile } from './episodeFiles';
 import { chapterImagesRead } from './podcasting';
 import * as audio from './platform/audio';
@@ -897,7 +898,7 @@ async function sendQueue(): Promise<void> {
  */
 async function syncCar(): Promise<void> {
   if (playerProfile() !== profileId) return;
-  const shelves = carShelves(db, profileId);
+  const shelves = carShelves(db, profileId, bookReader);
   const loaded = (await audio.getState()).bookId;
   // A book often sits on several shelves and lists; each is read once.
   const read = new Map<string, audio.BookLoad | null>();
@@ -912,7 +913,7 @@ async function syncCar(): Promise<void> {
   const loads = (ids: string[]) =>
     ids.map((id) => once(id, { following: false })).filter((b): b is audio.BookLoad => b !== null);
   // A list's items hand over to the next one, as when it plays in the app (M119).
-  const lists = carLists(db, profileId).map((list) => ({
+  const lists = carLists(db, profileId, bookReader).map((list) => ({
     id: list.id,
     title: list.name,
     keepsFinished: list.keepFinished,
