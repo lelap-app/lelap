@@ -38,7 +38,7 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '../i18n';
-import { READABLE, useWide } from '../layout';
+import { READABLE, useLargeText, useWide } from '../layout';
 import { openPlayer } from '../navigation';
 import { showAlert } from '../dialog';
 import { PreparingPanel, showGone, streamState, usePreparing } from './Preparing';
@@ -683,6 +683,7 @@ function SourceRow({
   details: string;
   onPress: () => void;
 }) {
+  const large = useLargeText();
   const colors = useColors();
   return (
     <Pressable
@@ -701,7 +702,7 @@ function SourceRow({
         <Text numberOfLines={2} className={selected ? 'text-paper' : 'text-soft'}>
           {label}
         </Text>
-        <Text numberOfLines={1} className="text-caption text-muted">
+        <Text numberOfLines={large ? undefined : 1} className="text-caption text-muted">
           {details}
         </Text>
       </View>

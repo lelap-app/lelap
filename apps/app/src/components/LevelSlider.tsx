@@ -65,7 +65,7 @@ export function LevelSlider({
   return (
     <View className="gap-1">
       <View className="flex-row items-center justify-between gap-4">
-        <Text className="text-body text-paper">{label}</Text>
+        <Text className="shrink text-body text-paper">{label}</Text>
         {/* The slider itself reads the value out, so this is for the eyes only. */}
         <Text
           importantForAccessibility="no-hide-descendants"

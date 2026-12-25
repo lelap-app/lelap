@@ -50,8 +50,13 @@ export function bookIndex(
   profileId: string,
   show: HiddenFilter = 'all',
 ): Map<string, LibraryBook[]> {
+  return indexBooks(listAllBooks(db, profileId, show));
+}
+
+/** `bookIndex` from books already read. */
+export function indexBooks(all: LibraryBook[]): Map<string, LibraryBook[]> {
   const index = new Map<string, LibraryBook[]>();
-  for (const book of listAllBooks(db, profileId, show)) {
+  for (const book of all) {
     if (book.source === 'feed' || book.missing) continue;
     const key = titleKey(book.title);
     index.set(key, [...(index.get(key) ?? []), book]);

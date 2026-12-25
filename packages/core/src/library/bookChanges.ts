@@ -94,6 +94,11 @@ export type LibraryBooks = {
   read(profileId: string): LibraryBook[];
 };
 
+/** Reads every book at each call, for a caller without the app's one reader. */
+export const unsharedBooks = (db: Db): LibraryBooks => ({
+  read: (profileId) => listAllBooks(db, profileId),
+});
+
 export function libraryBooks(db: Db): LibraryBooks {
   let profile: string | null = null;
   let seen = 0;

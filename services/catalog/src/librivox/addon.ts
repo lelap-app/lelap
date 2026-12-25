@@ -9,7 +9,7 @@ import {
 } from '@lelap/sdk';
 
 import { fetchWork, authorNames, workIdOf } from '../openlibrary';
-import { searchWords } from '../text';
+import { archiveWords } from '../text';
 import { TTL, type Upstream } from '../upstream';
 import {
   genreQuery,
@@ -96,10 +96,13 @@ export function createLibrivoxAddon(upstream: Upstream): Addon {
   const workStreams = async (workId: string): Promise<Stream[]> => {
     const work = await fetchWork(upstream, workId);
     if (!work?.title) return [];
-    const titleWords = searchWords(work.title, 10).filter((word) => !STOP_WORDS.has(word));
+    // Open Library adds notes such as "[12 stories]", which no recording has in its title.
+    const plain = work.title.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ');
+    const title = archiveWords(plain).length > 0 ? plain : work.title;
+    const titleWords = archiveWords(title, 10).filter((word) => !STOP_WORDS.has(word));
     if (titleWords.length === 0) return [];
     const [author] = await authorNames(upstream, work, 1);
-    const surname = searchWords(author ?? '').slice(-1);
+    const surname = archiveWords(author ?? '').slice(-1);
     const data = await upstream.json(
       searchUrl({
         query: lookupQuery(titleWords, surname),
@@ -125,7 +128,7 @@ export function createLibrivoxAddon(upstream: Upstream): Addon {
         let query: string;
         let sort: string | undefined;
         if (id === 'search') {
-          const words = searchWords(extra.search ?? '');
+          const words = archiveWords(extra.search ?? '');
           if (words.length === 0) return { metas: [], cacheMaxAge: TTL.catalog };
           query = wordsQuery(words);
         } else {

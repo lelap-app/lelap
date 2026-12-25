@@ -143,14 +143,23 @@ const keyOf = (meta: { type: string; id: string }) => `${meta.type}\n${meta.id}`
 const workOf = (meta: MetaPreview) =>
   `${recordingKey(meta.name)}\n${meta.author ? authorKey(meta.author) : ''}`;
 
-function isOwned(meta: MetaPreview, owned: Owned): boolean {
-  if (owned.keys.has(keyOf(meta))) return true;
-  const title = recordingKey(meta.name);
-  return owned.books.some(
-    (b) =>
-      recordingKey(b.title) === title &&
-      (b.author === null || !meta.author || sameAuthor(b.author, meta.author)),
-  );
+/**
+ * Whether the library has an item. The titles are folded once into an index: with 10,000 books,
+ * folding them again for every item held Home up for seconds at each library change.
+ */
+function ownedLookup(owned: Owned): (meta: MetaPreview) => boolean {
+  const authors = new Map<string, (string | null)[]>();
+  for (const { title, author } of owned.books) {
+    const key = recordingKey(title);
+    const same = authors.get(key);
+    if (same) same.push(author);
+    else authors.set(key, [author]);
+  }
+  return (meta) =>
+    owned.keys.has(keyOf(meta)) ||
+    (authors.get(recordingKey(meta.name)) ?? []).some(
+      (author) => author === null || !meta.author || sameAuthor(author, meta.author),
+    );
 }
 
 function genreHits(genres: string[], text: Set<string>): number {
@@ -197,11 +206,13 @@ function score(
  */
 export function recommend(input: RecommendInput): SuggestionRow[] {
   const { seeds, owned, authorListening, maxRows = 2, perRow = 12 } = input;
+  if (seeds.length === 0 || input.candidates.length === 0) return [];
+  const isOwned = ownedLookup(owned);
   // The first copy of an item wins; catalogs often share books.
   const seen = new Set<string>();
   const candidates = input.candidates.filter((c) => {
     const keys = [keyOf(c.meta), workOf(c.meta)];
-    if (c.meta.type !== 'audiobook' || keys.some((k) => seen.has(k)) || isOwned(c.meta, owned)) {
+    if (c.meta.type !== 'audiobook' || keys.some((k) => seen.has(k)) || isOwned(c.meta)) {
       return false;
     }
     for (const k of keys) seen.add(k);

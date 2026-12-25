@@ -452,7 +452,7 @@ export function FolderPodcastPage({ id, onBack }: { id: string; onBack: () => vo
                     accessibilityLabel={playedText(played, episodes.length)}
                   >
                     <View className="flex-row items-baseline justify-between gap-3">
-                      <Text className="text-body font-semibold text-paper">
+                      <Text className="shrink text-body font-semibold text-paper">
                         {playedText(played, episodes.length)}
                       </Text>
                       {leftMs > 0 && (

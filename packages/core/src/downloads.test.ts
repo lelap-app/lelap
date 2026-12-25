@@ -124,6 +124,15 @@ describe('downloads', () => {
     });
   });
 
+  it('records the size on disk when the add-on gave none', () => {
+    const bookId = add(db);
+    requestDownload(db, { ...planDownload(db, bookId), bytesTotal: 0 }, null, 10);
+    const files = ['001.mp3', '002.mp3'];
+    const done = status(bookId, { state: 'done', bytesTotal: 0, bytesDone: 4200, files });
+    applyDownloadStatuses(db, DIR, [done], 20);
+    expect(listDownloads(db)[0]?.bytesTotal).toBe(4200);
+  });
+
   it('refuses local books and streams that may not be downloaded', () => {
     const local = seedBook(db, 'primary:Audiobooks/Dune', [{ location: 'a', durationMs: 1 }]);
     expect(() => planDownload(db, local)).toThrow('already on the phone');

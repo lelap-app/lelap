@@ -9,6 +9,7 @@ import {
   type Fold,
   foldLayout,
   sideOfFold,
+  tabLabelScale,
   toolsInOneRow,
   fontScaleOf,
   insetsBeside,
@@ -411,5 +412,21 @@ describe('toolsInOneRow', () => {
   });
   it('leaves room for More however little fits', () => {
     expect(toolsInOneRow(usual, 1)).toEqual([]);
+  });
+});
+
+describe('tabLabelScale', () => {
+  it('follows the font size while a label has room', () => {
+    expect(tabLabelScale(411, 1)).toBe(1);
+    expect(tabLabelScale(411, 1.15)).toBe(1.15);
+  });
+  it('stops where “Podcasts” still fits a fifth of the window', () => {
+    expect(tabLabelScale(411, 2)).toBe(1.3);
+    expect(tabLabelScale(360, 2)).toBe(1.3);
+    expect(tabLabelScale(320, 2)).toBeCloseTo(1.156, 2);
+  });
+  it('never makes a label smaller than usual', () => {
+    expect(tabLabelScale(240, 2)).toBe(1);
+    expect(tabLabelScale(240, 0.85)).toBe(0.85);
   });
 });

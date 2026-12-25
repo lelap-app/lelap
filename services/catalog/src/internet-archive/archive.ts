@@ -136,7 +136,7 @@ export function searchUrl({ scope, words, sort, rows, page }: SearchQuery): stri
   return `${ARCHIVE}/advancedsearch.php?${params}`;
 }
 
-/** Every word in the title, the creator or the subjects; words come from `searchWords`. */
+/** Every word in the title, the creator or the subjects; words come from `archiveWords`. */
 export function wordsQuery(words: string[]): string {
   return words.map((word) => `(title:${word} OR creator:${word} OR subject:${word})`).join(' AND ');
 }

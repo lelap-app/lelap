@@ -5,6 +5,7 @@ import type { WorkRef } from './addons/availability';
 import { addStreamedBook } from './addons/streamed';
 import { coverBadges, listeningLookup } from './badges';
 import type { Db } from './db';
+import { libraryBooks } from './library/bookChanges';
 import { setFinished } from './library/queries';
 import { DEFAULT_PROFILE_ID as ME } from './profiles';
 import { books, progress } from './schema';
@@ -119,6 +120,13 @@ describe('listeningLookup', () => {
     });
     // Podcasts are never matched by title.
     expect(lookup({ type: 'podcast', id: 'pi:1', name: 'Dune' })).toBeNull();
+  });
+
+  it('takes books already read instead of reading the library again', () => {
+    place(stream('librivox:walden', 'Walden', 'b1'), 250);
+    const walden = work('librivox:walden', 'Walden');
+    expect(listeningLookup(db, ME, libraryBooks(db))(walden)).toMatchObject({ progress: 0.25 });
+    expect(listeningLookup(db, ME, { read: () => [] })(walden)).toBeNull();
   });
 
   it('keeps each profile’s own state', () => {

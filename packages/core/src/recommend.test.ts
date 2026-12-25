@@ -99,6 +99,29 @@ describe('recommend', () => {
     ).toEqual(['lv:8']);
   });
 
+  it('reads each title of the library once, however many items the catalogs have', () => {
+    let reads = 0;
+    const book = (title: string) => ({
+      author: 'Someone Else',
+      get title() {
+        reads += 1;
+        return title;
+      },
+    });
+    const run = (seeds: Seed[]) =>
+      recommend({
+        seeds,
+        candidates: pool,
+        owned: { keys: new Set(), books: Array.from({ length: 50 }, (_, i) => book(`Book ${i}`)) },
+        authorListening: new Map(),
+      });
+    expect(run([seed('Persuasion', 'Jane Austen')])[0]?.items).toHaveLength(2);
+    expect(reads).toBe(50);
+    // Nothing finished yet: no rows, so nothing to read the library for.
+    expect(run([])).toEqual([]);
+    expect(reads).toBe(50);
+  });
+
   it('is quick with a title made to be slow', () => {
     const title = '('.repeat(50_000);
     const started = performance.now();

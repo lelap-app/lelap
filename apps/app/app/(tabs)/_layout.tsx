@@ -1,5 +1,5 @@
 // The five tabs and their bar: Home, Discover, Search, Podcasts and Library.
-import { needsFirstStart } from '@lelap/core';
+import { needsFirstStart, tabLabelScale } from '@lelap/core';
 import { Redirect } from 'expo-router';
 import { BottomTabBar, Tabs } from 'expo-router/js-tabs';
 import { useState } from 'react';
@@ -27,10 +27,8 @@ const LABEL_GROWTH = 16;
 // Library; a little more room keeps it whole.
 const WEB_EXTRA = Platform.OS === 'web' ? 4 : 0;
 
-// The bar's own label sizes, below the icon and beside it. The web draws them in fixed pixels.
+// The bar's own label sizes, below the icon and beside it. A label below has a fifth of the window.
 const LABEL = { below: 10, beside: 13, besideLine: 24 };
-// Below the icon a label has a fifth of the window; past this “Podcasts” is cut off at 360 pixels.
-const LABEL_MAX_SCALE = 1.3;
 
 const ICONS: Record<string, IconName> = {
   index: 'home',
@@ -65,9 +63,13 @@ export default function TabsLayout() {
           tabBarLabelPosition: beside ? 'beside-icon' : 'below-icon',
           tabBarLabelStyle: beside
             ? { fontSize: LABEL.beside * fontScale, lineHeight: LABEL.besideLine * fontScale }
-            : { fontSize: LABEL.below * Math.min(fontScale, LABEL_MAX_SCALE) },
+            : { fontSize: LABEL.below * tabLabelScale(width, fontScale) },
         } as const)
-      : {};
+      : ({
+          // The size is worked out here, so Android doesn't scale it once more.
+          tabBarAllowFontScaling: false,
+          tabBarLabelStyle: { fontSize: LABEL.below * tabLabelScale(width, fontScale) },
+        } as const);
   if (firstStart) return <Redirect href="/welcome" />;
   return (
     <Tabs

@@ -68,9 +68,9 @@ export function CatalogRow({
       <Pressable
         onPress={onMore}
         accessibilityRole="button"
-        className="min-h-12 flex-row items-center justify-between px-4"
+        className="min-h-12 flex-row items-center justify-between gap-2 px-4"
       >
-        <Text className="text-section font-semibold text-paper">
+        <Text className="shrink text-section font-semibold text-paper">
           {title ?? catalogRef.catalog.name}
         </Text>
         <View className="flex-row items-center">

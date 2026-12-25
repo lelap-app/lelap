@@ -36,7 +36,7 @@ import { FlatList, Linking, Platform, Pressable, ScrollView, Text, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '../i18n';
-import { READABLE, useWide } from '../layout';
+import { READABLE, useLargeText, useWide } from '../layout';
 import { openPlayer } from '../navigation';
 import { showAlert } from '../dialog';
 import { type Action, ActionSheet } from './ActionSheet';
@@ -332,6 +332,7 @@ export function PodcastPage({
   onBack: () => void;
   column?: boolean;
 }) {
+  const large = useLargeText();
   const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -722,7 +723,7 @@ export function PodcastPage({
                   >
                     {e.title}
                   </Text>
-                  <Text numberOfLines={1} className="text-detail text-muted">
+                  <Text numberOfLines={large ? undefined : 1} className="text-detail text-muted">
                     {episodeStatus(e, isNewEpisode(e, seenAt))}
                   </Text>
                   {e.extras?.location &&

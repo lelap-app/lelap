@@ -4,8 +4,9 @@ import { eq } from 'drizzle-orm';
 
 import { type WorkRef, workKey } from './addons/availability';
 import type { Db } from './db';
-import { findBook, titleKey } from './importers/match';
-import { bookFraction, type LibraryBook, listAllBooks } from './library/queries';
+import { findBook, indexBooks } from './importers/match';
+import { type LibraryBooks, unsharedBooks } from './library/bookChanges';
+import { bookFraction, type LibraryBook } from './library/queries';
 import { books } from './schema';
 
 /** What this profile has done with an item: finished it, or got `progress` (0 to 1) into it. */
@@ -64,19 +65,14 @@ const ADDON_LOCATION = /^addon:([^:]+):(.+)$/;
 export function listeningLookup(
   db: Db,
   profileId: string,
+  library: LibraryBooks = unsharedBooks(db),
 ): (work: WorkRef) => ListeningState | null {
   let loaded: { byItem: Map<string, LibraryBook>; index: Map<string, LibraryBook[]> } | null = null;
   const load = () => {
     if (loaded) return loaded;
-    const all = listAllBooks(db, profileId);
+    const all = library.read(profileId);
     const byId = new Map(all.map((b) => [b.id, b]));
-    // The same index `bookIndex` builds, from the one read.
-    const index = new Map<string, LibraryBook[]>();
-    for (const book of all) {
-      if (book.source === 'feed' || book.missing) continue;
-      const key = titleKey(book.title);
-      index.set(key, [...(index.get(key) ?? []), book]);
-    }
+    const index = indexBooks(all);
     const byItem = new Map<string, LibraryBook>();
     const streamed = db
       .select({ id: books.id, location: books.location, addonItem: books.addonItem })

@@ -68,6 +68,10 @@ export function TextButton({
   );
 }
 
+// Android draws a switch 46 by 27 points and takes taps only there: a box a finger can hit, which
+// takes no more room in its row.
+const TARGET = { minHeight: 48, minWidth: 48, marginVertical: -10 } as const;
+
 // The web's switch is 40 by 20 in grey and teal: too small to hit and faint on the night theme.
 // There it is 48 by 24, with a muted track (5:1 on night) that turns to the accent when on, and a
 // thumb in the background's colour on a light theme. `activeThumbColor` is the web's own prop for
@@ -83,7 +87,7 @@ const webSwitch = ({
         thumbColor: dark ? colors.paper : colors.night,
         activeThumbColor: dark ? colors.paper : colors.night,
       }
-    : {};
+    : { style: TARGET };
 
 /** A switch named by its settings row, or by `accessibilityLabel` outside one. */
 export function Toggle(props: SwitchProps) {
