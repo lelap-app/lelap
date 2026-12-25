@@ -10,7 +10,7 @@ import { isHls, isLiveBook, nowPlayingLine, streamMime } from './live';
 import { DEFAULT_PROFILE_ID as ME } from './profiles';
 import { saveProgress } from './progress';
 import { scrobbleOutbox } from './schema';
-import { enqueueScrobble } from './scrobble';
+import { enqueueScrobble, scrobbleEventFor } from './scrobble';
 import { listeningRows, recordListening } from './stats';
 import { finishFromPlayer } from './upNext';
 
@@ -118,6 +118,13 @@ describe('live streams', () => {
     expect(send('progress')).toBeNull();
     expect(send('pause')).toBeNull();
     expect(db.select().from(scrobbleOutbox).all()).toHaveLength(1);
+  });
+
+  it('gives a start after a pause no place: a station is never carried on with', () => {
+    const { db, bookId } = addStation();
+    const event = scrobbleEventFor(db, { event: 'start', bookId, at: 5, positionMs: 171_353 });
+    expect(event?.positionMs).toBe(0);
+    expect(event?.resumed).toBeUndefined();
   });
 });
 
