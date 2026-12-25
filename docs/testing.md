@@ -276,3 +276,25 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   OPFS and service workers only in a persistent context (`launchPersistentContext`). Its Firefox
   ran a save's `export()` in 0.6 to 1.1 s, the same Firefox started plainly in 17 to 46 ms: time
   nothing in Firefox through Playwright.
+
+### Round 10 (2026-12-25)
+
+- **Build:** release builds of `main` after 0.1.7 with the fixes below added as they came, signed
+  with a throwaway key, on one Android 17 emulator at phone size. LibriVox books, and made-up tones
+  from an add-on, a feed and a WebDAV server on the same computer. Not on a real phone.
+- **Passed:** 17 checks: all that were open for an agent in M12, M15, M24, M32, M42 and M49, one in
+  M16 and one in M43. Two in M42 only with a fix below.
+- **Found and fixed:** at the largest font, cut tab labels, a word broken in two, “More” pushed off
+  the screen and details cut short; switches 27 dp high; LibriVox recordings not found for titles
+  with an apostrophe or a bracketed note (needs the services deployed); “0 kB on this phone” after
+  a download whose add-on gave no sizes; with 10,000 books, Home reading the whole library again
+  for every row and every suggestion, which held the app up for seconds after each start.
+- **Still open:** memory while scrolling 10,000 books, about 640 MB against 300 (M43); the cold start
+  on a phone, and a measure that tells pauses apart (M126); the car's shelves sent too often (M126,
+  Later).
+- **Not tried:** two emulators with one Subsonic server (M16), a real phone, `[cast]` and `[car]`.
+- **Notes:** a release build has no test library: pull `lelap.db` from a stopped app (`adb root`),
+  add the books with `seedBigLibrary` in a throwaway test, and push it back with the app's owner and
+  mode. A release build reaches an add-on over plain http only once its host was added as a server.
+  Android 17 needs `ACCESS_LOCAL_NETWORK` granted for servers on the computer. Give no numbers from
+  a busy Mac: with a load over 10 the same start took from 0.3 to 3.7 s.
