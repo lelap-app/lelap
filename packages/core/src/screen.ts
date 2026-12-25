@@ -333,3 +333,24 @@ export function shortcutFor(press: KeyPress): Shortcut | null {
     return null;
   return action;
 }
+
+/**
+ * The player's row of buttons, in points: four of `button` wide and Play between them. At the
+ * narrowest player pane (252 points inside its margins) Play gives way so the row stays inside.
+ */
+export function playerButtons(width: number): { button: number; play: number } {
+  if (width >= 304) return { button: 56, play: 80 };
+  return { button: 48, play: Math.max(56, Math.min(72, width - 4 * 48)) };
+}
+
+/** Five of the player's tools side by side, 76 points each, and a little for rounding to pixels. */
+const FIVE_TOOLS = 5 * 76 + 4;
+
+/**
+ * The cover beside the controls below a half-open fold, in points. `width` is the window's and
+ * `height` what the cover may fill. It leaves the controls (after the page's 24-point sides and the
+ * 32 between) room for the tools in one row; a second row would start below the screen.
+ */
+export function coverOnTable(width: number, height: number): number {
+  return Math.max(120, Math.min(320, height, width - 48 - 32 - FIVE_TOOLS));
+}

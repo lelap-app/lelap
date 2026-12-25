@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clampPane,
+  coverOnTable,
   columnsFor,
   DIVIDER_WIDTH,
   dragStep,
@@ -20,6 +21,7 @@ import {
   shortcutFor,
   sliderKey,
   stepSpeed,
+  playerButtons,
   zoneAt,
 } from './screen';
 
@@ -332,5 +334,35 @@ describe('fontScaleOf', () => {
   it('is 1 when the browser gives no size', () => {
     expect(fontScaleOf('')).toBe(1);
     expect(fontScaleOf('0px')).toBe(1);
+  });
+});
+
+describe('playerButtons', () => {
+  it('fits the row in the width it has, down to the narrowest player pane', () => {
+    // 300 points of pane minus 24 on each side.
+    for (const width of [252, 264, 280, 304, 340, 400]) {
+      const { button, play } = playerButtons(width);
+      expect(4 * button + play).toBeLessThanOrEqual(width);
+      expect(button).toBeGreaterThanOrEqual(48);
+    }
+  });
+  it('keeps the usual sizes where there is room', () => {
+    expect(playerButtons(312)).toEqual({ button: 56, play: 80 });
+    expect(playerButtons(280)).toEqual({ button: 48, play: 72 });
+  });
+});
+
+describe('coverOnTable', () => {
+  it('leaves the controls room for five tools side by side on an unfolded phone', () => {
+    // A Pixel Fold half open on a table: 701 points wide, 420 below the hinge.
+    const cover = coverOnTable(701, 348);
+    // A little over 5 × 76, since whole pixels can take a fraction of a point away.
+    expect(701 - 48 - 32 - cover).toBeGreaterThan(381);
+    expect(cover).toBeGreaterThan(230);
+  });
+  it('stays within the height, 320 points and a readable size', () => {
+    expect(coverOnTable(1200, 280)).toBe(280);
+    expect(coverOnTable(1200, 500)).toBe(320);
+    expect(coverOnTable(600, 100)).toBe(120);
   });
 });
