@@ -232,3 +232,26 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   Folding shut locks the phone. Gradle doesn't see a change in `packages/core` alone: add
   `:app:createBundleReleaseJsAndAssets --rerun`, or the APK keeps the old JavaScript. Changing
   `wm density` while the app is open leaves text cut until it restarts.
+
+### Round 9 (2026-12-25)
+
+- **Build:** release builds of `main` after 0.1.7 with the fixes below added as they came, signed
+  with a throwaway key, on one Android 17 emulator at phone size. Everything played came from
+  stand-ins on the same computer: a podcast feed, an add-on with live stations and a lecture, and
+  WebDAV, SMB and SFTP servers, all with made-up tones. Not on a real phone.
+- **Passed:** 19 checks: all that were open for an agent in M103, M121, M145, M146 and M154. Three of
+  them only with a fix below: the late transcript, the SFTP server's second address and the live
+  station in the media controls and on the widget.
+- **Found and fixed:** an episode waiting in Up Next, or on the car's shelves, kept the file of an
+  earlier Episode file choice; a failed episode download showed neither that it failed nor a way to
+  try again on the show's page, and held on to its file after another was chosen; a transcript an
+  add-on adds later was kept only on Play or Download, not when its page was opened; a book whose
+  server stopped answering moved to the other address but stayed paused; a live station's name was
+  missing in the media controls, its widget had skip buttons that did nothing, and its `start` event
+  after a pause carried a place.
+- **Still open:** Play on an episode played to its end finishes it again at once (M121, Later).
+- **Not tried:** the real feeds, stations and lectures the checks name, a real phone, `[cast]` and
+  `[car]`.
+- **Notes:** `uiautomator dump` hangs while the player ticks: pause first. Removing the task with
+  `am stack remove` leaves the service playing, as a swipe from recents does. To see a server's
+  address change, start the away server only once the book plays from home: Lelap asks both at start.
