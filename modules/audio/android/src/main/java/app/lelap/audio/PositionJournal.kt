@@ -90,6 +90,8 @@ data class JournalEntry(
   val pausedAt: Long? = null,
   /** Who listened; null in a journal written before places carried it. */
   val profileId: String? = null,
+  /** The book had played to its end there, whatever length its file is said to have. */
+  val ended: Boolean = false,
 ) {
   /** Where the pause before resuming from this entry began, for smart rewind. */
   val pauseStartedAt: Long
@@ -131,10 +133,11 @@ object PositionJournal {
     positionMs: Long,
     now: Long,
     pausedAt: Long? = null,
+    ended: Boolean = false,
   ): JournalEntry? {
     val file = playlist?.files?.getOrNull(index) ?: return null
     if (file.location != mediaId) return null
-    return JournalEntry(playlist.bookId, file.location, positionMs.coerceAtLeast(0L), now, pausedAt, playlist.profileId)
+    return JournalEntry(playlist.bookId, file.location, positionMs.coerceAtLeast(0L), now, pausedAt, playlist.profileId, ended)
   }
 
   /**
@@ -198,6 +201,7 @@ object PositionJournal {
     .put("savedAt", entry.savedAt)
     .put("pausedAt", entry.pausedAt ?: JSONObject.NULL)
     .put("profileId", entry.profileId ?: JSONObject.NULL)
+    .put("ended", entry.ended)
 
   private fun decodeEntryJson(e: JSONObject) = JournalEntry(
     e.getString("bookId"),
@@ -206,6 +210,7 @@ object PositionJournal {
     e.getLong("savedAt"),
     if (!e.has("pausedAt") || e.isNull("pausedAt")) null else e.getLong("pausedAt"),
     e.optStringOrNull("profileId"),
+    e.optBoolean("ended", false),
   )
 
   /** Keeps the last [max] places, so the app can fold each in when it next starts. */

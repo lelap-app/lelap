@@ -8,6 +8,7 @@ import * as Updates from 'expo-updates';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import updateHeaders from '../updateHeaders.json';
 import { distribution } from './config';
 import { formatDate } from './format';
 import { db } from './db';
@@ -26,7 +27,11 @@ function applyChannel(): void {
   const prerelease = (Constants.expoConfig?.version ?? '').includes('-');
   const beta = getSettings(db, profileId).betaUpdates || prerelease;
   try {
-    Updates.setUpdateRequestHeadersOverride({ 'expo-channel-name': beta ? 'beta' : 'production' });
+    // This replaces every header of the app config, so the empty ones there come along.
+    Updates.setUpdateRequestHeadersOverride({
+      ...updateHeaders,
+      'expo-channel-name': beta ? 'beta' : 'production',
+    });
   } catch {
     // Not supported where updates are off; the build's channel stays.
   }

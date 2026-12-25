@@ -249,9 +249,30 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   server stopped answering moved to the other address but stayed paused; a live station's name was
   missing in the media controls, its widget had skip buttons that did nothing, and its `start` event
   after a pause carried a place.
-- **Still open:** Play on an episode played to its end finishes it again at once (M121, Later).
+- **Fixed afterwards:** Play on an episode played to its end finished it again at once (M121, Later).
 - **Not tried:** the real feeds, stations and lectures the checks name, a real phone, `[cast]` and
   `[car]`.
 - **Notes:** `uiautomator dump` hangs while the player ticks: pause first. Removing the task with
   `am stack remove` leaves the service playing, as a swipe from recents does. To see a server's
   address change, start the away server only once the book plays from home: Lelap asks both at start.
+
+### Web round (2026-12-25)
+
+- **Build:** the live site and a local release build of `main` after 0.1.7, served with the build's
+  own headers, in Playwright's headless Chromium 160, Firefox 162 and WebKit 27.2 (Safari's engine)
+  on a Mac, each with an empty library. No phone. “Offline” meant the server, or the proxy in front
+  of the live site, was gone.
+- **Passed:** both checks that were open for the web app: M6 (Firefox and WebKit) and M126 (a save
+  doesn't stutter). The first only with the fix below.
+- **Found and fixed** in [#453](https://github.com/lelap-app/lelap/pull/453): in WebKit the web app opened once and never again (“The saved library lost
+  part 0.”), as each saved part held the whole database. Libraries saved that way open again.
+- **Offline:** the service worker registers, caches all 31 files and starts the app without a
+  network in all three browsers, on the live site and on the local build.
+- **Still open:** Safari 18.6 can't open the web app at all (M6, Later).
+- **Not tried:** Safari itself, an iPhone, and sound by ear.
+- **Notes:** in the Claude app's built-in browser `/sw.js` never registers (“An unknown error
+  occurred when fetching the script”), though it is served with status 200 and the right type. That
+  is the built-in browser, not Lelap: check offline support in an ordinary one. Playwright keeps
+  OPFS and service workers only in a persistent context (`launchPersistentContext`). Its Firefox
+  ran a save's `export()` in 0.6 to 1.1 s, the same Firefox started plainly in 17 to 46 ms: time
+  nothing in Firefox through Playwright.

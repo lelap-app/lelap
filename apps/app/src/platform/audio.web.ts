@@ -964,7 +964,9 @@ export async function play(): Promise<void> {
     await setPart(index, 0, true);
     return;
   }
-  if (ended) await setPart(0, book.skipIntroMs ?? 0, false);
+  // One episode from Up Next is the last of the files up to it (M158).
+  if (ended && book.alone) await setPart(book.files.length - 1, 0, false);
+  else if (ended) await setPart(0, book.skipIntroMs ?? 0, false);
   // An element that failed stays failed until it loads again.
   else if (element.error) await setPart(index, lastPositionMs, false);
   if (settings.smartRewind && pausedAt !== null) {

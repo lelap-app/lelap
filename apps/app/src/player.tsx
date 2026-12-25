@@ -28,6 +28,7 @@ import {
   showsAsPodcast,
   skipPlayedEpisode,
   startEpisode,
+  startsOver,
   stripExtension,
   toBookPosition,
   toFilePosition,
@@ -238,6 +239,8 @@ function savePlace(state: audio.PlayerState): boolean {
     if (arrived || Date.now() > movingTo.until) movingTo = null;
     else return false;
   }
+  // The end of a finished item is saved already; dated now it would look heard again after it.
+  if (state.ended && isFinished(db, playerProfile(), state.bookId)) return false;
   return saveProgress(
     db,
     playerProfile(),
@@ -313,7 +316,13 @@ async function askServerPlace(current: audio.PlayerState): Promise<void> {
 export async function playPause(playing: boolean): Promise<void> {
   if (!playing) {
     // Outside the queue of loads, so a tap never waits for one.
-    await audio.getState().then(askServerPlace).catch(logCaught);
+    await audio
+      .getState()
+      .then(async (current) => {
+        await askServerPlace(current);
+        await startOverIfFinished(current.bookId);
+      })
+      .catch(logCaught);
   }
   await logPlayPause(playing);
 }
@@ -339,6 +348,8 @@ export function reloadBook(bookId: string, evenWhilePlaying: boolean): Promise<v
       await audio.unload();
       return;
     }
+    // One that ended waits at its start from here on, which nobody listened to: not a place.
+    if (current.ended) playedThisSession.delete(bookId);
     await load(bookId, current.playing, true);
   });
 }
@@ -540,6 +551,25 @@ async function claimPlayer(): Promise<void> {
   setDeviceValue(db, PLAYER_PROFILE_KEY, profileId, Date.now());
 }
 
+/**
+ * A paused book that was finished since, here or on its server, goes back to its start before it
+ * plays. One that ended in the player starts over by itself.
+ */
+async function startOverIfFinished(bookId: string | null): Promise<void> {
+  const state = await audio.getState();
+  if (!bookId || state.bookId !== bookId || state.playing || state.ended || state.live) return;
+  // Another listener's book: [bookLoad] knows only the one listening now.
+  if (playerProfile() !== profileId) return;
+  // One episode from Up Next holds only the files up to it.
+  if (state.partCount !== getBook(db, profileId, bookId)?.files.length) return;
+  // A place the listener picked in the player after the finish counts.
+  const journal = await audio.takeJournal();
+  const movedAt = journal?.bookId === bookId ? journal.savedAt : 0;
+  await foldJournal(false);
+  const start = startsOver(db, profileId, bookId, movedAt) ? bookLoad(bookId) : null;
+  if (start) await audio.seekTo(start.startIndex, start.startPositionMs);
+}
+
 async function load(
   bookId: string,
   autoplay: boolean,
@@ -563,6 +593,7 @@ async function load(
   if (!force && loaded) {
     if (!autoplay) return;
     await askServerPlace(current);
+    await startOverIfFinished(bookId);
     await logged('play', audio.play);
     return;
   }
@@ -1071,6 +1102,21 @@ export function setBookAside(bookId: string, as: 'notStarted' | 'abandoned'): Pr
     }
     if (as === 'notStarted') markNotStarted(db, profileId, bookId, Date.now());
     else setAbandoned(db, profileId, bookId, true, Date.now());
+  });
+}
+
+/**
+ * A book or episode was marked finished: paused in the player it is emptied out, as a book set
+ * aside is, so the widget, headphones and lock screen don't go on part way in it. Its place stays,
+ * and one that plays goes on playing.
+ */
+export function emptyFinished(bookId: string): Promise<void> {
+  return enqueue(async () => {
+    const current = await audio.getState();
+    if (current.bookId !== bookId || current.playing || playerProfile() !== profileId) return;
+    await foldJournal(false);
+    playedThisSession.delete(bookId);
+    await audio.unload();
   });
 }
 

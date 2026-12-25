@@ -586,3 +586,4 @@ console.log(
 await import('./check-routes.mjs');
 await import('./check-background-entry.mjs');
 await import('./check-icon.mjs');
+await import('./check-update-headers.mjs');

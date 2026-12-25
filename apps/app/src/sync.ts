@@ -9,6 +9,7 @@ import {
   offerPairing,
   removedFromSync,
   resetSync,
+  startsOver,
   startSync,
   syncFailureEvent,
   syncNow,
@@ -94,6 +95,8 @@ async function pickOffer(result: SyncResult): Promise<void> {
   const next = continueListening(db, profileId);
   // Only for what this device is about to play: the loaded book or the Continue card.
   if (latest.bookId !== state.bookId && latest.bookId !== next?.id) return;
+  // Finished there: Play starts it over, so there is no place to go on from.
+  if (startsOver(db, profileId, latest.bookId)) return;
   if (state.bookId === latest.bookId) {
     const detail = getBook(db, profileId, latest.bookId);
     const before = detail?.files

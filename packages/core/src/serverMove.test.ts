@@ -22,4 +22,12 @@ describe('serverMove', () => {
     // The same place, reported a moment before the player settled.
     expect(serverMove(db, ME, { ...here, fileLocation: 'y', positionMs: 31_700 })).toBeNull();
   });
+
+  it('leaves a paused player where it is when the server’s place is the end', () => {
+    const db = createTestDb();
+    const bookId = seedBook(db, 'Long', [{ location: 'x', durationMs: 60_000 }]);
+    const here = { bookId, fileLocation: 'x', positionMs: 20_000, movedAt: 100 };
+    saveProgress(db, ME, { bookId, fileLocation: 'x', filePositionMs: 60_000, savedAt: 200 });
+    expect(serverMove(db, ME, here)).toBeNull();
+  });
 });
