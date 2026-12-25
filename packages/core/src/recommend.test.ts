@@ -71,6 +71,34 @@ describe('recommend', () => {
     expect(rows[0]?.items.map((m) => m.id)).toEqual(['ol:1', 'ol:3']);
   });
 
+  it('leaves out other recordings of the finished book', () => {
+    const items = (title: string, author: string, metas: MetaPreview[]) =>
+      recommend({
+        seeds: [seed(title, author)],
+        candidates: candidates(metas),
+        owned: { keys: new Set(), books: [{ title, author }] },
+        authorListening: new Map(),
+      }).flatMap((row) => row.items.map((m) => m.id));
+    expect(
+      items('Pride and Prejudice (version 2)', 'Jane Austen', [
+        meta('lv:1', 'Pride and Prejudice', 'Jane Austen'),
+        meta('lv:2', 'Pride and Prejudice (version 3)', 'Jane Austen'),
+        meta('lv:3', 'Pride and Prejudice (version 4- Dramatic Reading)', 'Jane Austen'),
+        meta('lv:4', 'Pride and Prejudice (Dramatic Reading)', 'Jane Austen'),
+        meta('lv:5', 'Pride and Prejudice (Unabridged)', 'Jane Austen'),
+        meta('lv:6', 'Emma (version 2)', 'Jane Austen'),
+        // One recording of a book is enough.
+        meta('lv:7', 'Emma', 'Jane Austen'),
+      ]),
+    ).toEqual(['lv:6']);
+    // A bracket that says which book it is stays part of the title.
+    expect(
+      items('Ghost Stories (Volume 1)', 'M. R. James', [
+        meta('lv:8', 'Ghost Stories (Volume 2)', 'M. R. James'),
+      ]),
+    ).toEqual(['lv:8']);
+  });
+
   it('changes with what was finished last', () => {
     const rows = recommend({
       seeds: [

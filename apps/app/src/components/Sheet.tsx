@@ -1,13 +1,25 @@
 // A bottom sheet over a dimmed backdrop, or a dialog in the middle on a wide screen.
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { sideOfFold } from '@lelap/core';
+import { createContext, type ReactNode, useContext } from 'react';
+import {
+  I18nManager,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '../i18n';
-import { useWide } from '../layout';
+import { useFold, useWide } from '../layout';
 import { useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { useReducedMotion } from './Motion';
+
+/** The side of a book fold a screen is on, so its sheets open there and not across the hinge. */
+export const FoldSide = createContext<'first' | 'second'>('first');
 
 /**
  * A bottom sheet over a dimmed backdrop; tapping the backdrop closes it. On a wide screen it is a
@@ -31,6 +43,13 @@ export function Sheet({
   const reduced = useReducedMotion();
   const wide = useWide();
   const colors = useColors();
+  const side = useContext(FoldSide);
+  const sideWidth = sideOfFold(useFold(), side, I18nManager.isRTL);
+  // `start` and `end` follow the reading direction, as the panes do.
+  const beside =
+    sideWidth === null
+      ? null
+      : ({ width: sideWidth, alignSelf: side === 'first' ? 'flex-start' : 'flex-end' } as const);
   const text = (
     <Text accessibilityRole="header" className="text-section font-semibold text-paper">
       {title}
@@ -68,7 +87,7 @@ export function Sheet({
         {wide ? (
           <View
             pointerEvents="box-none"
-            style={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }}
+            style={[{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }, beside]}
             className="flex-1 items-center justify-center px-6"
           >
             <View className="max-h-full w-full max-w-[480px] rounded-2xl bg-raised px-4 pb-4 pt-4">
@@ -78,7 +97,7 @@ export function Sheet({
           </View>
         ) : (
           <View
-            style={{ paddingBottom: insets.bottom + 12 }}
+            style={[{ paddingBottom: insets.bottom + 12 }, beside]}
             className="max-h-[70%] rounded-t-2xl bg-raised px-4 pt-4"
           >
             {heading}

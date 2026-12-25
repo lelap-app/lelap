@@ -8,6 +8,7 @@ import { playerProfile, usePlayerState } from '../player';
 import { profileId } from '../profile';
 import { Divider } from './Divider';
 import { PlayerView } from './PlayerView';
+import { FoldSide } from './Sheet';
 
 /**
  * The player beside the screens on a tablet or a desktop browser, while a book is loaded; its
@@ -32,7 +33,9 @@ export function PlayerPane() {
     <>
       {book ? null : <Divider pane="player" width={width} label={t('Player width')} />}
       <View style={{ width }} className="bg-night">
-        <PlayerView pane />
+        <FoldSide.Provider value="second">
+          <PlayerView pane />
+        </FoldSide.Provider>
       </View>
     </>
   );

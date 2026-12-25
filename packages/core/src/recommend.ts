@@ -131,17 +131,24 @@ function samePerson(a: string, b: string): boolean {
   return small.size > 0 && [...small].every((w) => large.has(w));
 }
 
+// A bracket about the recording, not the book: “(version 2)”, “(Dramatic Reading)”, “(Unabridged)”.
+const EDITION =
+  /\([^)]*\b(?:version|edition|dramatic reading|dramati[sz]ed|unabridged|abridged)\b[^)]*\)/gi;
+
+/** A title's key without its recording's note, so two recordings of one book agree. */
+const recordingKey = (title: string) => titleKey(title.replace(EDITION, ' '));
+
 const keyOf = (meta: { type: string; id: string }) => `${meta.type}\n${meta.id}`;
-// The same work under another add-on's ID.
+// The same work under another add-on's ID, or in another recording.
 const workOf = (meta: MetaPreview) =>
-  `${titleKey(meta.name)}\n${meta.author ? authorKey(meta.author) : ''}`;
+  `${recordingKey(meta.name)}\n${meta.author ? authorKey(meta.author) : ''}`;
 
 function isOwned(meta: MetaPreview, owned: Owned): boolean {
   if (owned.keys.has(keyOf(meta))) return true;
-  const title = titleKey(meta.name);
+  const title = recordingKey(meta.name);
   return owned.books.some(
     (b) =>
-      titleKey(b.title) === title &&
+      recordingKey(b.title) === title &&
       (b.author === null || !meta.author || sameAuthor(b.author, meta.author)),
   );
 }

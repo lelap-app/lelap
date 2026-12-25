@@ -21,6 +21,7 @@ import {
   removeFoundChapters,
   resetOwnChapters,
   coverOnTable,
+  toolsInOneRow,
   playerButtons,
 } from '@lelap/core';
 import { useRouter } from 'expo-router';
@@ -154,22 +155,29 @@ const TOOL_MIN_WIDTH = 76;
 /**
  * The tools under the controls: the few used while listening, and More for the rest. When they
  * don't fit side by side, as on a narrow phone or with large text, they wrap into rows of equal
- * count rather than cutting labels short.
+ * count rather than cutting labels short. With `oneRow` those that don't fit go under More instead.
  */
-function ToolRow({ tools }: { tools: (ToolProps & { key: string })[] }) {
+function ToolRow({
+  tools,
+  oneRow = false,
+}: {
+  tools: (ToolProps & { key: string })[];
+  oneRow?: boolean;
+}) {
   const dims = useWindowDimensions();
   const fontScale = useFontScale();
   const [more, setMore] = useState(false);
   // Until measured, about the screen less the page's sides.
   const [width, setWidth] = useState(dims.width - 48);
-  const rest = tools.filter((tool) => !tool.shown);
+  const fit = Math.max(1, Math.floor(width / (TOOL_MIN_WIDTH * Math.max(1, fontScale))));
+  const inRow = oneRow ? toolsInOneRow(tools, fit) : tools.filter((tool) => tool.shown);
+  const rest = tools.filter((tool) => !inRow.includes(tool));
   const row: (ToolProps & { key: string })[] = [
-    ...tools.filter((tool) => tool.shown),
+    ...inRow,
     ...(rest.length > 0
       ? [{ key: 'more', icon: 'more' as const, label: t('More'), onPress: () => setMore(true) }]
       : []),
   ];
-  const fit = Math.max(1, Math.floor(width / (TOOL_MIN_WIDTH * Math.max(1, fontScale))));
   const rows = Math.ceil(row.length / fit);
   const perRow = Math.ceil(row.length / rows);
   return (
@@ -705,6 +713,8 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
       )}
 
       <ToolRow
+        // A second row would start below a flip phone's screen, half open on a table.
+        oneRow={coverless}
         tools={(
           [
             {
