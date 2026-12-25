@@ -4,7 +4,7 @@ import {
   clampPane,
   columnsFor,
   DIVIDER_WIDTH,
-  dragStarts,
+  dragStep,
   type Fold,
   foldLayout,
   fontScaleOf,
@@ -289,10 +289,17 @@ describe('drag to a list', () => {
   });
 
   it('starts on Android after a short hold, before the menu', () => {
-    expect(dragStarts(100, 20, 0)).toBe(false);
-    expect(dragStarts(300, 2, 1)).toBe(false);
-    expect(dragStarts(300, 0, 8)).toBe(true);
-    expect(dragStarts(600, 0, 8)).toBe(false);
+    expect(dragStep(100, 2, 1)).toBe('wait');
+    expect(dragStep(300, 2, 1)).toBe('wait');
+    expect(dragStep(300, 0, 8)).toBe('drag');
+    expect(dragStep(600, 0, 8)).toBe('never');
+  });
+
+  it('leaves a press that moved early to the scroll or the swipe, however long it lasts', () => {
+    // A finger trembles a little as it lands.
+    expect(dragStep(60, 5, 0)).toBe('wait');
+    expect(dragStep(100, 20, 0)).toBe('never');
+    expect(dragStep(240, 0, -9)).toBe('never');
   });
 
   it('finds the list under the pointer', () => {
