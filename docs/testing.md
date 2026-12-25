@@ -273,4 +273,6 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
 - **Notes:** in the Claude app's built-in browser `/sw.js` never registers (“An unknown error
   occurred when fetching the script”), though it is served with status 200 and the right type. That
   is the built-in browser, not Lelap: check offline support in an ordinary one. Playwright keeps
-  OPFS and service workers only in a persistent context (`launchPersistentContext`).
+  OPFS and service workers only in a persistent context (`launchPersistentContext`). Its Firefox
+  ran a save's `export()` in 0.6 to 1.1 s, the same Firefox started plainly in 17 to 46 ms: time
+  nothing in Firefox through Playwright.
