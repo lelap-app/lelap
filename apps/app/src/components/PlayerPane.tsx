@@ -25,17 +25,12 @@ export function PlayerPane() {
   // Another profile's book stays loaded until this profile plays something; don't show it.
   const loaded = state.bookId !== null && state.partIndex >= 0 && playerProfile() === profileId;
   if (fold.kind === 'tabletop') return null;
-  if (fold.kind === 'book') {
-    return (
-      <View style={{ width }} className="bg-night">
-        <PlayerView pane />
-      </View>
-    );
-  }
-  if (!wide || !loaded) return null;
+  const book = fold.kind === 'book';
+  if (!book && (!wide || !loaded)) return null;
+  // One tree for both, so folding keeps the player: its cover, and a sheet left open.
   return (
     <>
-      <Divider pane="player" width={width} label={t('Player width')} />
+      {book ? null : <Divider pane="player" width={width} label={t('Player width')} />}
       <View style={{ width }} className="bg-night">
         <PlayerView pane />
       </View>
