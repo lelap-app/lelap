@@ -99,6 +99,18 @@ describe('recommend', () => {
     ).toEqual(['lv:8']);
   });
 
+  it('is quick with a title made to be slow', () => {
+    const title = '('.repeat(50_000);
+    const started = performance.now();
+    recommend({
+      seeds: [seed('Emma', 'Jane Austen')],
+      candidates: candidates([meta('x:1', title, 'Jane Austen')]),
+      owned: { keys: new Set(), books: [{ title: 'Emma', author: 'Jane Austen' }] },
+      authorListening: new Map(),
+    });
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
   it('changes with what was finished last', () => {
     const rows = recommend({
       seeds: [

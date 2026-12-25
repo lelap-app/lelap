@@ -14,9 +14,13 @@ const fold = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
+/** One bracket in a title. It stops at a second “(”, so a title full of them stays quick. */
+export const BRACKET = /\([^()]*\)/g;
+
 /** A title without its series note ("(Dune, #1)"), subtitle and leading article. */
 export function titleKey(title: string): string {
-  const main = title.replace(/\([^)]*#\s*\d[^)]*\)/g, '').split(/[:;]| - /)[0] ?? title;
+  const main =
+    title.replace(BRACKET, (b) => (/#\s*\d/.test(b) ? '' : b)).split(/[:;]| - /)[0] ?? title;
   return fold(main).replace(/^(the|a|an) /, '');
 }
 
