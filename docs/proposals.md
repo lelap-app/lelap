@@ -136,6 +136,31 @@ stand behind each request, so it belongs in a menu, not on the player. To settle
 timer must still stop it, and a repeated book must not be marked finished again on every round
 (“A finished book heard again” above touches the same place).
 
+### Clear finished books from Downloads
+
+From: the CPO, 2026-12-25, the thirteenth run
+Size: S
+
+A "Finished" group on the Downloads screen with one button, "Remove these (3.2 GB)". Played podcast
+episodes are already removed where auto-download is on; a finished book stays until it is removed by hand.
+For people who stream from a server or an add-on and download for the road.
+
+In the Audiobookshelf app the request for automatic removal
+([#293](https://github.com/advplyr/audiobookshelf-app/issues/293)) has been open since 2022 with 46 thumbs up,
+some of them about podcasts, and a related one
+([#774](https://github.com/advplyr/audiobookshelf-app/issues/774)) has 17.
+[Absorb](https://github.com/pounat/absorb) removes a book as soon as it is finished, and a listener who fell
+asleep near the end lost theirs ([#353](https://github.com/pounat/absorb/issues/353)).
+
+A button and not a switch, because a download can be the only copy left. Leave out of the group:
+
+- a book or part that is gone from its server (`missingSince`), or whose add-on no longer offers it;
+- a book another profile is partway through, as downloads are shared;
+- a book downloaded or played again after it was finished, since the finished mark stays (M79).
+
+It only ever touches what Lelap downloaded, never the listener's own files. An automatic version, some days
+after the end, would be M and can wait until someone asks.
+
 ## Turned down
 
 ### BookBrainz
