@@ -68,6 +68,16 @@ const chunksOf = (bytes: Uint8Array, size: number): Uint8Array[] => {
 };
 
 /**
+ * A chunk file’s own bytes, or null when they aren’t there. Older builds in WebKit saved the whole
+ * file as it was then in each chunk file, so there the chunk sits at its place in the file.
+ */
+function ownPart(file: Uint8Array, start: number, length: number): Uint8Array | null {
+  if (file.length === length) return file;
+  if (file.length <= length || file.length < start + length) return null;
+  return file.subarray(start, start + length);
+}
+
+/**
  * A chunk's fingerprint: a murmur3-style and an xxHash-style 32-bit hash, which mix differently,
  * so a change has to fool both. Not for anything an attacker controls; only for noticing change.
  */
@@ -147,8 +157,9 @@ export class ChunkedFile {
         const i = from + j;
         const start = i * manifest.chunkBytes;
         const length = Math.min(manifest.chunkBytes, manifest.size - start);
-        if (!chunk || chunk.length !== length) throw new Error(`The saved library lost part ${i}.`);
-        bytes.set(chunk, start);
+        const part = chunk && ownPart(chunk, start, length);
+        if (!part) throw new Error(`The saved library lost part ${i}.`);
+        bytes.set(part, start);
       }
     }
     // A manifest made with another chunk size is rewritten in full on the next save.
@@ -183,7 +194,8 @@ export class ChunkedFile {
         names.push(old);
       } else {
         const name = `${i}.${generation}`;
-        await this.store.write(name, chunk);
+        // A copy: WebKit writes a view's whole buffer, here all of the file, not the part it shows.
+        await this.store.write(name, chunk.slice());
         names.push(name);
         bytesWritten += chunk.length;
         chunksWritten++;

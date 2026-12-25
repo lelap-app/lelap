@@ -66,6 +66,46 @@ describe('ChunkedFile', () => {
     expect(await file.save(bytes)).toEqual({ chunksWritten: 1, bytesWritten: 16 });
   });
 
+  it('gives the store bytes of their own, not a view into the whole file', async () => {
+    const { store } = memoryStore();
+    const lengths: [number, number][] = [];
+    const write = store.write;
+    store.write = (name, bytes) => {
+      if (name !== MANIFEST) lengths.push([bytes.length, bytes.buffer.byteLength]);
+      return write(name, bytes);
+    };
+    await new ChunkedFile(store, 16).save(filled(40, 1));
+    expect(lengths).toEqual([
+      [16, 16],
+      [16, 16],
+      [8, 8],
+    ]);
+  });
+
+  it('reads a library whose parts each hold the whole file, as WebKit saved them', async () => {
+    const { store, files } = memoryStore();
+    const bytes = filled(100, 1);
+    await new ChunkedFile(store, 16).save(bytes);
+    // An older save's part: its own piece is right, the rest is from then, and longer.
+    const older = filled(120, 7);
+    older.set(bytes.subarray(16, 32), 16);
+    for (const name of files.keys()) {
+      if (name !== MANIFEST) files.set(name, name === '1.1' ? older : bytes.slice());
+    }
+    const file = new ChunkedFile(store, 16);
+    expect(await file.load()).toEqual(bytes);
+    expect(await file.save(bytes)).toEqual({ chunksWritten: 0, bytesWritten: 0 });
+  });
+
+  it('refuses a part that is too short, or too long to be the whole file', async () => {
+    for (const length of [15, 17, 31]) {
+      const { store, files } = memoryStore();
+      await new ChunkedFile(store, 16).save(filled(100, 1));
+      files.set('1.1', filled(length, 1));
+      await expect(new ChunkedFile(store, 16).load()).rejects.toThrow('part 1');
+    }
+  });
+
   it('gives way between every few chunks, and only there', async () => {
     const { store } = memoryStore();
     let pauses = 0;
