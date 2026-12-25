@@ -347,8 +347,9 @@ A release tag (`v1.2.3`, or `v1.2.3-beta.4` for a beta):
    so this job may read the pnpm and Gradle caches that runs on `main` saved
    (`.github/actions/unsigned-apk`) and nothing else writes. A pull request's or a tag's own
    caches are invisible to other runs.
-3. **Approval:** jobs in the `release` environment wait for a maintainer; it holds the signing
-   keys and only tags can use it.
+3. **Approval:** a maintainer approves once, in the `approve` job (`release-approval` environment).
+   Every job that uses the `release` environment waits for it; that one holds the signing keys and
+   only tags can use it.
 4. **Sign:** the direct and the F-Droid APKs in parallel. Each APK's SHA-256 must match what the
    build job reported; `zipalign` checks the alignment, `apksigner` signs
    (`scripts/sign-apks.sh`), and each APK is attested. Signing only adds the signature block, so
@@ -374,11 +375,11 @@ read. The updater takes the first of `Build.SUPPORTED_ABIS` the release has an A
 
 ### Triggers and secrets
 
-| Trigger        | Runs                                                                                        | Secrets                         |
-| -------------- | ------------------------------------------------------------------------------------------- | ------------------------------- |
-| Pull request   | Check, test, build; no deploys                                                              | None                            |
-| Push to `main` | Deploy site, web app and services; sync to staging                                          | `web` environment               |
-| Tag `v*`       | Sign APK, R2 and GitHub Releases, OTA bundle, Docker images, provenance; sync to production | `release` environment, approval |
+| Trigger        | Runs                                                                                        | Secrets                             |
+| -------------- | ------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Pull request   | Check, test, build; no deploys                                                              | None                                |
+| Push to `main` | Deploy site, web app and services; sync to staging                                          | `web` environment                   |
+| Tag `v*`       | Sign APK, R2 and GitHub Releases, OTA bundle, Docker images, provenance; sync to production | `release` environment, one approval |
 
 Environments over time (dev, production, previews, staging, beta) are in
 [`roadmap.md`](roadmap.md#environments).

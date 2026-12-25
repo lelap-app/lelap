@@ -25,7 +25,7 @@ or a previous description.
 | SDK                  | Released on its own through Changesets and `sdk.yml`, not by the app tag. See `packages/sdk/README.md`.                                                                                                                                          |
 | F-Droid              | Every tag builds F-Droid APKs, but F-Droid itself only picks up stable tags, and only after the recipe in `docs/fdroid/app.lelap.yml` is submitted to fdroiddata. Release notes: `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`. |
 | APKs                 | 64-bit ARM only: `lelap-<version>.apk`, and `lelap-<version>-fdroid.apk` for F-Droid. versionCode is `versionCode()` times ten plus 2; `node scripts/release.mts apk vX.Y.Z arm64-v8a` prints it.                                                |
-| Who may do what      | You prepare files and a pull request. The user merges, approves the `release` environment, pushes tags and changes repository variables, or tells you in chat to do one of those specific things.                                                |
+| Who may do what      | You prepare files and a pull request. The user merges, approves the release, pushes tags and changes repository variables, or tells you in chat to do one of those specific things.                                                              |
 
 ## Steps
 
@@ -158,7 +158,8 @@ or “Android only” that no longer holds, or “lower the volume” where ther
 1. On the merge commit of `main`:
    `git tag -a vX.Y.Z -m "Lelap X.Y.Z" && git push origin vX.Y.Z`. Run this only after the user
    tells you in chat to tag; otherwise give them the two commands.
-2. Remind the user to approve the `release` environment in the Actions run. Then follow it with
+2. Remind the user to approve the release in the Actions run, once, when the unsigned builds are
+   done (environment `release-approval`). Then follow it with
    `gh run watch` in the background.
 3. Replace the generated notes with the changelog entry:
    `gh release edit vX.Y.Z --notes-file <file with the entry>`.
