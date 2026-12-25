@@ -23,7 +23,8 @@ be self-hosted with Docker.
 - Plays audiobooks and podcasts (m4b, m4a, mp4, mp3, aac, ogg, opus, flac and wav) in the
   background, with the screen off. On Android a call pauses it or lowers the volume to a level you
   choose.
-- Downloads for offline listening, and works fully in airplane mode.
+- Downloads for offline listening, and works fully in airplane mode. Finished books' downloads can be
+  removed together, never by themselves.
 - Remembers speed per book, rewinds smartly after pauses, and fades out with the sleep timer; after
   the timer the player offers to go back to when you last used it. On Android a bedtime routine can
   turn the volume down, on a cast speaker too.
