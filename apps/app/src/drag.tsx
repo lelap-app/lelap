@@ -1,7 +1,7 @@
 // Dragging a book, an episode or a catalog item onto a list. On Android (M120) this is the app's
 // own: press a row, hold a moment and move it, with a finger, a stylus or a mouse. React Native
 // has no drag and drop of its own; the web uses the browser's (drag.web.tsx).
-import { type DragItem, dragStarts, type DropZone, zoneAt } from '@lelap/core';
+import { type DragItem, dragStep, type DropZone, zoneAt } from '@lelap/core';
 import {
   type ComponentRef,
   type ReactNode,
@@ -127,7 +127,10 @@ export function Draggable({
           const start = press.current;
           if (!start || targets.size === 0) return false;
           const { pageX, pageY } = e.nativeEvent;
-          return dragStarts(Date.now() - start.at, pageX - start.x, pageY - start.y);
+          const step = dragStep(Date.now() - start.at, pageX - start.x, pageY - start.y);
+          // A slow swipe to hide the row must not turn into a drag halfway.
+          if (step === 'never') press.current = null;
+          return step === 'drag';
         },
         onResponderGrant: (e) => {
           const { pageX, pageY } = e.nativeEvent;
@@ -140,6 +143,8 @@ export function Draggable({
         onResponderTerminationRequest: () => false,
         onResponderRelease: () => finish(true),
         onResponderTerminate: () => finish(false),
+        // The row's swipe keeps a touch it has; React Native says so only after the grant.
+        onResponderReject: () => finish(false),
       };
   return <View {...handlers}>{children}</View>;
 }

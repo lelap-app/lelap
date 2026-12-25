@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   clampPane,
+  coverOnTable,
   columnsFor,
   DIVIDER_WIDTH,
-  dragStarts,
+  dragStep,
   type Fold,
   foldLayout,
   fontScaleOf,
@@ -20,6 +21,7 @@ import {
   shortcutFor,
   sliderKey,
   stepSpeed,
+  playerButtons,
   zoneAt,
 } from './screen';
 
@@ -289,10 +291,17 @@ describe('drag to a list', () => {
   });
 
   it('starts on Android after a short hold, before the menu', () => {
-    expect(dragStarts(100, 20, 0)).toBe(false);
-    expect(dragStarts(300, 2, 1)).toBe(false);
-    expect(dragStarts(300, 0, 8)).toBe(true);
-    expect(dragStarts(600, 0, 8)).toBe(false);
+    expect(dragStep(100, 2, 1)).toBe('wait');
+    expect(dragStep(300, 2, 1)).toBe('wait');
+    expect(dragStep(300, 0, 8)).toBe('drag');
+    expect(dragStep(600, 0, 8)).toBe('never');
+  });
+
+  it('leaves a press that moved early to the scroll or the swipe, however long it lasts', () => {
+    // A finger trembles a little as it lands.
+    expect(dragStep(60, 5, 0)).toBe('wait');
+    expect(dragStep(100, 20, 0)).toBe('never');
+    expect(dragStep(240, 0, -9)).toBe('never');
   });
 
   it('finds the list under the pointer', () => {
@@ -325,5 +334,35 @@ describe('fontScaleOf', () => {
   it('is 1 when the browser gives no size', () => {
     expect(fontScaleOf('')).toBe(1);
     expect(fontScaleOf('0px')).toBe(1);
+  });
+});
+
+describe('playerButtons', () => {
+  it('fits the row in the width it has, down to the narrowest player pane', () => {
+    // 300 points of pane minus 24 on each side.
+    for (const width of [252, 264, 280, 304, 340, 400]) {
+      const { button, play } = playerButtons(width);
+      expect(4 * button + play).toBeLessThanOrEqual(width);
+      expect(button).toBeGreaterThanOrEqual(48);
+    }
+  });
+  it('keeps the usual sizes where there is room', () => {
+    expect(playerButtons(312)).toEqual({ button: 56, play: 80 });
+    expect(playerButtons(280)).toEqual({ button: 48, play: 72 });
+  });
+});
+
+describe('coverOnTable', () => {
+  it('leaves the controls room for five tools side by side on an unfolded phone', () => {
+    // A Pixel Fold half open on a table: 701 points wide, 420 below the hinge.
+    const cover = coverOnTable(701, 348);
+    // A little over 5 × 76, since whole pixels can take a fraction of a point away.
+    expect(701 - 48 - 32 - cover).toBeGreaterThan(381);
+    expect(cover).toBeGreaterThan(230);
+  });
+  it('stays within the height, 320 points and a readable size', () => {
+    expect(coverOnTable(1200, 280)).toBe(280);
+    expect(coverOnTable(1200, 500)).toBe(320);
+    expect(coverOnTable(600, 100)).toBe(120);
   });
 });
