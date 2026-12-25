@@ -222,7 +222,7 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   6.7" flip phone. Made-up tone books, and LibriVox for the rest. Not on a real phone.
 - **Passed:** 16 checks: M107 (car mode), M112, M117, M118, M119, all of M113's and all of M120's.
   Four of them only with a fix below.
-- **Found and fixed**, all in one pull request: the mini player and covers could stay invisible with
+- **Found and fixed**, all in [#447](https://github.com/lelap-app/lelap/pull/447): the mini player and covers could stay invisible with
   the phone's animations removed; a slow swipe on a tablet row left a drag behind; a cold start half
   open sometimes missed the fold; a flip phone opened flat laid the app out wider than its screen;
   Cast and More started below the screen on a half-open Pixel Fold; the player's buttons ran past
