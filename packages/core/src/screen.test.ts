@@ -8,6 +8,8 @@ import {
   dragStep,
   type Fold,
   foldLayout,
+  sideOfFold,
+  toolsInOneRow,
   fontScaleOf,
   insetsBeside,
   isWide,
@@ -364,5 +366,50 @@ describe('coverOnTable', () => {
     expect(coverOnTable(1200, 280)).toBe(280);
     expect(coverOnTable(1200, 500)).toBe(320);
     expect(coverOnTable(600, 100)).toBe(120);
+  });
+});
+
+describe('sideOfFold', () => {
+  const book = { kind: 'book', start: 420, end: 440, width: 860, height: 900 } as const;
+  it('is the room on each side of a hinge that splits the window like a book', () => {
+    expect(sideOfFold(book, 'first')).toBe(420);
+    expect(sideOfFold(book, 'second')).toBe(420);
+    const uneven = { ...book, start: 400 };
+    expect(sideOfFold(uneven, 'first')).toBe(400);
+    expect(sideOfFold(uneven, 'second')).toBe(420);
+    // Right to left, the screens sit right of the hinge.
+    expect(sideOfFold(uneven, 'first', true)).toBe(420);
+    expect(sideOfFold(uneven, 'second', true)).toBe(400);
+  });
+  it('is null where nothing runs down the window', () => {
+    expect(sideOfFold({ kind: 'none' }, 'second')).toBeNull();
+    expect(sideOfFold({ ...book, kind: 'tabletop' }, 'second')).toBeNull();
+  });
+});
+
+describe('toolsInOneRow', () => {
+  const tool = (key: string, shown = true, active = false) => ({ key, shown, active });
+  const keys = (tools: { key: string }[]) => tools.map((x) => x.key);
+  const usual = [tool('sleep'), tool('chapters'), tool('history', false), tool('bookmarks')];
+  it('keeps the shown tools when they fit beside More', () => {
+    expect(keys(toolsInOneRow(usual, 4))).toEqual(['sleep', 'chapters', 'bookmarks']);
+    expect(keys(toolsInOneRow([tool('a'), tool('b')], 2))).toEqual(['a', 'b']);
+  });
+  it('leaves the last ones to More on a narrow phone', () => {
+    expect(keys(toolsInOneRow([...usual, tool('cast')], 4))).toEqual([
+      'sleep',
+      'chapters',
+      'bookmarks',
+    ]);
+  });
+  it('keeps one in use in sight, in its usual place', () => {
+    expect(keys(toolsInOneRow([...usual, tool('cast', true, true)], 4))).toEqual([
+      'sleep',
+      'chapters',
+      'cast',
+    ]);
+  });
+  it('leaves room for More however little fits', () => {
+    expect(toolsInOneRow(usual, 1)).toEqual([]);
   });
 });

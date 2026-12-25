@@ -128,6 +128,15 @@ export function foldLayout(fold: Fold | null, width: number, height: number): Fo
   return { kind, start: Math.round(fold.start), end: Math.round(fold.end), width: w, height: h };
 }
 
+/**
+ * How wide a sheet is when it stays on one side of a book's hinge (M113), or null when no hinge
+ * runs down the window. `first` is the screens' side, which right to left is right of the hinge.
+ */
+export function sideOfFold(fold: FoldLayout, side: 'first' | 'second', rtl = false): number | null {
+  if (fold.kind !== 'book') return null;
+  return (side === 'first') !== rtl ? fold.start : fold.width - fold.end;
+}
+
 /** Safe-area insets in points, as react-native-safe-area-context gives them. */
 export type Insets = { top: number; right: number; bottom: number; left: number };
 
@@ -341,6 +350,26 @@ export function shortcutFor(press: KeyPress): Shortcut | null {
 export function playerButtons(width: number): { button: number; play: number } {
   if (width >= 304) return { button: 56, play: 80 };
   return { button: 48, play: Math.max(56, Math.min(72, width - 4 * 48)) };
+}
+
+/**
+ * The player's tools for a single row of `fit` places, where a second row would start below the
+ * screen (M113). The rest go under More, which takes the last place; one in use stays in sight.
+ */
+export function toolsInOneRow<T extends { shown?: boolean; active?: boolean }>(
+  tools: readonly T[],
+  fit: number,
+): T[] {
+  const shown = tools.filter((tool) => tool.shown);
+  const more = shown.length < tools.length ? 1 : 0;
+  if (shown.length + more <= fit) return shown;
+  const kept = new Set(
+    [...shown.filter((tool) => tool.active), ...shown.filter((tool) => !tool.active)].slice(
+      0,
+      Math.max(0, fit - 1),
+    ),
+  );
+  return shown.filter((tool) => kept.has(tool));
 }
 
 /** Five of the player's tools side by side, 76 points each, and a little for rounding to pixels. */
