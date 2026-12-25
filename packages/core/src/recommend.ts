@@ -9,7 +9,7 @@ import {
   WANT_TO_READ,
 } from './addons/client';
 import type { Db } from './db';
-import { sameAuthor, titleKey } from './importers/match';
+import { BRACKET, sameAuthor, titleKey } from './importers/match';
 import { kidFilter } from './kids';
 import { notHidden } from './library/hidden';
 import { books, downloads, libraryEntries, listeningLog, progress } from './schema';
@@ -132,11 +132,11 @@ function samePerson(a: string, b: string): boolean {
 }
 
 // A bracket about the recording, not the book: “(version 2)”, “(Dramatic Reading)”, “(Unabridged)”.
-const EDITION =
-  /\([^)]*\b(?:version|edition|dramatic reading|dramati[sz]ed|unabridged|abridged)\b[^)]*\)/gi;
+const EDITION = /\b(?:version|edition|dramatic reading|dramati[sz]ed|unabridged|abridged)\b/i;
 
 /** A title's key without its recording's note, so two recordings of one book agree. */
-const recordingKey = (title: string) => titleKey(title.replace(EDITION, ' '));
+const recordingKey = (title: string) =>
+  titleKey(title.replace(BRACKET, (b) => (EDITION.test(b) ? ' ' : b)));
 
 const keyOf = (meta: { type: string; id: string }) => `${meta.type}\n${meta.id}`;
 // The same work under another add-on's ID, or in another recording.
