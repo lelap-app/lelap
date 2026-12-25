@@ -39,7 +39,7 @@ const isGroup = (row: Row): row is Group => 'group' in row;
 function GroupTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <View className="flex-row flex-wrap items-center justify-between gap-x-4 px-4 pb-1 pt-4">
-      <Text accessibilityRole="header" className="text-detail font-semibold text-soft">
+      <Text accessibilityRole="header" className="shrink text-detail font-semibold text-soft">
         {title}
       </Text>
       {children}
