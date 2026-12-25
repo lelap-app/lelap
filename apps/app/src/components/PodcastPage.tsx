@@ -42,8 +42,10 @@ import { showAlert } from '../dialog';
 import { type Action, ActionSheet } from './ActionSheet';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { ListChoices } from './ListChoices';
 import { LoadState } from './LoadState';
 import { ScreenHeader } from './ScreenHeader';
+import { Sheet } from './Sheet';
 import { AddonPodcastPage } from './AddonPodcastPage';
 import { queries, useAddons } from '../addons';
 import { BookCover } from './BookCover';
@@ -462,6 +464,7 @@ export function PodcastPage({
   };
 
   const [actionEpisode, setActionEpisode] = useState<EpisodeItem | null>(null);
+  const [listEpisode, setListEpisode] = useState<EpisodeItem | null>(null);
   const showActions = (e: EpisodeItem) => setActionEpisode(e);
   const episodeActions = (e: EpisodeItem): Action[] => {
     const bookId = () => episodeBook(db, e.id, Date.now(), newId);
@@ -476,6 +479,7 @@ export function PodcastPage({
         label: t('Add to Up next'),
         onPress: () => addToUpNext(db, profileId, bookId(), 'last', Date.now()),
       },
+      { icon: 'library', label: t('Add to a list…'), onPress: () => setListEpisode(e) },
       {
         icon: 'check',
         label: e.finished ? t('Mark as unplayed') : t('Mark as played'),
@@ -746,6 +750,16 @@ export function PodcastPage({
         actions={actionEpisode ? episodeActions(actionEpisode) : []}
         onClose={() => setActionEpisode(null)}
       />
+      {listEpisode && (
+        <Sheet visible title={t('Add to a list')} onClose={() => setListEpisode(null)}>
+          <ListChoices
+            bookId={() => episodeBook(db, listEpisode.id, Date.now(), newId)}
+            newLabel={t('New list with this episode')}
+            onAdded={refresh}
+            onClose={() => setListEpisode(null)}
+          />
+        </Sheet>
+      )}
     </>
   );
 }

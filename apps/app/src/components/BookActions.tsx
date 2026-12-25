@@ -1,11 +1,9 @@
 // A book's actions: mark as finished or not started, lists, tags, download, hide, remove.
 import {
-  addToPlaylist,
   addToShelf,
   addToUpNext,
   bookLinks,
   canShowAsPodcast,
-  createPlaylist,
   downloadAllowed,
   getDownload,
   isLiveBook,
@@ -14,7 +12,6 @@ import {
   hideBooks,
   isHidden,
   type LibraryBook,
-  listPlaylists,
   listProfiles,
   listTags,
   normalizeTag,
@@ -35,49 +32,25 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { t } from '../i18n';
-import { db, newId } from '../db';
+import { db } from '../db';
 import { showAlert } from '../dialog';
 import { cancelDownload, deleteDownload, lacksNewParts, startDownload } from '../downloads';
 import { switchToBook, switchToPodcast } from '../folderView';
 import { setBookAside, updateEpisodeMarks } from '../player';
 import { profileId } from '../profile';
 import { scrobblesFor, trackAbandoned, trackMarkedFinished } from '../scrobble';
-import { Icon, type IconName } from './Icon';
+import { ListChoices } from './ListChoices';
+import { SheetRow as Row } from './SheetRow';
 import { RatingRow } from './Rating';
 import { Sheet } from './Sheet';
 import { TextButton } from './TextButton';
 import { Button } from './Button';
 import { TextField } from './TextField';
-import { useColors } from '../theme';
 
 /** How far in Mark as not started still moves a book without asking. */
 const NOT_STARTED_SHARE = 0.05;
 
 type Mode = 'menu' | 'tags' | 'lists' | 'shelf' | 'rating';
-
-function Row({
-  icon,
-  label,
-  onPress,
-  danger = false,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  danger?: boolean;
-}) {
-  const colors = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      className="min-h-12 flex-row items-center gap-3 rounded-lg px-2 py-3 active:bg-line"
-    >
-      <Icon name={icon} size={22} color={danger ? colors.danger : colors.soft} />
-      <Text className={danger ? 'text-danger' : 'text-paper'}>{label}</Text>
-    </Pressable>
-  );
-}
 
 /**
  * What can be done with a book from a list: finished, Up Next, download, tags, lists, hiding,
@@ -122,10 +95,6 @@ export function BookActions({
       new Set(kids.filter((k) => book && shelfBookIds(db, k.id).has(book.id)).map((k) => k.id)),
     );
   }, [book, kids]);
-  const lists = useMemo(
-    () => (book ? listPlaylists(db, profileId).filter((p) => p.rule === null) : []),
-    [book],
-  );
   const linked = useMemo(() => (book ? bookLinks(db, book.id).length > 0 : false), [book]);
   const hidden = useMemo(() => (book ? isHidden(db, profileId, book.id) : false), [book]);
   // A book on the phone already, or whose source forbids downloads, gets no Download row rather
@@ -475,36 +444,12 @@ export function BookActions({
       )}
 
       {mode === 'lists' && (
-        <ScrollView>
-          {lists.map((list) => (
-            <Row
-              key={list.id}
-              icon="chapters"
-              label={list.name}
-              onPress={() => {
-                addToPlaylist(db, profileId, list.id, book.id, now());
-                done();
-              }}
-            />
-          ))}
-          <Row
-            icon="plus"
-            label={t('New list with this book')}
-            onPress={() => {
-              const id = createPlaylist(
-                db,
-                profileId,
-                newId,
-                { name: t('New list'), rule: null },
-                now(),
-              );
-              addToPlaylist(db, profileId, id, book.id, now());
-              onChanged();
-              onClose();
-              router.push({ pathname: '/list', params: { id, rename: '1' } });
-            }}
-          />
-        </ScrollView>
+        <ListChoices
+          bookId={() => book.id}
+          newLabel={t('New list with this book')}
+          onAdded={onChanged}
+          onClose={onClose}
+        />
       )}
     </Sheet>
   );
