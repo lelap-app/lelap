@@ -39,7 +39,7 @@ class ModelsTest {
 
   @Test fun widgetShowsChapterThenAuthor() {
     val model = Models.widget(NowPlayingSnapshot.decode(saved))
-    assertTrue(model.hasBook)
+    assertTrue(model.canSkip)
     assertEquals("Moby Dick", model.title)
     assertEquals("Chapter 1", model.subtitle)
     assertEquals("Melville", model.detail)
@@ -60,7 +60,7 @@ class ModelsTest {
 
   @Test fun widgetWithNothingPlaying() {
     val model = Models.widget(null)
-    assertFalse(model.hasBook)
+    assertFalse(model.canSkip)
     assertEquals("Nothing playing", model.title)
     assertFalse(model.playing)
     assertEquals(30L, model.skipSeconds)
@@ -125,5 +125,15 @@ class ModelsTest {
     assertEquals("C", next.subtitle)
     val last = Models.widget(NowPlayingSnapshot.decode("""{"bookId":"b1","title":"T","list":"Road trip"}"""))
     assertEquals("From the list “Road trip”", last.detail)
+  }
+
+  @Test fun aLiveStreamSaysLiveAndHasNothingToSkipIn() {
+    val json = """{"bookId":"b1","title":"Radio Nova","chapter":"Nina Simone - Feeling Good","author":"Nova","playing":true,"live":true}"""
+    val now = NowPlayingSnapshot.decode(json)!!
+    val song = Models.widget(now)
+    assertEquals("Live · Nina Simone - Feeling Good", song.subtitle)
+    assertFalse(song.canSkip)
+    assertEquals("Live", Models.widget(now.copy(chapter = null)).subtitle)
+    assertTrue(Models.widget(now.copy(live = false)).canSkip)
   }
 }

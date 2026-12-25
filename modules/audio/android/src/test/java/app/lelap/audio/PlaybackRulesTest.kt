@@ -285,12 +285,17 @@ class PlaybackRulesTest {
   }
 
   @Test fun aBookThatStoppedWithAnErrorStaysSilentWhenItsDownloadFinishes() {
-    assertFalse(playsOnFromNewFiles(autoplay = false, playWhenReady = true, stoppedByError = true))
+    assertFalse(playsOnFromNewFiles(autoplay = false, playWhenReady = true, errorAgeMs = 3_600_000L))
+  }
+
+  @Test fun aBookWhoseServerJustWentAwayPlaysOnFromItsOtherAddress() {
+    assertTrue(playsOnFromNewFiles(autoplay = false, playWhenReady = true, errorAgeMs = 5_000L))
+    assertFalse(playsOnFromNewFiles(autoplay = false, playWhenReady = false, errorAgeMs = 5_000L))
   }
 
   @Test fun aPlayingBookPlaysOnFromItsNewFilesAndAPausedOneStaysPaused() {
-    assertTrue(playsOnFromNewFiles(autoplay = false, playWhenReady = true, stoppedByError = false))
-    assertFalse(playsOnFromNewFiles(autoplay = false, playWhenReady = false, stoppedByError = false))
-    assertTrue(playsOnFromNewFiles(autoplay = true, playWhenReady = false, stoppedByError = true))
+    assertTrue(playsOnFromNewFiles(autoplay = false, playWhenReady = true, errorAgeMs = null))
+    assertFalse(playsOnFromNewFiles(autoplay = false, playWhenReady = false, errorAgeMs = null))
+    assertTrue(playsOnFromNewFiles(autoplay = true, playWhenReady = false, errorAgeMs = 3_600_000L))
   }
 }

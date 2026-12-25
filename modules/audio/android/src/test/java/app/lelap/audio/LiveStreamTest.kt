@@ -24,6 +24,12 @@ class LiveStreamTest {
   }
 
   @Test
+  fun aSongStandsOverLiveAndTheStation() {
+    assertEquals("Live · Radio Nova", LiveStream.sourceLine("Live", "Radio Nova", "Nina Simone - Feeling Good"))
+    assertEquals("Live", LiveStream.sourceLine("Live", "Radio Nova", null))
+  }
+
+  @Test
   fun anEmptyUpdateSaysNothing() {
     assertNull(LiveStream.lineOf(Metadata(IcyInfo(ByteArray(0), "", null))))
     assertNull(LiveStream.line("-", null, null))

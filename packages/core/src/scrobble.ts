@@ -458,12 +458,14 @@ export function scrobbleEventFor(
 ): Omit<ScrobbleEvent, 'eventId'> | null {
   const item = scrobbleItem(db, tracked.bookId);
   if (!item) return null;
-  const resumed = tracked.event === 'start' && tracked.positionMs >= RESUMED_AFTER_MS;
+  // A live stream keeps no place (M154): what the player counts is only the time since tuning in.
+  const positionMs = isLiveBook(db, tracked.bookId) ? 0 : tracked.positionMs;
+  const resumed = tracked.event === 'start' && positionMs >= RESUMED_AFTER_MS;
   return {
     event: tracked.event,
     at: Math.round(tracked.at),
     item,
-    positionMs: Math.max(0, Math.round(tracked.positionMs)),
+    positionMs: Math.max(0, Math.round(positionMs)),
     ...(tracked.sessionStartMs !== undefined
       ? { sessionStartMs: Math.max(0, Math.round(tracked.sessionStartMs)) }
       : {}),

@@ -10,7 +10,7 @@ import { site } from '../site';
 >
   <article class="container prose">
     <h1>Privacy</h1>
-    <p class="muted">Last updated November 2026</p>
+    <p class="muted">Last updated December 2026</p>
     <p>
       {site.name} is built so that we learn as little about you as possible. There are no accounts,
       no analytics and no advertising.
@@ -30,6 +30,11 @@ import { site } from '../site';
         Our host, Cloudflare, processes standard request data such as IP address and browser to
         deliver and protect the service. We don’t use it to build profiles.
       </li>
+      <li>
+        A browser can’t read most podcast feeds and covers itself, so the web app asks for feeds,
+        covers, chapters and transcripts through our proxy. The proxy sees the address asked for,
+        keeps a copy of the answer for up to a day, and never passes audio.
+      </li>
     </ul>
 
     <h2>The app</h2>
@@ -42,13 +47,15 @@ import { site } from '../site';
       </li>
       <li>
         If you turn on sync, your data is encrypted on your device before it is sent. Our sync
-        server stores only that encrypted data and can’t read it. Removing sync from your devices
-        stops it.
+        server can’t read it. Next to the encrypted data it keeps a random ID for your devices as a
+        group and for each device, and when data arrived. Stopping sync on a device stops sending;
+        what was sent stays, encrypted, until the group is deleted. “Reset sync” deletes the old
+        group at once.
       </li>
       <li>
-        Our sync server deletes a sync group when none of its devices has sent changes for 2 years.
-        Your devices keep their data; you can start sync again. A server you host yourself keeps
-        groups unless you set a time.
+        Our sync server deletes a sync group when none of its devices has synced for 2 years. Your
+        devices keep their data; you can start sync again. A server you host yourself keeps groups
+        unless you set a time.
       </li>
       <li>
         On Android, the sync key and the passwords for your own servers are encrypted with a key
@@ -57,7 +64,12 @@ import { site } from '../site';
       </li>
       <li>
         Audio is fetched directly from the sources your add-ons point to. It never passes through
-        our servers.
+        our servers. Those sources, the podcasts you follow and the servers you add see your IP
+        address, as any website does.
+      </li>
+      <li>
+        The Android app asks our server whether there is an update. It sends its version and the
+        kind of update it takes, nothing about you or your library.
       </li>
       <li>
         The diagnostics log in Settings is off until you turn it on. It stays on your device, holds
@@ -69,8 +81,21 @@ import { site } from '../site';
     <h2>Add-ons</h2>
     <p>
       Add-ons are run by whoever makes them. When the app talks to an add-on, that add-on’s own
-      privacy practices apply. Our own add-ons log only what is needed to run them and keep no
-      listening history.
+      privacy practices apply.
+    </p>
+    <p>
+      Our own add-ons get what you search for and the items you open, and ask open sources such as
+      Open Library, the Internet Archive, Podcast Index and Wikidata for the answer. They log only
+      what is needed to run them and keep no listening history.
+    </p>
+    <p>
+      Our Hardcover, gPodder and BookWyrm add-ons do nothing until you set them up. Then the app
+      sends them what you play, how far you got and your ratings, and they pass it on to the service
+      you chose without keeping it. Lists they show from that service stay in our server’s cache for
+      up to a day. If you sign in to Hardcover with its button, our server keeps that sign-in,
+      encrypted with a key that only your add-on link holds, and deletes it when it has not been
+      used for about six months. A cookie holds the sign-in together while you are at Hardcover, for
+      ten minutes at most.
     </p>
 
     <h2>Contact</h2>

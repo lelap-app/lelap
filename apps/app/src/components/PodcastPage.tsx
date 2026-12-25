@@ -309,7 +309,9 @@ function episodeStatus(e: EpisodeItem, isNew: boolean): string {
       ? t('Downloaded')
       : e.downloadState === 'queued'
         ? t('Downloading')
-        : null,
+        : e.downloadState === 'failed'
+          ? t('Download failed')
+          : null,
   ];
   return parts.filter(Boolean).join(' · ');
 }
@@ -728,7 +730,7 @@ export function PodcastPage({
                       <PlaceLink location={e.extras.location} compact />
                     )}
                 </View>
-                {e.downloadState === null && (
+                {(e.downloadState === null || e.downloadState === 'failed') && (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={t('Download episode')}

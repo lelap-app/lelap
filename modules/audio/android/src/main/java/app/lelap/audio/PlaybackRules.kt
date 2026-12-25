@@ -22,10 +22,15 @@ fun duckLevelOf(level: Float?): Float {
 /**
  * Whether the loaded book plays on once its files have other addresses (a download finished, was
  * removed or moved). After an error ExoPlayer still says it should play: a book that stopped at
- * noon must not start by itself when its download finishes at night.
+ * noon must not start by itself when its download finishes at night. One that stopped moments ago
+ * plays on: its server went out of reach, and it streams from the server's other address now
+ * (M146). [errorAgeMs] is how long ago the error was, null without one.
  */
-fun playsOnFromNewFiles(autoplay: Boolean, playWhenReady: Boolean, stoppedByError: Boolean): Boolean =
-  autoplay || (playWhenReady && !stoppedByError)
+fun playsOnFromNewFiles(autoplay: Boolean, playWhenReady: Boolean, errorAgeMs: Long?): Boolean =
+  autoplay || (playWhenReady && (errorAgeMs == null || errorAgeMs < PLAYS_ON_AFTER_ERROR_MS))
+
+/** Time to notice that a server stopped answering and to ask at both of its addresses. */
+const val PLAYS_ON_AFTER_ERROR_MS = 30_000L
 
 /**
  * Decides what playback does on user play/pause, audio focus changes and the end of the sleep timer.

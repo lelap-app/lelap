@@ -193,9 +193,15 @@ function audioChoiceOf(db: Db, profileId: string, podcastId: string): string | n
   );
 }
 
-const isDownload = (db: Db, bookId: string) =>
-  db.select({ id: downloads.bookId }).from(downloads).where(eq(downloads.bookId, bookId)).get() !==
-  undefined;
+/** Done or on its way; a failed one holds no file. */
+const isDownload = (db: Db, bookId: string) => {
+  const download = db
+    .select({ state: downloads.state })
+    .from(downloads)
+    .where(eq(downloads.bookId, bookId))
+    .get();
+  return download !== undefined && download.state !== 'failed';
+};
 
 /**
  * Points an episode's book at the file its show's choice and the connection call for. The book

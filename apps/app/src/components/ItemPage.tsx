@@ -27,6 +27,7 @@ import {
   setEditionChoice,
   setSourceChoice,
   sourceLabel,
+  takeLaterTranscripts,
   withEdition,
 } from '@lelap/core';
 import { CONTENT_TYPES, type ContentType, type Edition, hasParts, type Meta } from '@lelap/sdk';
@@ -263,6 +264,13 @@ export function ItemPage({
       findStreamedBook(db, type, id);
     return bookId ? getBook(db, profileId, bookId) : null;
   }, [type, id, sourceKey, ownId, version]);
+  // Transcripts the add-on added since reach the book, also for a transcript screen underneath.
+  const savedId = saved?.book.id;
+  const savedStream = stream?.stream;
+  useEffect(() => {
+    if (savedId && savedStream && takeLaterTranscripts(db, savedId, savedStream, Date.now()))
+      refresh();
+  }, [savedId, savedStream, refresh]);
   // Offline, a downloaded book shows the metadata saved with its download.
   const snapshot = useMemo(() => (saved ? downloadSnapshot(db, saved.book.id) : null), [saved]);
   const item = work ?? snapshot ?? undefined;
