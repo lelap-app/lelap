@@ -3,7 +3,8 @@ import { and, eq } from 'drizzle-orm';
 
 import type { Db } from './db';
 import { presentFiles } from './library/bookFiles';
-import { noteFileChange } from './library/folderPodcast';
+import { noteFileChange, showsAsPodcast } from './library/folderPodcast';
+import { FINISH_SETTLE_MS, heardAgain } from './library/heardAgain';
 import { isLiveBook } from './live';
 import { type FilePosition, toBookPosition, toFilePosition } from './library/timeline';
 import { getProfile } from './profiles';
@@ -118,11 +119,8 @@ export function foldPlaces(
   });
 }
 
-/**
- * Where to start a book: the saved file if it is still part of it, else the saved book offset.
- * Null when none of the book's files is on disk.
- */
-export function resumePoint(db: Db, profileId: string, bookId: string): FilePosition | null {
+/** The saved place itself, also when it is the book's end. */
+function savedPoint(db: Db, profileId: string, bookId: string): FilePosition | null {
   const files = presentFiles(db, bookId);
   if (files.length === 0) return null;
   const stored = db
@@ -138,6 +136,61 @@ export function resumePoint(db: Db, profileId: string, bookId: string): FilePosi
   return toFilePosition(files, stored.bookPositionMs);
 }
 
+// Rounding and a player that stops a moment short; a listener who paused before that goes on.
+const AT_END_MS = 2_000;
+
+/**
+ * Whether Play starts a book or episode over: it is finished and not being heard again, or its
+ * place is its end, where it would only finish once more. Changes nothing: the finished mark and
+ * the place stay until the player reports a new one. [movedAt] is when the listener last moved the
+ * place in a player holding the book: after the finish, they chose it, also in the last seconds.
+ */
+export function startsOver(db: Db, profileId: string, bookId: string, movedAt = 0): boolean {
+  const row = db
+    .select({
+      finishedAt: libraryEntries.finishedAt,
+      lastPlayedAt: libraryEntries.lastPlayedAt,
+      bookPositionMs: progress.bookPositionMs,
+      durationMs: books.durationMs,
+    })
+    .from(books)
+    .leftJoin(
+      libraryEntries,
+      and(eq(libraryEntries.bookId, books.id), eq(libraryEntries.profileId, profileId)),
+    )
+    .leftJoin(progress, and(eq(progress.bookId, books.id), eq(progress.profileId, profileId)))
+    .where(eq(books.id, bookId))
+    .get();
+  if (!row) return false;
+  const again =
+    row.finishedAt === null ||
+    movedAt > row.finishedAt + FINISH_SETTLE_MS ||
+    heardAgain({ ...row, bookPositionMs: row.bookPositionMs ?? 0 });
+  if (!again) return true;
+  // One shown as a podcast goes on to its next episode not played at the end (M157).
+  if (row.bookPositionMs === null || showsAsPodcast(db, profileId, bookId)) return false;
+  const files = presentFiles(db, bookId);
+  const last = files.at(-1);
+  const at = savedPoint(db, profileId, bookId);
+  return (
+    !!last &&
+    !!at &&
+    last.durationMs > AT_END_MS &&
+    at.index === files.length - 1 &&
+    at.positionMs >= last.durationMs - AT_END_MS
+  );
+}
+
+/**
+ * Where Play starts a book: the saved file if it is still part of it, else the saved book offset;
+ * the beginning when it [startsOver]. Null when none of the book's files is on disk.
+ */
+export function resumePoint(db: Db, profileId: string, bookId: string): FilePosition | null {
+  const saved = savedPoint(db, profileId, bookId);
+  if (!saved || !startsOver(db, profileId, bookId)) return saved;
+  return toFilePosition(presentFiles(db, bookId), 0);
+}
+
 // The app's save of a pause is dated a moment after the player's own, and up to 1.7 s of listening
 // short of it (at up to 3×): that is the same place, not a move.
 const SAME_PLACE_MS = 5_000;
@@ -145,7 +198,8 @@ const SAME_PLACE_MS = 5_000;
 /**
  * Where a paused player holding a book must go after the book's server brought a newer place; null
  * when it stands there already, or when its own place ([movedAt], the time it last moved) is the
- * newer one.
+ * newer one. Null too when that place is the end: Play starts such a book over, and moving the
+ * paused player would save a place the listener never went to.
  */
 export function serverMove(
   db: Db,
@@ -158,6 +212,7 @@ export function serverMove(
     .where(and(eq(progress.profileId, profileId), eq(progress.bookId, player.bookId)))
     .get();
   if (!stored || stored.updatedAt <= player.movedAt) return null;
+  if (startsOver(db, profileId, player.bookId)) return null;
   const to = resumePoint(db, profileId, player.bookId);
   if (!to) return null;
   const same =

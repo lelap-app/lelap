@@ -273,6 +273,9 @@ class PlaybackService : MediaLibraryService() {
   // newer one synced from another device.
   private var placeChangedAt = 0L
 
+  // The place of a book that ended before its files were switched: see [StartOver.placeKept].
+  private var endedPlace: JournalEntry? = null
+
   // Listening time and scrobble sessions (M51), counted here so they keep counting with the app
   // closed; the app takes them from [Accounting] when it wakes.
   private val tally = ListeningTally(dayOf = { wall -> LocalDay.key(wall, TimeZone.getDefault().getOffset(wall)) })
@@ -820,7 +823,10 @@ class PlaybackService : MediaLibraryService() {
         if (sleepBoundaryMs != null) placeBoundary()
         writeJournal(PositionJournal.Event.ITEM_CHANGE)
       }
-      if (autoplay) active.play()
+      if (autoplay) {
+        startOverIfEnded(active)
+        active.play()
+      }
       return
     }
     // The service moved on to another book by itself since the app asked: its hand-over stays.
@@ -876,13 +882,24 @@ class PlaybackService : MediaLibraryService() {
   private fun switchFiles(load: BookLoad, autoplay: Boolean) {
     val p = active
     val live = load.playlist.files.indexOfFirst { it.location == p.currentMediaItem?.mediaId }
-    val index = if (live >= 0) live else load.startIndex.coerceIn(0, load.playlist.files.lastIndex)
-    val position = if (live >= 0) p.currentPosition else load.startPositionMs.coerceAtLeast(0L)
+    // At its end the new files would finish once more, so a book that ended waits at its start.
+    val ended = p.playbackState == Player.STATE_ENDED
+    val (index, position) = when {
+      ended -> StartOver.beginning(load.playlist)
+      live >= 0 -> live to p.currentPosition
+      else -> load.startIndex.coerceIn(0, load.playlist.files.lastIndex) to load.startPositionMs.coerceAtLeast(0L)
+    }
     val errorAgeMs = p.playerError?.let { SystemClock.elapsedRealtime() - failedAt }
-    val play = playsOnFromNewFiles(autoplay, p.playWhenReady, errorAgeMs)
+    val play = if (ended) autoplay else playsOnFromNewFiles(autoplay, p.playWhenReady, errorAgeMs)
     if (!play) p.pause()
     // The live speed: a controller may have changed it since the app last saved it.
     val playlist = PositionJournal.withSpeed(load.playlist, current?.speed ?: load.playlist.speed)
+    if (ended) {
+      val last = playlist.files[if (live >= 0) live else playlist.files.lastIndex]
+      endedPlace = JournalEntry(
+        playlist.bookId, last.location, p.currentPosition, placeChangedAt, pausedAt, playlist.profileId, ended = true,
+      )
+    }
     current = playlist
     pendingSeek = null
     val items = mediaItems(playlist)
@@ -934,7 +951,25 @@ class PlaybackService : MediaLibraryService() {
     journalPrefs.getString(Commands.JOURNAL_PLAYLIST_KEY, null),
   )
 
-  private fun journalLoad(): BookLoad? = journaled()?.let { (entry, playlist) -> CarLibrary.journalLoad(entry, playlist) }
+  /** The journal's book at its place itself, for a skip from there. */
+  private fun journalPlace(): BookLoad? = journaled()?.let { (entry, playlist) -> CarLibrary.journalLoad(entry, playlist) }
+
+  /** The journal's book at the place Play starts it: its beginning when it had ended. */
+  private fun journalLoad(): BookLoad? = journaled()?.let { (entry, playlist) ->
+    val (index, position) = StartOver.resume(entry, playlist) ?: return@let null
+    CarLibrary.journalLoad(entry, playlist)?.copy(startIndex = index, startPositionMs = position)
+  }
+
+  /** Play on a book that ended starts it over; true when it did. Before any play command. */
+  private fun startOverIfEnded(p: Player): Boolean {
+    val playlist = current ?: return false
+    if (playlist.live || p.playbackState != Player.STATE_ENDED || p.mediaItemCount == 0) return false
+    val (index, position) = StartOver.beginning(playlist)
+    pausedAt = null
+    notePendingSeek(index, position)
+    p.seekTo(index.coerceIn(0, p.mediaItemCount - 1), position)
+    return true
+  }
 
   private fun carItem(node: CarNode): MediaItem = MediaItem.Builder()
     .setMediaId(node.id)
@@ -951,15 +986,15 @@ class PlaybackService : MediaLibraryService() {
     .build()
 
   /** A book picked in Android Auto, loaded like the app loads one and played from its place. */
-  private fun carPlay(load: BookLoad): MediaSession.MediaItemsWithStartPosition {
+  private fun carPlay(picked: BookLoad): MediaSession.MediaItemsWithStartPosition {
+    val load = StartOver.unlessFinished(picked, UpNext.decodeFinished(prefs.getString(Commands.PREF_FINISHED, null)))
     val playlist = load.playlist
     if (PositionJournal.isSameBook(current, player.mediaItemCount, load)) {
       currentHandsOver = load.handsOver
-      return MediaSession.MediaItemsWithStartPosition(
-        mediaItems(playlist),
-        active.currentMediaItemIndex,
-        active.currentPosition,
-      )
+      val (index, position) =
+        if (active.playbackState == Player.STATE_ENDED) StartOver.beginning(playlist)
+        else active.currentMediaItemIndex to active.currentPosition
+      return MediaSession.MediaItemsWithStartPosition(mediaItems(playlist), index, position)
     }
     keepEarlierPlace(playlist)
     account()
@@ -1214,10 +1249,16 @@ class PlaybackService : MediaLibraryService() {
       jumped(before, PlaybackHistory.SEEK, currentSource(), positionMs?.let { index to it })
     }
 
-    override fun play() = pressed(PlaybackHistory.PLAY) { super.play() }
+    override fun play() = pressed(PlaybackHistory.PLAY) {
+      startOverIfEnded(base)
+      super.play()
+    }
     override fun pause() = pressed(PlaybackHistory.PAUSE) { super.pause() }
     override fun setPlayWhenReady(playWhenReady: Boolean) =
-      pressed(if (playWhenReady) PlaybackHistory.PLAY else PlaybackHistory.PAUSE) { super.setPlayWhenReady(playWhenReady) }
+      pressed(if (playWhenReady) PlaybackHistory.PLAY else PlaybackHistory.PAUSE) {
+        if (playWhenReady) startOverIfEnded(base)
+        super.setPlayWhenReady(playWhenReady)
+      }
     override fun seekTo(positionMs: Long) = sought(currentMediaItemIndex, positionMs) {
       notePendingSeek(currentMediaItemIndex, positionMs)
       super.seekTo(positionMs)
@@ -1229,8 +1270,11 @@ class PlaybackService : MediaLibraryService() {
         super.seekTo(index, position)
       }
     }
-    // Play on an ended book comes here (Media3's play button); not a jump the listener made.
-    override fun seekToDefaultPosition() = super.seekToDefaultPosition()
+    // Play on an ended book comes here (Media3's play button); not a jump the listener made. Its
+    // own default is the start of the last file.
+    override fun seekToDefaultPosition() {
+      if (!startOverIfEnded(base)) super.seekToDefaultPosition()
+    }
     override fun seekToDefaultPosition(mediaItemIndex: Int) = sought(mediaItemIndex, null) { super.seekToDefaultPosition(mediaItemIndex) }
 
     private val skipCommands = intArrayOf(
@@ -1286,14 +1330,16 @@ class PlaybackService : MediaLibraryService() {
   private fun writeJournal(event: PositionJournal.Event) {
     val playlist = current ?: return
     val p = active
-    val entry = PositionJournal.entryFor(
+    val live = PositionJournal.entryFor(
       playlist,
       p.currentMediaItemIndex,
       p.currentMediaItem?.mediaId,
       p.currentPosition,
       placeChangedAt,
       pausedAt,
+      ended = p.playbackState == Player.STATE_ENDED,
     ) ?: return
+    val entry = StartOver.placeKept(endedPlace, live)
     // Every write restarts the 10 s tick, so writes are never more than 10 s apart while playing.
     handler.removeCallbacks(journalTicker)
     if (p.isPlaying) handler.postDelayed(journalTicker, PositionJournal.TICK_INTERVAL_MS)
@@ -2238,7 +2284,7 @@ class PlaybackService : MediaLibraryService() {
         Commands.KEEP_PLACE -> if (!live) pausedAt = null
         Commands.SKIP -> {
           // A player with nothing loaded can't seek; Play would start the book, so load it paused.
-          val loaded = player.mediaItemCount == 0 && journalLoad()?.let { loadBook(it, autoplay = false) } != null
+          val loaded = player.mediaItemCount == 0 && journalPlace()?.let { loadBook(it, autoplay = false) } != null
           val forward = args.getBoolean(Commands.KEY_FORWARD, true)
           skipBy(if (forward) skipIntervalMs else -skipIntervalMs, sourceOf(controller))
           // The listener picked this place; Play shouldn't rewind from it for the old pause.
@@ -2291,16 +2337,16 @@ class PlaybackService : MediaLibraryService() {
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
       val (entry, playlist) = journaled()
         ?: return Futures.immediateFailedFuture(UnsupportedOperationException("Nothing to resume"))
-      val index = playlist.files.indexOfFirst { it.location == entry.fileLocation }
-      if (index < 0) return Futures.immediateFailedFuture(UnsupportedOperationException("Journal file not in its book"))
+      val (index, position) = StartOver.resume(entry, playlist)
+        ?: return Futures.immediateFailedFuture(UnsupportedOperationException("Journal file not in its book"))
       // Not for playback: System UI only shows what would resume, so change nothing here.
       if (!isForPlayback) {
-        return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(mediaItems(playlist), index, entry.filePositionMs))
+        return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(mediaItems(playlist), index, position))
       }
       current = playlist
       player.setPlaybackSpeed(playlist.speed.coerceIn(0.5f, 3f))
       pausedAt = null
-      val start = SeekRules.startPosition(index, entry.filePositionMs, entry.pauseStartedAt, System.currentTimeMillis(), smartRewind, playlist.introMs)
+      val start = SeekRules.startPosition(index, position, entry.pauseStartedAt, System.currentTimeMillis(), smartRewind, playlist.introMs)
       locateStarted(playlist)
       return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(mediaItems(playlist), index, start))
     }

@@ -36,7 +36,7 @@ import { db } from '../db';
 import { showAlert } from '../dialog';
 import { cancelDownload, deleteDownload, lacksNewParts, startDownload } from '../downloads';
 import { switchToBook, switchToPodcast } from '../folderView';
-import { setBookAside, updateEpisodeMarks } from '../player';
+import { emptyFinished, setBookAside, updateEpisodeMarks } from '../player';
 import { profileId } from '../profile';
 import { scrobblesFor, trackAbandoned, trackMarkedFinished } from '../scrobble';
 import { ListChoices } from './ListChoices';
@@ -157,7 +157,10 @@ export function BookActions({
                 setFinished(db, profileId, book.id, finishing, now());
                 // A podcast book's marks changed: playing on skips by the new ones (M158).
                 void updateEpisodeMarks(book.id).catch(() => {});
-                if (finishing) trackMarkedFinished(book.id, profileId);
+                if (finishing) {
+                  trackMarkedFinished(book.id, profileId);
+                  void emptyFinished(book.id).catch(() => {});
+                }
                 done();
               }}
             />

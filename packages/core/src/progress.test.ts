@@ -5,10 +5,11 @@ import { createTestDb } from '../test/db';
 import { seedBook } from '../test/seed';
 import type { Db } from './db';
 import { createProfile, deleteProfile, DEFAULT_PROFILE_ID as ME } from './profiles';
-import { foldPlaces, markNotStarted, resumePoint, saveProgress } from './progress';
+import { foldPlaces, markNotStarted, resumePoint, saveProgress, startsOver } from './progress';
 import { listeningStatus } from './library/byProgress';
+import { showAsPodcast } from './library/folderPodcast';
 import { continueListening, getBook, setAbandoned, setFinished } from './library/queries';
-import { bookFiles, libraryEntries, progress } from './schema';
+import { bookFiles, books, libraryEntries, progress } from './schema';
 
 const FILES = [
   { location: 'a', durationMs: 1000 },
@@ -123,6 +124,106 @@ describe('progress', () => {
       }),
     ).not.toThrow();
     expect(db.select().from(progress).all()).toEqual([]);
+  });
+
+  describe('Play on something finished', () => {
+    const T = 1_000_000;
+    const HOUR = 3_600_000;
+    const START = { index: 0, location: 'a', positionMs: 0 };
+    let long: string;
+    const LONG_START = { index: 0, location: 'x', positionMs: 0 };
+    const place = (filePositionMs: number, savedAt: number, fileLocation = 'y') =>
+      saveProgress(db, ME, { bookId: long, fileLocation, filePositionMs, savedAt }, 'app');
+
+    beforeEach(() => {
+      long = seedBook(db, 'Long', [
+        { location: 'x', durationMs: HOUR },
+        { location: 'y', durationMs: HOUR },
+      ]);
+    });
+
+    it('starts over once it played to its end', () => {
+      place(HOUR, T);
+      setFinished(db, ME, long, true, T);
+      expect(resumePoint(db, ME, long)).toEqual(LONG_START);
+      expect(startsOver(db, ME, long)).toBe(true);
+    });
+
+    it('starts over at the end also without the mark', () => {
+      place(HOUR - 500, T);
+      expect(resumePoint(db, ME, long)).toEqual(LONG_START);
+    });
+
+    it('starts over when it was marked finished part way', () => {
+      place(600_000, T);
+      setFinished(db, ME, long, true, T + 60_000);
+      expect(resumePoint(db, ME, long)).toEqual(LONG_START);
+    });
+
+    it('starts over when its real end comes before the length its feed gave', () => {
+      // The player saves the place it ended at a moment after the finish.
+      setFinished(db, ME, long, true, T);
+      place(HOUR - 180_000, T + 1_500);
+      expect(resumePoint(db, ME, long)).toEqual(LONG_START);
+    });
+
+    it('resumes once it is really heard again part way', () => {
+      setFinished(db, ME, long, true, T);
+      place(600_000, T + HOUR, 'x');
+      expect(resumePoint(db, ME, long)).toEqual({ index: 0, location: 'x', positionMs: 600_000 });
+      expect(startsOver(db, ME, long)).toBe(false);
+    });
+
+    it('resumes one heard again whose whole length is not known yet', () => {
+      // An add-on's parts are measured as they play; until all are, the book's length is 0.
+      const parts = seedBook(db, 'Streamed', [
+        { location: 'p1', durationMs: HOUR },
+        { location: 'p2', durationMs: 0 },
+      ]);
+      db.update(books).set({ durationMs: 0 }).where(eq(books.id, parts)).run();
+      setFinished(db, ME, parts, true, T);
+      expect(startsOver(db, ME, parts)).toBe(true);
+      const at = { bookId: parts, fileLocation: 'p1', filePositionMs: 600_000 };
+      saveProgress(db, ME, { ...at, savedAt: T + HOUR }, 'app');
+      expect(resumePoint(db, ME, parts)?.positionMs).toBe(600_000);
+    });
+
+    it('goes on from a place the listener moved to after the finish, also near the end', () => {
+      setFinished(db, ME, long, true, T);
+      place(HOUR - 20_000, T + HOUR);
+      expect(startsOver(db, ME, long, T + HOUR)).toBe(false);
+      // The player stands where it was before the finish, or at the end itself.
+      expect(startsOver(db, ME, long, T - 1)).toBe(true);
+      place(HOUR - 500, T + 2 * HOUR);
+      expect(startsOver(db, ME, long, T + 2 * HOUR)).toBe(true);
+    });
+
+    it('keeps the last seconds of a book that is not finished', () => {
+      place(HOUR - 10_000, T);
+      expect(resumePoint(db, ME, long)?.positionMs).toBe(HOUR - 10_000);
+    });
+
+    it('goes on at the end of a file that is not the last', () => {
+      place(HOUR, T, 'x');
+      expect(resumePoint(db, ME, long)).toEqual({ index: 0, location: 'x', positionMs: HOUR });
+    });
+
+    it('leaves the mark, the place and the times alone until it plays', () => {
+      place(HOUR, T);
+      setFinished(db, ME, long, true, T);
+      const before = [db.select().from(progress).all(), db.select().from(libraryEntries).all()];
+      resumePoint(db, ME, long);
+      expect([db.select().from(progress).all(), db.select().from(libraryEntries).all()]).toEqual(
+        before,
+      );
+    });
+
+    it('starts a podcast book over once every episode is played', () => {
+      saveProgress(db, ME, { bookId, fileLocation: 'c', filePositionMs: 3000, savedAt: T }, 'app');
+      setFinished(db, ME, bookId, true, T);
+      showAsPodcast(db, ME, bookId, T + 1);
+      expect(resumePoint(db, ME, bookId)).toEqual(START);
+    });
   });
 
   describe('markNotStarted', () => {

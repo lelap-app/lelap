@@ -4,6 +4,8 @@
 const { existsSync } = require('node:fs');
 const path = require('node:path');
 
+const updateHeaders = require('./updateHeaders.json');
+
 module.exports = ({ config }) => {
   const domain = process.env.EXPO_PUBLIC_LELAP_DOMAIN || 'lelap.app';
   // Shared places (M85) link to the web app's `/place`; with App Links (M90) Android opens them in
@@ -61,8 +63,9 @@ module.exports = ({ config }) => {
       checkAutomatically: 'NEVER',
       fallbackToCacheTimeout: 0,
       // Declared here so the app may switch it to `beta` at run time; the same in every build,
-      // so stable and beta APKs of one native build share a runtime version.
-      requestHeaders: { 'expo-channel-name': 'production' },
+      // so stable and beta APKs of one native build share a runtime version. The empty ones replace
+      // the install ID and the error text expo-updates would send; our server uses neither.
+      requestHeaders: { ...updateHeaders, 'expo-channel-name': 'production' },
       ...(signed
         ? {
             codeSigningCertificate: certificate,
