@@ -34,6 +34,7 @@ export * from './headphones';
 export * as schema from './schema';
 export * from './addons';
 export * from './downloads';
+export * from './finishedDownloads';
 export * from './podcasts';
 export * from './backup';
 export * from './importWaiting';

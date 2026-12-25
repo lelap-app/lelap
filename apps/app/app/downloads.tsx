@@ -1,7 +1,7 @@
 // The storage overview: what Lelap keeps on the phone and the space left.
 import { type DownloadEntry, getSettings, listDownloads } from '@lelap/core';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import { FlatList, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,11 +22,30 @@ import {
   startDownload,
   useDownloadStatuses,
 } from '../src/downloads';
+import { useFinishedDownloads } from '../src/finishedDownloads';
 import { formatBytes } from '../src/format';
 import * as native from '../src/platform/downloads';
 import { useLibrary } from '../src/player';
 import { profileId } from '../src/profile';
 import { LIST_COLUMN } from '../src/layout';
+
+/** Above each group, once some downloads are finished; without them the list has no groups. */
+type Group = { group: 'finished' | 'other' };
+type Row = Group | DownloadEntry;
+
+const isGroup = (row: Row): row is Group => 'group' in row;
+
+/** A group's title; Finished has the button that removes its downloads. */
+function GroupTitle({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <View className="flex-row flex-wrap items-center justify-between gap-x-4 px-4 pb-1 pt-4">
+      <Text accessibilityRole="header" className="text-detail font-semibold text-soft">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
 
 /** The storage overview: what Lelap keeps on the phone and the space left. */
 export default function DownloadsScreen() {
@@ -35,6 +54,18 @@ export default function DownloadsScreen() {
   const statuses = useDownloadStatuses();
   // `version` is the signal to re-read the database.
   const entries = useMemo(() => listDownloads(db), [version]);
+  const { finished, busy, remove } = useFinishedDownloads();
+  const rows = useMemo<Row[]>(() => {
+    if (finished.length === 0) return entries;
+    const ids = new Set(finished.map((e) => e.bookId));
+    const others = entries.filter((e) => !ids.has(e.bookId));
+    return [
+      { group: 'finished' },
+      ...finished,
+      ...(others.length > 0 ? [{ group: 'other' as const }, ...others] : []),
+    ];
+  }, [entries, finished]);
+  const finishedBytes = finished.reduce((sum, e) => sum + e.bytesTotal, 0);
   const settings = useMemo(() => getSettings(db, profileId), [version]);
   const storage = useQuery({
     queryKey: ['storage', version, entries.length],
@@ -84,8 +115,8 @@ export default function DownloadsScreen() {
   return (
     <View className="flex-1 bg-night">
       <FlatList
-        data={entries}
-        keyExtractor={(e) => e.bookId}
+        data={rows}
+        keyExtractor={(row) => (isGroup(row) ? row.group : row.bookId)}
         contentContainerStyle={{ ...LIST_COLUMN, paddingTop: insets.top + 8, paddingBottom: 24 }}
         ListHeaderComponent={
           <View className="px-4 pb-4">
@@ -157,6 +188,23 @@ export default function DownloadsScreen() {
           />
         }
         renderItem={({ item: entry }) => {
+          if (isGroup(entry)) {
+            return entry.group === 'finished' ? (
+              <GroupTitle title={t('Finished')}>
+                <TextButton
+                  text={
+                    finishedBytes > 0
+                      ? t('Remove these ({size})', { size: formatBytes(finishedBytes) })
+                      : t('Remove these')
+                  }
+                  disabled={busy}
+                  onPress={remove}
+                />
+              </GroupTitle>
+            ) : (
+              <GroupTitle title={t('Other downloads')} />
+            );
+          }
           const view = describeDownload(entry, statuses.get(entry.bookId), settings);
           return (
             <Pressable
