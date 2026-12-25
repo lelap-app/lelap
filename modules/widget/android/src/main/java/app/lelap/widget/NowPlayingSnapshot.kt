@@ -20,6 +20,8 @@ data class NowPlayingSnapshot(
   /** The list that plays (M119) and its next item's title; null without one. */
   val list: String? = null,
   val listNext: String? = null,
+  /** A live stream (M154), such as a radio station: nothing to skip in. */
+  val live: Boolean = false,
 ) {
   companion object {
     const val PREFS = "lelap_now_playing"
@@ -41,6 +43,7 @@ data class NowPlayingSnapshot(
         skipMs = o.optLong("skipMs", DEFAULT_SKIP_MS).takeIf { it > 0 } ?: DEFAULT_SKIP_MS,
         list = o.optStringOrNull("list"),
         listNext = o.optStringOrNull("listNext"),
+        live = o.optBoolean("live", false),
       )
     }
 

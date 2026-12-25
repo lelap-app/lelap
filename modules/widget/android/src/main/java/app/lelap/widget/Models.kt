@@ -5,9 +5,10 @@ import app.lelap.text.NativeCatalog
 
 /** What the widget shows, decided without Android so it can be tested on the JVM. */
 data class WidgetModel(
-  val hasBook: Boolean,
+  /** Whether Back and Forward show: not without a book, nor on a live stream (M154). */
+  val canSkip: Boolean,
   val title: String,
-  /** The chapter, else the author. */
+  /** The chapter, else the author; on a live stream “Live” and what is on air. */
   val subtitle: String?,
   /**
    * On the tall widget only: while a list plays, what comes next in it (M119); else the author
@@ -39,9 +40,13 @@ object Models {
     val seconds = (now?.skipMs ?: NowPlayingSnapshot.DEFAULT_SKIP_MS) / 1000
     val playing = now?.playing == true
     val title = now?.title?.takeIf { it.isNotBlank() } ?: text.t("Nothing playing")
-    val subtitle = if (now == null) text.t("Open Lelap to pick a book") else now.chapter ?: now.author
+    val subtitle = when {
+      now == null -> text.t("Open Lelap to pick a book")
+      now.live -> listOfNotNull(text.t("Live"), now.chapter).joinToString(" · ")
+      else -> now.chapter ?: now.author
+    }
     return WidgetModel(
-      hasBook = now != null,
+      canSkip = now != null && !now.live,
       title = title,
       subtitle = subtitle,
       detail = now?.let { listLine(it, text) } ?: now?.author?.takeIf { now.chapter != null },

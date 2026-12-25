@@ -19,6 +19,8 @@ data class NowPlaying(
   /** The list that plays (M119), and the title of its next item; null without one, or at its end. */
   val list: String? = null,
   val listNext: String? = null,
+  /** A live stream (M154): nothing to skip in. */
+  val live: Boolean = false,
 ) {
   fun encode(): String = JSONObject()
     .put("bookId", bookId)
@@ -30,6 +32,7 @@ data class NowPlaying(
     .put("skipMs", skipMs)
     .putOpt("list", list)
     .putOpt("listNext", listNext)
+    .putOpt("live", if (live) true else null)
     .toString()
 
   companion object {

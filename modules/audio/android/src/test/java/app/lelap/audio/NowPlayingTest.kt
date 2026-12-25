@@ -25,6 +25,11 @@ class NowPlayingTest {
     assertFalse(json.has("coverUri"))
   }
 
+  @Test fun saysWhenItIsLive() {
+    assertEquals(true, JSONObject(NowPlaying("b1", "Radio", null, null, null, true, 15_000L, live = true).encode()).optBoolean("live"))
+    assertFalse(JSONObject(NowPlaying("b1", "T", null, null, null, true, 15_000L).encode()).has("live"))
+  }
+
   @Test fun encodesTheListLine() {
     val json = JSONObject(NowPlaying("b1", "Moby Dick", null, null, null, true, 15_000L, "Road trip", "Emma").encode())
     assertEquals("Road trip", json.getString("list"))
