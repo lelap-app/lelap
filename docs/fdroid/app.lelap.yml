@@ -114,9 +114,9 @@ Builds:
       - EXPO_PUBLIC_LELAP_DISTRIBUTION=fdroid LELAP_UNSIGNED=1 ./gradlew --no-daemon :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
     ndk: 28.2.13676358
 
-  - versionName: 0.1.7
-    versionCode: 107992
-    commit: v0.1.7
+  - versionName: 0.1.8
+    versionCode: 108992
+    commit: v0.1.8
     subdir: apps/app
     sudo:
       - apt-get update
@@ -154,5 +154,5 @@ UpdateCheckData: apps/app/app.json|"versionCode":\s*(\d+)|apps/app/app.json|"ver
 # The build's versionCode from the base versionCode (%c).
 VercodeOperation:
   - 10 * %c + 2
-CurrentVersion: 0.1.7
-CurrentVersionCode: 107992
+CurrentVersion: 0.1.8
+CurrentVersionCode: 108992

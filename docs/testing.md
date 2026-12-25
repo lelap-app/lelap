@@ -298,3 +298,19 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   mode. A release build reaches an add-on over plain http only once its host was added as a server.
   Android 17 needs `ACCESS_LOCAL_NETWORK` granted for servers on the computer. Give no numbers from
   a busy Mac: with a load over 10 the same start took from 0.3 to 3.7 s.
+
+### Round 11 (2026-12-25)
+
+- **Build:** 0.1.7 from its tag and the 0.1.8 release branch, built locally and signed with the same
+  debug key, on one Android 17 emulator at phone size. One LibriVox book. Not on a real phone, and
+  not with the APKs from the release.
+- **Passed:** updated in the middle of playback, in chapter 3. The book was at its place, paused, with
+  its bookmark and its download, and played on in flight mode. No crashes, and the two APKs ask for
+  the same permissions.
+- **Finished downloads (M162):** played to its end, the book was under Finished with “Remove these
+  (88 MB)”; in flight mode it was not. Remove took it off the phone (88 MB in use became 0) and left
+  it in the library. Play then streamed it from the beginning.
+- **Not tried:** a book from a server and more than one book in that group, servers, sync, and an
+  update straight from 0.1.5 or 0.1.6.
+- **Notes:** while a book plays, `uiautomator dump` can return an old screen, with the time standing
+  still and Play for Pause. Read the player from a screenshot.
