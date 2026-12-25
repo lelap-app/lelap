@@ -168,6 +168,8 @@ class PlaybackService : MediaLibraryService() {
 
   /** When preparing audio is asked again (M155), on the elapsed clock; null while not waiting. */
   private var preparingRetryAt: Long? = null
+  /** When playback last stopped with an error, on the elapsed-time clock. */
+  private var failedAt = 0L
   /** The last error ended a wait for preparing audio, so the line under the player says so. */
   private var preparingGaveUp = false
   /**
@@ -418,6 +420,7 @@ class PlaybackService : MediaLibraryService() {
       }
 
       override fun onPlayerError(error: PlaybackException) {
+        failedAt = SystemClock.elapsedRealtime()
         val status = generateSequence<Throwable>(error) { it.cause }
           .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
           .firstOrNull()?.responseCode
@@ -875,7 +878,8 @@ class PlaybackService : MediaLibraryService() {
     val live = load.playlist.files.indexOfFirst { it.location == p.currentMediaItem?.mediaId }
     val index = if (live >= 0) live else load.startIndex.coerceIn(0, load.playlist.files.lastIndex)
     val position = if (live >= 0) p.currentPosition else load.startPositionMs.coerceAtLeast(0L)
-    val play = playsOnFromNewFiles(autoplay, p.playWhenReady, stoppedByError = p.playerError != null)
+    val errorAgeMs = p.playerError?.let { SystemClock.elapsedRealtime() - failedAt }
+    val play = playsOnFromNewFiles(autoplay, p.playWhenReady, errorAgeMs)
     if (!play) p.pause()
     // The live speed: a controller may have changed it since the app last saved it.
     val playlist = PositionJournal.withSpeed(load.playlist, current?.speed ?: load.playlist.speed)
