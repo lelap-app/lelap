@@ -146,12 +146,14 @@ export default function RootLayout() {
               className={`flex-1 bg-night ${fold.kind === 'tabletop' ? 'flex-col' : 'flex-row'}`}
             >
               <View
+                // Always a width or a height, never `flex: 1`: React Native keeps a flex basis it
+                // worked out before, so a flip phone opened flat got its old height as the width.
                 style={
                   fold.kind === 'book'
                     ? { width: I18nManager.isRTL ? fold.width - fold.end : fold.start }
                     : fold.kind === 'tabletop'
                       ? { height: fold.start }
-                      : { flex: 1 }
+                      : { width: 0, flexGrow: 1, flexShrink: 1 }
                 }
               >
                 <View className="flex-1 flex-row">
