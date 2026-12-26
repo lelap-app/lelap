@@ -4,6 +4,8 @@ import Lori from '../components/Lori.astro';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
 import '@fontsource-variable/jetbrains-mono';
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import grotesk from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import Icon from '../components/Icon.astro';
@@ -25,6 +27,8 @@ const {
   title = `${site.name}: ${t(lang, site.descriptor)}`,
   description = `${t(lang, site.descriptor)} ${t(lang, site.tagline)} ${t(lang, 'Open source, works offline, no account.')}`,
 } = Astro.props;
+// Asked for at once: found only in the stylesheet, they came after the words, and the lines moved.
+const fonts = [inter, grotesk];
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const homePath = home ? languages[lang].home : '/';
 const anchor = (id: string) => (home ? `#${id}` : `/#${id}`);
@@ -38,6 +42,9 @@ const english = lang === 'en' ? undefined : 'en';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {fonts.map((href) => (
+      <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />
+    ))}
     {/* --bg of each theme; the script below points both at the one the switch picked. */}
     <meta
       name="theme-color"
