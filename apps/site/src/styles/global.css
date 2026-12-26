@@ -2,6 +2,49 @@
    Each colour token holds both themes as light-dark(day, night) and `color-scheme` picks one:
    the system's, unless Base.astro's script sets data-theme from the header switch.
    test/contrast.test.ts checks the text pairs of both against WCAG AA. */
+/* The device's own letters until ours arrive, sized so the lines break in the same places.
+   Letters only: arrows and signs our fonts lack stay the system's. */
+@font-face {
+  font-family: 'Inter Stand-in';
+  font-weight: 400 500;
+  src: local('Arial'), local('Roboto');
+  size-adjust: 107.46%;
+  ascent-override: 90.17%;
+  descent-override: 22.43%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: 'Inter Stand-in';
+  font-weight: 600 700;
+  src: local('Arial Bold'), local('Roboto Bold');
+  size-adjust: 99.13%;
+  ascent-override: 97.75%;
+  descent-override: 24.31%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: 'Space Grotesk Stand-in';
+  font-weight: 600 700;
+  src: local('Arial Bold'), local('Roboto Bold');
+  size-adjust: 102.27%;
+  ascent-override: 96.22%;
+  descent-override: 28.55%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: 'JetBrains Mono Stand-in';
+  font-weight: 400;
+  src: local('Menlo Regular'), local('Courier New'), local('Droid Sans Mono');
+  size-adjust: 99.8%;
+  ascent-override: 102.2%;
+  descent-override: 30.06%;
+  line-gap-override: 0%;
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
 :root {
   color-scheme: light dark;
   --bg: light-dark(#f8f5ef, #0d0e11);
@@ -52,9 +95,12 @@
   --cover-broth: #b5573a;
   --cover-ink: #ede6d6;
   --cover-ink-dark: #1d1a16;
-  --font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
-  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display:
+    'Space Grotesk Variable', 'Space Grotesk Stand-in', 'Inter Variable', system-ui, sans-serif;
+  --font-body: 'Inter Variable', 'Inter Stand-in', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono Stand-in', ui-monospace, SFMono-Regular, Menlo,
+    monospace;
   --gutter: clamp(16px, 4vw, 32px);
   --section-y: clamp(56px, 8vw, 104px);
 }
@@ -217,7 +263,8 @@ code {
 .lead {
   font-size: 18px;
   color: var(--fg-soft);
-  max-width: 62ch;
+  /* In em, not ch: a ch changes width when the font arrives. */
+  max-width: 39.12em;
 }
 
 .muted {
