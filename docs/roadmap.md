@@ -40,7 +40,7 @@ decisions in [`brief.md`](brief.md), and how it fits together in
 | [M25 Home screen and tiles](milestones/m25.md)       | Done        |             | Android widget, Quick Settings tile, sleep timer from the lock screen                                                                                                |
 | [M26 Casting](milestones/m26.md)                     | Done        |             | Sonos and DLNA over UPnP, Google Cast speakers (Nest) through an open Cast client, FCast; no Google SDK                                                              |
 | [M27 Add-on protocol v2](milestones/m27.md)          | Done        |             | Settings pages for add-ons, add-on sign-in, health checks, protocol versioning                                                                                       |
-| [M28 F-Droid](milestones/m28.md)                     | Blocked     |           1 | Reproducible APKs, an F-Droid listing, signed checksums on the site; the listing waits for six months in public (from 2027-05-16)                                    |
+| [M28 F-Droid](milestones/m28.md)                     | Blocked     |             | Reproducible APKs, an F-Droid listing, signed checksums on the site; the listing waits for six months in public (from 2027-05-16)                                    |
 | [M29 Sleep and links](milestones/m29.md)             | Done        |             | Sleep timer until end of chapter or episode, shake to extend, retry `/resolve` on 403 and 410                                                                        |
 | [M30 Scrobbling](milestones/m30.md)                  | Done        |             | `POST /scrobble` in the app, Hardcover and gPodder add-ons, a “Want to read” row on Home                                                                             |
 | [M31 Discover 2](milestones/m31.md)                  | Done        |             | “Playable only” filter, source badges on covers, alerts when a wanted book gets a source                                                                             |
@@ -169,7 +169,7 @@ decisions in [`brief.md`](brief.md), and how it fits together in
 | [M159 Upkeep 3](milestones/m159.md)                  | Done        |           2 | M40's open small fixes: add-on answers kept for their cacheMaxAge, health kept across starts, old updates removed, offline transcripts, car mode's Previous chapter  |
 | [M160 Folders as podcasts 3](milestones/m160.md)     | Planned     |             | Several episodes of one folder in Up Next, skipping while casting, the player's timeline for one episode                                                             |
 | [M161 Google Play](milestones/m161.md)               | Done        |             | A Play build of the app (AAB, no self-updater) on the existing key, the store listing and the landing page's Play card                                               |
-| [M162 Clear finished downloads](milestones/m162.md)  | In progress |           4 | A Finished group on the Downloads screen, with one button that removes the downloads that can surely be fetched again                                                |
+| [M162 Clear finished downloads](milestones/m162.md)  | Done        |             | A Finished group on the Downloads screen, with one button that removes the downloads that can surely be fetched again                                                |
 
 <!-- milestones:end -->
 

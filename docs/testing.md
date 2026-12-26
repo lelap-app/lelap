@@ -314,3 +314,24 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   update straight from 0.1.5 or 0.1.6.
 - **Notes:** while a book plays, `uiautomator dump` can return an old screen, with the time standing
   still and Play for Pause. Read the player from a screenshot.
+
+### Round 12 (2026-12-26)
+
+- **Build:** the direct and the F-Droid APK of 0.1.8 from its GitHub release, checked against
+  `SHA256SUMS`, on one Android 17 emulator at phone size. Made-up tones from a test add-on and a
+  stand-in WebDAV server on the same computer. Not on a real phone, and not against a real server.
+- **Passed:** all four checks of M162 and the one open for an agent in M28.
+- **Finished downloads (M162):** two books from the add-on and one from the server were under Finished
+  with “Remove these (41 MB)”, a fourth, unfinished one under Other downloads. Remove freed 40.9 MB
+  and all three then streamed. In flight mode only the server's book was in the group. A book taken
+  out of the add-on left the group, though its stream answer from before was good for a day.
+- **The two APKs (M28):** installed over each other both ways, twice, without uninstalling. An
+  unfinished book went on at 1:35, and only the direct APK asks to install packages.
+- **Found:** nothing to fix.
+- **Not tried:** a real phone or server, and books of real length.
+- **Notes:** `adb reverse` with a server added at `http://127.0.0.1:<port>` lets a release build reach
+  an add-on on the same port over plain http. Remove the reverse before flight mode, or the add-on
+  still answers. For TalkBack, write touches to the device named `virtio_input_multi_touch_1`, and
+  set `pref_log_level` to `2` in its preferences: `ttsOutput` in the log is what it says. On a busy
+  Mac an emulator drawing in software (`swiftshader_indirect`) hung and was stopped by its own
+  watchdog; `-gpu host` ran well.
