@@ -911,7 +911,7 @@ let carProfile: string | null = null;
 function syncCarSoon(): void {
   carProfile ??= profileId;
   carSync.ask();
-  if (AppState.currentState !== 'active' || carProfile !== profileId) carSync.flush();
+  if (AppState.currentState === 'background' || carProfile !== profileId) carSync.flush();
 }
 
 /**
