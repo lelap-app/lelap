@@ -1,5 +1,11 @@
 // Downloads in the browser: files into OPFS while the tab is open.
-import { endMessage, integrityCheck, retryAfterSeconds, withoutDigestLogin } from '@lelap/core';
+import {
+  endMessage,
+  integrityCheck,
+  retryAfterSeconds,
+  webAudioUrl,
+  withoutDigestLogin,
+} from '@lelap/core';
 
 import { t } from '../i18n';
 import type {
@@ -103,13 +109,14 @@ const waitFor = (ms: number, signal: AbortSignal) =>
   });
 
 async function fetchTo(
-  url: string,
+  address: string,
   path: string,
   signal: AbortSignal,
   onBytes: (n: number) => void,
   headers?: Record<string, string>,
   integrity?: string,
 ) {
+  const url = webAudioUrl(address);
   // A browser can't answer a Digest login (M135); it stays out of the request.
   const sent = headers ? withoutDigestLogin(headers) : undefined;
   let response = await fetch(url, { signal, ...(sent ? { headers: sent } : {}) });
