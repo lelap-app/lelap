@@ -1,7 +1,6 @@
 // `@lelap/core`: everything the app uses, re-exported.
 export * from './db';
 export * from './ids';
-export * from './onceSettled';
 export * from './profiles';
 export * from './schema';
 export * from './library/chapters';
@@ -52,6 +51,7 @@ export * from './remote';
 export * from './secrets';
 export * from './storedSecrets';
 export * from './car';
+export * from './onceSettled';
 export * from './sleep';
 export * from './history';
 export * from './importers';
