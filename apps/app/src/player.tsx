@@ -61,6 +61,7 @@ import {
   type FilePosition,
   type LibraryBook,
   type ListFollow,
+  onceSettled,
 } from '@lelap/core';
 import {
   createContext,
@@ -893,12 +894,36 @@ async function sendQueue(): Promise<void> {
   await audio.setQueue(queue, listNext, list).catch(() => {});
 }
 
+// With 10,000 books the car's shelves take about a second of JavaScript, and a start or a scan brings
+// several changes in a row (M126): they are sent once, after the last. The service keeps the
+// shelves it has meanwhile.
+const carSync = onceSettled(() => void syncCar().catch(logCaught), {
+  quietMs: 2_000,
+  atMostMs: 10_000,
+});
+
+// Whose shelves the car has, since this start.
+let carProfile: string | null = null;
+
+/**
+ * Off the screen the app may be closed any moment, and its timers stop: nothing waits there. Nor
+ * does a new listener, or the car would go on showing the last one's books.
+ */
+function syncCarSoon(): void {
+  carProfile ??= profileId;
+  carSync.ask();
+  if (AppState.currentState === 'background' || carProfile !== profileId) carSync.flush();
+}
+
 /**
  * Gives the playback service the books Android Auto lists, so the car can browse and play them
  * with the app closed. Only the listener's own profile is offered.
  */
 async function syncCar(): Promise<void> {
+  // This reads everything as it is now, so changes still waiting for it need no send of their own.
+  carSync.cancel();
   if (playerProfile() !== profileId) return;
+  carProfile = profileId;
   const shelves = carShelves(db, profileId, bookReader);
   const loaded = (await audio.getState()).bookId;
   // A book often sits on several shelves and lists; each is read once.
@@ -1217,7 +1242,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     // Places for servers that waited while the app was closed or offline go out now.
     void flushServerPlaces(true);
     const appState = AppState.addEventListener('change', (status) => {
-      if (status !== 'active') return;
+      if (status !== 'active') {
+        carSync.flush();
+        return;
+      }
       void foldJournal()
         .then(() => foldServiceAccounting(playerProfile()))
         .then(foldFinished)
@@ -1375,7 +1403,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void syncQueue();
-    if (Platform.OS === 'android') void syncCar();
+    if (Platform.OS === 'android') syncCarSoon();
   }, [state.bookId, version]);
 
   // A new language names untitled chapters anew: the loaded book's now, and with the refresh the
