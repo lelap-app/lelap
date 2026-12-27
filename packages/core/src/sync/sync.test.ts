@@ -11,7 +11,8 @@ import { addStreamedBook, partTranscripts } from '../addons/streamed';
 import { addBookmark, deleteBookmark, listBookmarks } from '../bookmarks';
 import type { Db } from '../db';
 import { setOwnChapters } from '../library/ownChapters';
-import { getBook, setAbandoned, setSpeed } from '../library/queries';
+import { getBook, setAbandoned, setFinished, setSpeed } from '../library/queries';
+import { marksBefore, undoMarks } from '../library/undoMarks';
 import {
   listEpisodes,
   listSubscriptions,
@@ -468,6 +469,29 @@ describe('sync between two devices', () => {
         { skipIntroMs: 30_000, autoDownload: true },
       ]);
     }
+  });
+
+  it('carries a finish taken back, with the place kept (M165)', async () => {
+    const bookId = addStreamedBook(phone, {
+      addonUrl: 'https://addon.example/manifest.json',
+      meta,
+      stream,
+      now: 10,
+      newId,
+    });
+    const fileLocation = must(getBook(phone, ME, bookId)?.files[0]).location;
+    saveProgress(phone, ME, { bookId, fileLocation, filePositionMs: 9_000, savedAt: 20 }, 'app');
+    const before = marksBefore(phone, ME, bookId);
+    setFinished(phone, ME, bookId, true, 200);
+    await syncNow(phone, server, random, 210, newId);
+    await syncNow(laptop, server, random, 220, newId);
+    const there = () => getBook(laptop, ME, must(laptop.select().from(books).get()).id)?.book;
+    expect(there()?.finishedAt).toBe(200);
+
+    undoMarks(phone, ME, before, 300);
+    await syncNow(phone, server, random, 310, newId);
+    await syncNow(laptop, server, random, 320, newId);
+    expect(there()).toMatchObject({ finishedAt: null, bookPositionMs: 9_000 });
   });
 
   it('carries the source picked for a work, checked, and old versions skip it', async () => {
