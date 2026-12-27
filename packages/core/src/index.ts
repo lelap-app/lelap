@@ -29,6 +29,7 @@ export * from './library/byProgress';
 export * from './settings';
 export * from './castGroups';
 export * from './sound';
+export * from './webAudioUrl';
 export * from './webSilence';
 export * from './webLoudness';
 export * from './headphones';

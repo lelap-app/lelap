@@ -32,6 +32,7 @@ import {
   sleepFileTarget,
   sleepRemainingMs as remainingToBoundary,
   trimmedStart,
+  webAudioUrl,
 } from '@lelap/core';
 
 import { t } from '../i18n';
@@ -717,11 +718,14 @@ async function playerFor(src: string): Promise<HTMLAudioElement> {
   return audio;
 }
 
-/** A downloaded file is read from OPFS; anything else plays from its URL. */
+/**
+ * A downloaded file is read from OPFS; anything else plays from its URL, at the host that lets the
+ * browser read it. Whatever reads or compares the stream uses this `src`, not the file's `uri`.
+ */
 async function sourceFor(uri: string): Promise<{ src: string; blob: Blob | null }> {
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = null;
-  if (!uri.startsWith('file://')) return { src: uri, blob: null };
+  if (!uri.startsWith('file://')) return { src: webAudioUrl(uri), blob: null };
   const blob = await opfs.readFile(uri.slice('file://'.length));
   objectUrl = URL.createObjectURL(blob);
   return { src: objectUrl, blob };
