@@ -5,7 +5,14 @@ import { createTestDb } from '../test/db';
 import { seedBook } from '../test/seed';
 import type { Db } from './db';
 import { createProfile, deleteProfile, DEFAULT_PROFILE_ID as ME } from './profiles';
-import { foldPlaces, markNotStarted, resumePoint, saveProgress, startsOver } from './progress';
+import {
+  finishedSince,
+  foldPlaces,
+  markNotStarted,
+  resumePoint,
+  saveProgress,
+  startsOver,
+} from './progress';
 import { listeningStatus } from './library/byProgress';
 import { showAsPodcast } from './library/folderPodcast';
 import { continueListening, getBook, setAbandoned, setFinished } from './library/queries';
@@ -223,6 +230,55 @@ describe('progress', () => {
       setFinished(db, ME, bookId, true, T);
       showAsPodcast(db, ME, bookId, T + 1);
       expect(resumePoint(db, ME, bookId)).toEqual(START);
+    });
+  });
+
+  describe('finishedSince', () => {
+    const T = 1_000_000;
+    const HOUR = 3_600_000;
+    let long: string;
+    /** Where the player stands, and since when. */
+    const stands = (filePositionMs: number, savedAt: number, fileLocation = 'x') => ({
+      bookId: long,
+      fileLocation,
+      filePositionMs,
+      savedAt,
+    });
+
+    beforeEach(() => {
+      long = seedBook(db, 'Long', [
+        { location: 'x', durationMs: HOUR },
+        { location: 'y', durationMs: HOUR },
+      ]);
+      saveProgress(db, ME, stands(600_000, T), 'app');
+    });
+
+    it('knows a book the player stands part way in that was finished elsewhere since', () => {
+      expect(finishedSince(db, ME, stands(600_000, T))).toBe(false);
+      saveProgress(db, ME, stands(HOUR, T + HOUR, 'y'));
+      setFinished(db, ME, long, true, T + HOUR);
+      expect(finishedSince(db, ME, stands(600_000, T))).toBe(true);
+    });
+
+    it('leaves a book that was moved, or played to its end, in the player after the finish', () => {
+      setFinished(db, ME, long, true, T + HOUR);
+      expect(finishedSince(db, ME, stands(600_000, T + 2 * HOUR))).toBe(false);
+      // Its own end: the finish is logged a moment after the place stood still.
+      expect(finishedSince(db, ME, stands(HOUR - 180_000, T + HOUR - 1_500, 'y'))).toBe(false);
+    });
+
+    it('leaves a book that waits at its start, past a podcast’s intro too', () => {
+      setFinished(db, ME, long, true, T + HOUR);
+      expect(finishedSince(db, ME, stands(0, T))).toBe(false);
+      expect(finishedSince(db, ME, stands(90_000, T), 90_000)).toBe(false);
+      expect(finishedSince(db, ME, stands(90_000, T))).toBe(true);
+      expect(finishedSince(db, ME, stands(0, T, 'y'))).toBe(true);
+    });
+
+    it('leaves a book heard again elsewhere after its finish', () => {
+      setFinished(db, ME, long, true, T + HOUR);
+      saveProgress(db, ME, stands(900_000, T + 2 * HOUR));
+      expect(finishedSince(db, ME, stands(600_000, T))).toBe(false);
     });
   });
 

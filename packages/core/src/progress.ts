@@ -139,14 +139,9 @@ function savedPoint(db: Db, profileId: string, bookId: string): FilePosition | n
 // Rounding and a player that stops a moment short; a listener who paused before that goes on.
 const AT_END_MS = 2_000;
 
-/**
- * Whether Play starts a book or episode over: it is finished and not being heard again, or its
- * place is its end, where it would only finish once more. Changes nothing: the finished mark and
- * the place stay until the player reports a new one. [movedAt] is when the listener last moved the
- * place in a player holding the book: after the finish, they chose it, also in the last seconds.
- */
-export function startsOver(db: Db, profileId: string, bookId: string, movedAt = 0): boolean {
-  const row = db
+/** What tells a finished book from one heard again; undefined for a book that is gone. */
+const finishRow = (db: Db, profileId: string, bookId: string) =>
+  db
     .select({
       finishedAt: libraryEntries.finishedAt,
       lastPlayedAt: libraryEntries.lastPlayedAt,
@@ -161,6 +156,15 @@ export function startsOver(db: Db, profileId: string, bookId: string, movedAt = 
     .leftJoin(progress, and(eq(progress.bookId, books.id), eq(progress.profileId, profileId)))
     .where(eq(books.id, bookId))
     .get();
+
+/**
+ * Whether Play starts a book or episode over: it is finished and not being heard again, or its
+ * place is its end, where it would only finish once more. Changes nothing: the finished mark and
+ * the place stay until the player reports a new one. [movedAt] is when the listener last moved the
+ * place in a player holding the book: after the finish, they chose it, also in the last seconds.
+ */
+export function startsOver(db: Db, profileId: string, bookId: string, movedAt = 0): boolean {
+  const row = finishRow(db, profileId, bookId);
   if (!row) return false;
   const again =
     row.finishedAt === null ||
@@ -219,6 +223,27 @@ export function serverMove(
     to.location === player.fileLocation &&
     Math.abs(to.positionMs - player.positionMs) < SAME_PLACE_MS;
   return same ? null : to;
+}
+
+/**
+ * Whether the book a paused player holds was finished elsewhere (another device, its server) since
+ * the place it stands at, part way in: the widget, headphones and the notification would go on
+ * there. Not one that waits at its start, past [introMs], nor one moved or heard again since.
+ */
+export function finishedSince(
+  db: Db,
+  profileId: string,
+  player: JournalEntry,
+  introMs = 0,
+): boolean {
+  const row = finishRow(db, profileId, player.bookId);
+  if (!row || row.finishedAt === null) return false;
+  if (row.finishedAt <= player.savedAt + FINISH_SETTLE_MS) return false;
+  if (heardAgain({ ...row, bookPositionMs: row.bookPositionMs ?? 0 })) return false;
+  const atStart =
+    presentFiles(db, player.bookId)[0]?.location === player.fileLocation &&
+    player.filePositionMs <= introMs + SAME_PLACE_MS;
+  return !atStart;
 }
 
 /**

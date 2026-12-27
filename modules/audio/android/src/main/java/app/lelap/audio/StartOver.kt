@@ -4,7 +4,8 @@ package app.lelap.audio
 /**
  * The app gives a finished book its start (`startsOver` in `@lelap/core`). These are the ways that
  * pass the app by: Play on a book that ended in the player, the journal after the service was gone
- * (widget, headphones, car), and a book that ended since the app last listed it for the car.
+ * (widget, headphones, car), a book that ended since the app last listed it for the car, and one
+ * that ended on a receiver.
  */
 object StartOver {
   /** As in `@lelap/core`: rounding, and a player that stops a moment short of the end. */
@@ -27,10 +28,31 @@ object StartOver {
   fun resume(entry: JournalEntry, playlist: BookPlaylist): Pair<Int, Long>? {
     val index = playlist.files.indexOfFirst { it.location == entry.fileLocation }
     if (index < 0) return null
-    val length = playlist.files[index].durationMs
-    val atEnd = index == playlist.files.lastIndex && length > AT_END_MS && entry.filePositionMs >= length - AT_END_MS
-    return if (entry.ended || atEnd) beginning(playlist) else index to entry.filePositionMs
+    return if (atEnd(entry, playlist, index)) beginning(playlist) else index to entry.filePositionMs
   }
+
+  /**
+   * Where a skip in the journal's book starts, with nothing loaded: its place, also at the end for
+   * Back. Null for Forward there, where nothing lies ahead and loading it would finish it again.
+   */
+  fun skipFrom(entry: JournalEntry, playlist: BookPlaylist, forward: Boolean): Pair<Int, Long>? {
+    val index = playlist.files.indexOfFirst { it.location == entry.fileLocation }
+    if (index < 0 || (forward && atEnd(entry, playlist, index))) return null
+    return index to entry.filePositionMs
+  }
+
+  private fun atEnd(entry: JournalEntry, playlist: BookPlaylist, index: Int): Boolean {
+    val length = playlist.files[index].durationMs
+    return entry.ended ||
+      (index == playlist.files.lastIndex && length > AT_END_MS && entry.filePositionMs >= length - AT_END_MS)
+  }
+
+  /**
+   * Where the phone's player takes a book back from a receiver: the receiver's place, or the
+   * beginning when the book [ended] there. A live stream that stopped has no end.
+   */
+  fun handedBack(playlist: BookPlaylist, index: Int, positionMs: Long, ended: Boolean): Pair<Int, Long> =
+    if (ended && !playlist.live) beginning(playlist) else index to positionMs
 
   /** [load] from the beginning when the book ended ([finished], not folded in yet) after its place. */
   fun unlessFinished(load: BookLoad, finished: List<Finished>): BookLoad {
