@@ -22,7 +22,6 @@ import {
   type Series,
   setSetting,
   showInLibrary,
-  showsAsPodcast,
   SMART_PRESETS,
   type SmartRule,
   unhideBooks,
@@ -42,7 +41,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '../../src/i18n';
-import { openPlayer } from '../../src/navigation';
+import { openBook } from '../../src/openBook';
 import { showAlert } from '../../src/dialog';
 import { Icon, IconButton } from '../../src/components/Icon';
 import { BookActions } from '../../src/components/BookActions';
@@ -57,7 +56,7 @@ import { Sheet } from '../../src/components/Sheet';
 import { db, newId } from '../../src/db';
 import { bookReader } from '../../src/libraryBooks';
 import { HeadphoneBanner } from '../../src/devices';
-import { playBook, useLibrary } from '../../src/player';
+import { useLibrary } from '../../src/player';
 import { activeProfile, profileId } from '../../src/profile';
 import { LOCAL_FOLDERS } from '../../src/platform/library';
 import { chooseFolder, scanLibrary } from '../../src/scan';
@@ -67,6 +66,7 @@ import { Button } from '../../src/components/Button';
 import { LIST_COLUMN } from '../../src/layout';
 import { DropTarget, useDragging } from '../../src/drag';
 import { useListDrop } from '../../src/listDrop';
+import { openSearch } from '../../src/shortcuts';
 import { startupMark } from '../../src/startup';
 import { useColors } from '../../src/theme';
 import { TabHeader } from '../../src/components/TabHeader';
@@ -328,30 +328,7 @@ export default function LibraryScreen() {
     await rescan();
   };
 
-  const open = useCallback(
-    async (book: LibraryBook) => {
-      if (book.missing) {
-        showAlert(
-          t('Files not found'),
-          t('Lelap keeps your place until the files are back in the folder.'),
-        );
-        return;
-      }
-      // A book shown as a podcast opens its episodes instead (M157).
-      if (showsAsPodcast(db, profileId, book.id)) {
-        router.push({ pathname: '/folder', params: { id: book.id } });
-        return;
-      }
-      try {
-        await playBook(book.id);
-        openPlayer(router);
-      } catch (error) {
-        showAlert(t('Cannot play'), error instanceof Error ? error.message : String(error));
-      }
-    },
-    [router],
-  );
-  const openRow = useCallback((book: LibraryBook) => void open(book), [open]);
+  const openRow = useCallback((book: LibraryBook) => void openBook(router, book), [router]);
 
   const [actionBook, setActionBook] = useState<LibraryBook | null>(null);
   const showActions = useCallback((book: LibraryBook) => setActionBook(book), []);
@@ -525,6 +502,12 @@ export default function LibraryScreen() {
   return (
     <View style={{ ...LIST_COLUMN, paddingTop: insets.top + 12 }} className="flex-1 gap-3 bg-night">
       <TabHeader title={t('Library')}>
+        <IconButton
+          name="search"
+          label={t('Search your library')}
+          color={colors.soft}
+          onPress={() => openSearch(router)}
+        />
         {hasRoots && (
           <IconButton
             name="rescan"

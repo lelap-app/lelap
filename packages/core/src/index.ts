@@ -22,6 +22,7 @@ export * from './library/chapterNames';
 export * from './library/ownChapters';
 export * from './library/series';
 export * from './library/seriesList';
+export * from './library/search';
 export * from './ratings';
 export * from './placeLink';
 export * from './clip';

@@ -33,7 +33,7 @@ const searchListeners = new Set<() => void>();
 let searchWanted = false;
 const listListeners = new Set<() => void>();
 
-/** Lets the Search field take focus when `/` is pressed, also when it opens the tab. */
+/** Lets the Search field take focus when [openSearch] asks, also when that opens the tab. */
 export function useSearchFocus(input: RefObject<{ focus: () => void } | null>): void {
   useEffect(() => {
     const focus = () => {
@@ -48,6 +48,16 @@ export function useSearchFocus(input: RefObject<{ focus: () => void } | null>): 
       searchListeners.delete(focus);
     };
   }, [input]);
+}
+
+/** Opens Search with its field in focus, as `/` and the Library's magnifier do. */
+export function openSearch(router: ReturnType<typeof useRouter>): void {
+  searchWanted = true;
+  router.navigate('/search');
+  // After the tab has switched, so a field already mounted can take focus.
+  requestAnimationFrame(() => {
+    for (const listener of searchListeners) listener();
+  });
 }
 
 /** Opens the list of shortcuts, as `?` does. */
@@ -247,12 +257,7 @@ export function ShortcutsHost() {
           changeSpeed(action === 'faster');
           break;
         case 'search':
-          searchWanted = true;
-          router.navigate('/search');
-          // After the tab has switched, so a field already mounted can take focus.
-          requestAnimationFrame(() => {
-            for (const listener of searchListeners) listener();
-          });
+          openSearch(router);
           break;
         case 'help':
           setOpen((was) => !was);
