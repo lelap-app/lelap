@@ -1121,6 +1121,9 @@ export function emptyFinished(bookId: string): Promise<void> {
   });
 }
 
+// The place last let go of: the journal keeps it, and one look at it is enough.
+let letGo: string | null = null;
+
 /**
  * After another device or a server brought a finish: the same for the book the paused player holds,
  * or, with the playback service gone, the one it would resume. Outside the queue of loads.
@@ -1132,14 +1135,18 @@ async function emptyFinishedElsewhere(): Promise<void> {
   const place = await audio.takeJournal();
   if (!place || (place.profileId && place.profileId !== profileId)) return;
   const { bookId } = place;
+  const key = `${bookId}:${place.savedAt}`;
+  if (letGo === key) return;
   if (!finishedSince(db, profileId, place, bookLoad(bookId)?.startPositionMs)) return;
   const current = await audio.getState();
   if (current.bookId !== null && current.bookId !== bookId) return;
-  if (current.playing || current.ended || current.live) return;
+  // Buffering may be a Play just pressed, which the player doesn't call playing yet.
+  if (current.playing || current.buffering || current.ended || current.live) return;
   // One episode from Up Next holds only the files up to it: the book's mark isn't about it.
   if (current.bookId && current.partCount !== getBook(db, profileId, bookId)?.files.length) return;
   playedThisSession.delete(bookId);
   await audio.unload();
+  letGo = key;
 }
 
 /** [emptyFinishedElsewhere] in its turn, after a sync. */
