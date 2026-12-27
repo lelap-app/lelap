@@ -24,7 +24,7 @@ import { db, newId } from './db';
 import { logDiagnostic } from './diagnostics';
 import { getState as playerState } from './platform/audio';
 import { scrypt } from './platform/scrypt';
-import { applySyncedSound, useLibrary, usePlayerState } from './player';
+import { applySyncedSound, followSyncedFinish, useLibrary, usePlayerState } from './player';
 import { refreshPodcasts } from './podcasts';
 import { profileId } from './profile';
 
@@ -123,6 +123,7 @@ export function syncOnce(): Promise<SyncResult | null> {
   running ??= syncNow(db, client, random, Date.now(), newId)
     .then(async (result) => {
       await pickOffer(result);
+      if (result.pulled > 0) await followSyncedFinish().catch(() => {});
       // New subscriptions arrive without episodes; their feeds fill them in.
       if (result.pulled > 0) await refreshPodcasts(true).catch(() => {});
       return result;

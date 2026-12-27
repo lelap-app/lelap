@@ -73,4 +73,29 @@ class StartOverTest {
     assertEquals(other, StartOver.placeKept(end, other))
     assertEquals(other, StartOver.placeKept(null, other))
   }
+
+  @Test fun `a book that ended on a receiver comes back to the phone at its beginning`() {
+    assertEquals(0 to 0L, StartOver.handedBack(book, 2, hour, ended = true))
+    // Its outro ended it: the phone would play that on.
+    assertEquals(0 to 15_000L, StartOver.handedBack(book.copy(introMs = 15_000), 2, hour - 90_000, ended = true))
+    assertEquals(2 to 0L, StartOver.handedBack(book.copy(alone = true), 2, hour, ended = true))
+  }
+
+  @Test fun `any other book comes back at the receiver's place`() {
+    assertEquals(2 to hour - 90_000, StartOver.handedBack(book, 2, hour - 90_000, ended = false))
+    // A station that went off air has no end.
+    assertEquals(0 to 90_000L, StartOver.handedBack(book.copy(live = true), 0, 90_000, ended = true))
+  }
+
+  @Test fun `Forward has nowhere to go in a journal's book that had ended`() {
+    assertNull(StartOver.skipFrom(at("loc-2", hour), book, forward = true))
+    assertNull(StartOver.skipFrom(at("loc-2", hour - 180_000, ended = true), book, forward = true))
+    // Back hears the last seconds again.
+    assertEquals(2 to hour, StartOver.skipFrom(at("loc-2", hour), book, forward = false))
+  }
+
+  @Test fun `a skip in any other journal's book goes from its place`() {
+    assertEquals(1 to 600_000L, StartOver.skipFrom(at("loc-1", 600_000), book, forward = true))
+    assertNull(StartOver.skipFrom(at("gone", 5), book, forward = false))
+  }
 }

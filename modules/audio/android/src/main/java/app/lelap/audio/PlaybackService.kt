@@ -951,8 +951,10 @@ class PlaybackService : MediaLibraryService() {
     journalPrefs.getString(Commands.JOURNAL_PLAYLIST_KEY, null),
   )
 
-  /** The journal's book at its place itself, for a skip from there. */
-  private fun journalPlace(): BookLoad? = journaled()?.let { (entry, playlist) -> CarLibrary.journalLoad(entry, playlist) }
+  /** The journal's book at the place a skip starts from; null when there is nowhere to skip. */
+  private fun journalPlace(forward: Boolean): BookLoad? = journaled()?.let { (entry, playlist) ->
+    StartOver.skipFrom(entry, playlist, forward)?.let { CarLibrary.journalLoad(entry, playlist) }
+  }
 
   /** The journal's book at the place Play starts it: its beginning when it had ended. */
   private fun journalLoad(): BookLoad? = journaled()?.let { (entry, playlist) ->
@@ -1197,6 +1199,8 @@ class PlaybackService : MediaLibraryService() {
    */
   private fun skipBy(deltaMs: Long, source: String?) {
     if (player.mediaItemCount == 0 || live) return
+    // Nothing lies ahead of the end; a seek to it would finish the book once more.
+    if (deltaMs > 0 && active.playbackState == Player.STATE_ENDED) return
     val before = placeNow()
     val (index, position) = SeekRules.skip(active.currentMediaItemIndex, active.currentPosition, deltaMs, durations())
     notePendingSeek(index, position)
@@ -1873,6 +1877,10 @@ class PlaybackService : MediaLibraryService() {
     val position = r.currentPosition
     val playing = r.playWhenReady
     val speed = r.requestedSpeed
+    val ended = r.playbackState == Player.STATE_ENDED
+    val (startIndex, start) = current?.let { StartOver.handedBack(it, index, position, ended) } ?: (index to position)
+    val end = PositionJournal.entryFor(current, index, r.currentMediaItem?.mediaId, position, placeChangedAt, pausedAt, ended = true)
+      .takeIf { ended && !live }
     // A fade under way gives the receiver its volume back before it stops.
     r.setFade(1f)
     remote = null
@@ -1887,7 +1895,16 @@ class PlaybackService : MediaLibraryService() {
     handingOver = true
     if (player.mediaItemCount > 0) {
       player.setPlaybackSpeed(speed)
-      player.seekTo(index.coerceIn(0, player.mediaItemCount - 1), position)
+      val first = startIndex.coerceIn(0, player.mediaItemCount - 1)
+      if (end != null) {
+        endedPlace = end
+        // Set again, not sought: a seek is a new place, and nobody listened to this one.
+        player.setMediaItems(List(player.mediaItemCount) { player.getMediaItemAt(it) }, first, start)
+        updateChapterTitle()
+        writeJournal(PositionJournal.Event.ITEM_CHANGE)
+      } else {
+        player.seekTo(first, start)
+      }
       player.prepare()
     }
     handingOver = false
@@ -2268,6 +2285,8 @@ class PlaybackService : MediaLibraryService() {
           current = null
           player.clearMediaItems()
           forgetJournaledBook()
+          // Nothing is left to resume, so the widget lets go also when this service never held a book.
+          lastNowPlaying = lastNowPlaying.orEmpty()
           backOffer.clear()
         }
         Commands.SET_QUEUE -> {
@@ -2284,8 +2303,8 @@ class PlaybackService : MediaLibraryService() {
         Commands.KEEP_PLACE -> if (!live) pausedAt = null
         Commands.SKIP -> {
           // A player with nothing loaded can't seek; Play would start the book, so load it paused.
-          val loaded = player.mediaItemCount == 0 && journalPlace()?.let { loadBook(it, autoplay = false) } != null
           val forward = args.getBoolean(Commands.KEY_FORWARD, true)
+          val loaded = player.mediaItemCount == 0 && journalPlace(forward)?.let { loadBook(it, autoplay = false) } != null
           skipBy(if (forward) skipIntervalMs else -skipIntervalMs, sourceOf(controller))
           // The listener picked this place; Play shouldn't rewind from it for the old pause.
           if (loaded) pausedAt = null

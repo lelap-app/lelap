@@ -24,6 +24,7 @@ import {
   isFinished,
   episodeMarks,
   episodeStart,
+  finishedSince,
   markFilesPlayed,
   showsAsPodcast,
   skipPlayedEpisode,
@@ -1120,6 +1121,37 @@ export function emptyFinished(bookId: string): Promise<void> {
   });
 }
 
+// The place last let go of: the journal keeps it, and one look at it is enough.
+let letGo: string | null = null;
+
+/**
+ * After another device or a server brought a finish: the same for the book the paused player holds,
+ * or, with the playback service gone, the one it would resume. Outside the queue of loads.
+ */
+async function emptyFinishedElsewhere(): Promise<void> {
+  if (playerProfile() !== profileId) return;
+  await foldJournal(false);
+  // The journal first: asking the player starts its service, which a background sync needn't.
+  const place = await audio.takeJournal();
+  if (!place || (place.profileId && place.profileId !== profileId)) return;
+  const { bookId } = place;
+  const key = `${bookId}:${place.savedAt}`;
+  if (letGo === key) return;
+  if (!finishedSince(db, profileId, place, bookLoad(bookId)?.startPositionMs)) return;
+  const current = await audio.getState();
+  if (current.bookId !== null && current.bookId !== bookId) return;
+  // Buffering may be a Play just pressed, which the player doesn't call playing yet.
+  if (current.playing || current.buffering || current.ended || current.live) return;
+  // One episode from Up Next holds only the files up to it: the book's mark isn't about it.
+  if (current.bookId && current.partCount !== getBook(db, profileId, bookId)?.files.length) return;
+  playedThisSession.delete(bookId);
+  await audio.unload();
+  letGo = key;
+}
+
+/** [emptyFinishedElsewhere] in its turn, after a sync. */
+export const followSyncedFinish = (): Promise<void> => enqueue(emptyFinishedElsewhere);
+
 /**
  * Hands the loaded book its episodes' marks after they changed on the show page (M158), so
  * playing on with the app closed skips the right ones. At its live place.
@@ -1218,6 +1250,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         void enqueue(async () => {
           const { bookId } = await audio.getState();
           if (bookId && bookIds.includes(bookId)) await followServerPlace(bookId, profile);
+          await emptyFinishedElsewhere();
         })
           .catch(logCaught)
           .finally(refresh);
@@ -1281,6 +1314,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // The app's own saves, from what the player reports: every 10 s while playing and on pause.
   useEffect(() => {
     if (state.playing && state.bookId) playedThisSession.add(state.bookId);
+    // Back from a receiver, a book that ended waits at its start, which is not a place either.
+    if (state.ended && state.bookId && Platform.OS === 'android') {
+      playedThisSession.delete(state.bookId);
+    }
     const paused = wasPlaying.current && !state.playing;
     wasPlaying.current = state.playing;
     const now = Date.now();
