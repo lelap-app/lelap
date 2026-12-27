@@ -97,15 +97,18 @@ export default function WelcomeScreen() {
     });
   }
 
-  // Back goes to the step before; on the first step it leaves as usual.
-  useEffect(() => {
-    if (step === 'welcome') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStep(step === 'addons' ? 'source' : 'welcome');
-      return true;
-    });
-    return () => sub.remove();
-  }, [step]);
+  // Back goes to the step before; on the first step it leaves as usual. Only while the welcome is on
+  // top: under the server or sync screen it would take the Back meant for that screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (step === 'welcome') return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setStep(step === 'addons' ? 'source' : 'welcome');
+        return true;
+      });
+      return () => sub.remove();
+    }, [step]),
+  );
 
   // Back from the server or sync screen: once one was added, on to the add-ons.
   useFocusEffect(
