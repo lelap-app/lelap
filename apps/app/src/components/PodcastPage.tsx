@@ -7,6 +7,7 @@ import {
   castOf,
   type EpisodeItem,
   episodeBook,
+  errorReason,
   episodeOfBook,
   type FeedLocation,
   type FeedPerson,
@@ -284,8 +285,6 @@ function TrimRow({
   );
 }
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 function episodeStatus(e: EpisodeItem, isNew: boolean): string {
   const guests = (e.extras?.persons ?? []).filter((p) => p.role === 'guest').map((p) => p.name);
   const soundbites = e.extras?.soundbites?.length ?? 0;
@@ -421,7 +420,7 @@ export function PodcastPage({
     try {
       await task();
     } catch (error) {
-      showAlert(t('Podcast'), message(error));
+      showAlert(t('Podcast'), errorReason(error));
     } finally {
       setBusy(false);
       refresh();
@@ -518,7 +517,7 @@ export function PodcastPage({
     (fetched.isError
       ? {
           title: t('This didn’t load'),
-          body: t('The feed could not be read: {error}', { error: message(fetched.error) }),
+          body: t('The feed could not be read: {error}', { error: errorReason(fetched.error) }),
         }
       : meta.isError
         ? { title: t('This didn’t load'), body: t('Check the connection and try again.') }

@@ -1,4 +1,5 @@
 // Sync between devices: no account, a group key shared with a pairing code.
+import { errorReason } from '@lelap/core';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,8 +28,6 @@ import { READABLE } from '../src/layout';
 import { useColors } from '../src/theme';
 
 const CODE_MINUTES = 10;
-
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** Sync between devices: no account, a group key shared with a pairing code. */
 export default function SyncScreen() {
@@ -70,7 +69,7 @@ export default function SyncScreen() {
     try {
       await task();
     } catch (error) {
-      showAlert(t('Sync'), message(error));
+      showAlert(t('Sync'), errorReason(error));
     } finally {
       setBusy(false);
       setMember(membership());
