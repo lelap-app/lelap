@@ -173,6 +173,11 @@ class AudioModule : Module() {
       sendCommand(promise, Commands.START_SLEEP_TIMER, args, then = ::startTicker)
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("extendSleepTimer") { minutes: Double, promise: Promise ->
+      val args = Bundle().apply { putLong(Commands.KEY_DURATION_MS, (minutes * 60_000).toLong()) }
+      sendCommand(promise, Commands.EXTEND_SLEEP_TIMER, args)
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("cancelSleepTimer") { promise: Promise ->
       sendCommand(promise, Commands.CANCEL_SLEEP_TIMER)
     }.runOnQueue(Queues.MAIN)

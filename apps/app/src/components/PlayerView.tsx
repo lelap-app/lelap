@@ -80,6 +80,7 @@ import { profileId } from '../profile';
 import { useColors } from '../theme';
 
 const SLEEP_MINUTES = [5, 15, 30, 45, 60];
+const MORE_MINUTES = 10;
 
 function Control({
   icon,
@@ -471,6 +472,29 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
         ),
       );
 
+  // From bed, more time takes one press. Not on a flip phone's half, which has no room.
+  const counting = timer !== null && state.sleepTimerMode === 'minutes' && !coverless;
+  // A phone on its side has no height to spare: there the button goes in the top row alone.
+  const short = landscape && dims.height < 480;
+  const addTime = (
+    <Button
+      kind="secondary"
+      size="sm"
+      text={t('+{n} min', { n: MORE_MINUTES })}
+      accessibilityLabel={t('Add {n} minutes to the sleep timer', { n: MORE_MINUTES })}
+      onPress={() => void history.timer(() => audio.extendSleepTimer(MORE_MINUTES))}
+    />
+  );
+  const moreTime = counting && (
+    <View className="mb-4 flex-row items-center gap-3 rounded-2xl bg-raised py-2 pe-2 ps-4">
+      <Icon name="moon" size={20} color={colors.amber} />
+      <Text className="flex-1 font-semibold text-paper">
+        {t('Stops in {time}', { time: formatClock(timer) })}
+      </Text>
+      {addTime}
+    </View>
+  );
+
   const header = (
     <>
       <View className="flex-row items-center justify-between">
@@ -490,6 +514,7 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
             {t('Chapter {n} of {total}', { n: current + 1, total: chapters.length })}
           </Text>
         )}
+        {short && counting && addTime}
         {Platform.OS === 'android' ? (
           <IconButton
             name="car"
@@ -529,6 +554,7 @@ export function PlayerView({ pane = false, below }: { pane?: boolean; below?: nu
 
   const details = (
     <>
+      {!short && moreTime}
       <View className={`flex-row items-center gap-3 ${landscape ? 'pb-1' : 'pb-4'}`}>
         <View className="flex-1 gap-1">
           <Text

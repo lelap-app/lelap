@@ -674,7 +674,7 @@ export default function LibraryScreen() {
             <EmptyState
               lori
               title={t('Nothing hidden')}
-              body={t('Swipe a book to the left, or long-press it, to hide it here.')}
+              body={t('Swipe a book to the left, or open its menu, to hide it here.')}
             />
           ) : bySeries && books.length > 0 ? (
             <EmptyState
@@ -728,7 +728,7 @@ export default function LibraryScreen() {
         book={actionBook}
         onClose={() => setActionBook(null)}
         onChanged={refresh}
-        onHidden={(book) => hidden([book])}
+        onNotice={setNotice}
       />
       <MusicReview books={reviewing} onClose={() => setReviewing(null)} onHide={hideReviewed} />
       <UndoBar notice={notice} onDone={clearNotice} />

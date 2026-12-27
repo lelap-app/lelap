@@ -11,6 +11,8 @@ object Commands {
 
   const val SET_SETTINGS = "app.lelap.audio.SET_SETTINGS"
   const val START_SLEEP_TIMER = "app.lelap.audio.START_SLEEP_TIMER"
+  /** Adds [KEY_DURATION_MS] to the running timer. */
+  const val EXTEND_SLEEP_TIMER = "app.lelap.audio.EXTEND_SLEEP_TIMER"
   const val CANCEL_SLEEP_TIMER = "app.lelap.audio.CANCEL_SLEEP_TIMER"
   const val LOAD_BOOK = "app.lelap.audio.LOAD_BOOK"
   const val UNLOAD = "app.lelap.audio.UNLOAD"

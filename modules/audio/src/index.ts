@@ -238,6 +238,7 @@ declare class LelapAudioModule extends NativeModule<LelapAudioEvents> {
   skip(forward: boolean): Promise<void>;
   startSleepTimer(minutes: number): Promise<void>;
   startSleepTimerAtEnd(mode: 'chapter' | 'episode'): Promise<void>;
+  extendSleepTimer(minutes: number): Promise<void>;
   cancelSleepTimer(): Promise<void>;
   unload(): Promise<void>;
   castTo(): Promise<void>;
@@ -348,6 +349,11 @@ export function startSleepTimer(minutes: number): Promise<void> {
  */
 export function startSleepTimerAtEnd(mode: 'chapter' | 'episode'): Promise<void> {
   return native.startSleepTimerAtEnd(mode);
+}
+
+/** Adds time to the running timer. Unlike a new timer, it keeps the bedtime routine's volume. */
+export function extendSleepTimer(minutes: number): Promise<void> {
+  return native.extendSleepTimer(minutes);
 }
 
 export function cancelSleepTimer(): Promise<void> {

@@ -1,14 +1,7 @@
 // A book as a list row, with its swipe action.
 import { bookFraction, type LibraryBook } from '@lelap/core';
 import { memo } from 'react';
-import {
-  type AccessibilityActionEvent,
-  Animated,
-  Platform,
-  Pressable,
-  Text,
-  View,
-} from 'react-native';
+import { type AccessibilityActionEvent, Animated, Pressable, Text, View } from 'react-native';
 
 import { deleteKeyAction } from '../a11y';
 import { t } from '../i18n';
@@ -85,7 +78,7 @@ export const BookRow = memo(function BookRow({
             {...actions}
             onAccessibilityAction={onAction}
             {...deleteKeyAction(swipe?.label, () => swipe?.onSwipe(book))}
-            className="flex-row items-center gap-3 bg-night px-4 py-2 active:bg-raised"
+            className="flex-row items-center gap-3 bg-night py-2 pe-1 ps-4 active:bg-raised"
           >
             {/* A book that can't play here is dimmed by colour, not opacity, so its text stays readable. */}
             <View className={dim ? 'opacity-40' : ''}>
@@ -121,16 +114,14 @@ export const BookRow = memo(function BookRow({
             >
               {unavailable ? t('Needs a connection') : status(book)}
             </Text>
-            {/* A mouse can't long-press comfortably, so the web shows the menu as a button. */}
-            {Platform.OS === 'web' && (
-              <IconButton
-                name="more"
-                label={t('More for {name}', { name: book.title })}
-                size={20}
-                color={colors.muted}
-                onPress={() => onLongPress(book)}
-              />
-            )}
+            {/* A long press opens the same menu, but nothing on the screen says so. */}
+            <IconButton
+              name="more"
+              label={t('More for {name}', { name: book.title })}
+              size={20}
+              color={colors.muted}
+              onPress={() => onLongPress(book)}
+            />
           </Pressable>
         </Animated.View>
       </View>

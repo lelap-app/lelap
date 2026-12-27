@@ -14,6 +14,8 @@ import {
   type LibraryBook,
   listProfiles,
   listTags,
+  type MarksBefore,
+  marksBefore,
   normalizeTag,
   removeFromPlaylist,
   removeFromShelf,
@@ -25,6 +27,8 @@ import {
   showInLibrary,
   showsAsPodcast,
   tracksEpisodes,
+  undoMarks,
+  unhideBooks,
   unlinkBook,
 } from '@lelap/core';
 import { useRouter } from 'expo-router';
@@ -46,6 +50,7 @@ import { Sheet } from './Sheet';
 import { TextButton } from './TextButton';
 import { Button } from './Button';
 import { TextField } from './TextField';
+import type { UndoNotice } from './UndoBar';
 
 /** How far in Mark as not started still moves a book without asking. */
 const NOT_STARTED_SHARE = 0.05;
@@ -54,21 +59,21 @@ type Mode = 'menu' | 'tags' | 'lists' | 'shelf' | 'rating';
 
 /**
  * What can be done with a book from a list: finished, Up Next, download, tags, lists, hiding,
- * removal. `listId` adds “Remove from this list” for a hand-made list. `onHidden` hears of a
- * book just hidden, so the screen can offer Undo.
+ * removal. `listId` adds “Remove from this list” for a hand-made list. `onNotice` gets what was
+ * just done to a book that leaves its place in a list, with its Undo, for the screen's UndoBar.
  */
 export function BookActions({
   book,
   listId,
   onClose,
   onChanged,
-  onHidden,
+  onNotice,
 }: {
   book: LibraryBook | null;
   listId?: string;
   onClose: () => void;
   onChanged: () => void;
-  onHidden?: (book: LibraryBook) => void;
+  onNotice?: (notice: UndoNotice) => void;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>('menu');
@@ -120,6 +125,16 @@ export function BookActions({
     onClose();
   };
   const now = () => Date.now();
+  /** Says what a mark did, with Undo back to how the book was before it. */
+  const say = (text: string, before: MarksBefore) =>
+    onNotice?.({
+      text,
+      undo: () => {
+        undoMarks(db, profileId, before, now());
+        void updateEpisodeMarks(book.id).catch(() => {});
+        onChanged();
+      },
+    });
 
   const saveTags = (next: string[]) => {
     setTagsState(next);
@@ -154,6 +169,7 @@ export function BookActions({
               label={book.finishedAt === null ? t('Mark as finished') : t('Mark as not finished')}
               onPress={() => {
                 const finishing = book.finishedAt === null;
+                const before = marksBefore(db, profileId, book.id);
                 setFinished(db, profileId, book.id, finishing, now());
                 // A podcast book's marks changed: playing on skips by the new ones (M158).
                 void updateEpisodeMarks(book.id).catch(() => {});
@@ -161,6 +177,12 @@ export function BookActions({
                   trackMarkedFinished(book.id, profileId);
                   void emptyFinished(book.id).catch(() => {});
                 }
+                say(
+                  finishing
+                    ? t('Finished: {title}', { title: book.title })
+                    : t('Not finished: {title}', { title: book.title }),
+                  before,
+                );
                 done();
               }}
             />
@@ -171,7 +193,9 @@ export function BookActions({
               label={t('Mark as not started')}
               onPress={() => {
                 const reset = () => {
-                  void setBookAside(book.id, 'notStarted').finally(onChanged);
+                  void setBookAside(book.id, 'notStarted')
+                    .then((before) => say(t('Not started: {title}', { title: book.title }), before))
+                    .finally(onChanged);
                   onClose();
                 };
                 // Barely begun (or opened and left at 0 %) moves at once; further in, the place
@@ -198,7 +222,11 @@ export function BookActions({
               onPress={() => {
                 // Reading trackers hear it too, such as Did not finish on Hardcover (M66).
                 if (tracked) trackAbandoned(book.id, profileId);
-                void setBookAside(book.id, 'abandoned').finally(onChanged);
+                void setBookAside(book.id, 'abandoned')
+                  .then((before) =>
+                    say(t('Did not finish: {title}', { title: book.title }), before),
+                  )
+                  .finally(onChanged);
                 onClose();
               }}
             />
@@ -257,7 +285,13 @@ export function BookActions({
                 label={t('Hide')}
                 onPress={() => {
                   hideBooks(db, profileId, [book.id], now());
-                  onHidden?.(book);
+                  onNotice?.({
+                    text: t('Hidden: {title}', { title: book.title }),
+                    undo: () => {
+                      unhideBooks(db, profileId, [book.id], now());
+                      onChanged();
+                    },
+                  });
                   done();
                 }}
               />

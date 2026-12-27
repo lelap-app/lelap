@@ -7,7 +7,14 @@ import type { Db } from '../db';
 import { DEFAULT_PROFILE_ID as ME } from '../profiles';
 import { saveProgress } from '../progress';
 import { books, profiles } from '../schema';
-import { continueListening, getBook, listBooks, setFinished, setSpeed } from './queries';
+import {
+  continueListening,
+  getBook,
+  listBooks,
+  setFinished,
+  setSpeed,
+  startedBooks,
+} from './queries';
 
 const OTHER = 'other-profile';
 
@@ -61,6 +68,15 @@ describe('library queries', () => {
     setFinished(db, ME, gamma, true, 4);
     db.update(books).set({ missingSince: 9 }).where(eq(books.id, beta)).run();
     expect(continueListening(db, ME)?.id).toBe(alpha);
+  });
+
+  it('lists the started books, the latest played first, up to a limit', () => {
+    saveProgress(db, ME, { bookId: beta, fileLocation: 'beta/1', filePositionMs: 1, savedAt: 1 });
+    saveProgress(db, ME, { bookId: gamma, fileLocation: 'gamma/1', filePositionMs: 1, savedAt: 2 });
+    expect(startedBooks(db, ME, 5).map((b) => b.id)).toEqual([gamma, beta]);
+    expect(startedBooks(db, ME, 1).map((b) => b.id)).toEqual([gamma]);
+    setFinished(db, ME, gamma, true, 3);
+    expect(startedBooks(db, ME, 5).map((b) => b.id)).toEqual([beta]);
   });
 
   it('keeps each profile’s places apart', () => {

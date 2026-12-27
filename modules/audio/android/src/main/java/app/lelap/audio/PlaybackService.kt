@@ -126,7 +126,7 @@ class PlaybackService : MediaLibraryService() {
       val (x, y, z) = event.values
       // Batched samples arrive together; the sensor's own time keeps their spacing.
       val atMs = event.timestamp / 1_000_000L
-      if (sleepTimer.acceptsShake && shake.onSample(x, y, z, atMs)) extendSleepTimer()
+      if (sleepTimer.acceptsShake && shake.onSample(x, y, z, atMs)) extendByShake()
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -1660,14 +1660,20 @@ class PlaybackService : MediaLibraryService() {
     boundaryPublishedAt = SystemClock.elapsedRealtime()
   }
 
-  /** A shake near the end of the timer: ten more minutes, at full volume again. */
-  private fun extendSleepTimer() {
+  /** More time on the running timer, out of its fade; the bedtime routine's quieter volume stays. */
+  private fun extendSleepTimer(ms: Long) {
+    if (!sleepTimer.isActive) return
     // Extend first: a chapter timer's time left is measured from its boundary.
-    sleepTimer.extend(SHAKE_EXTENSION_MS)
+    sleepTimer.extend(ms)
     clearBoundary()
     shake.reset()
-    placeNow()?.let { (bookId, at) -> record(bookId, PlaybackHistory.TIMER, PlaybackHistory.SHAKE, at, at) }
     publishExtras()
+  }
+
+  /** A shake near the end of the timer: ten more minutes. */
+  private fun extendByShake() {
+    extendSleepTimer(SHAKE_EXTENSION_MS)
+    placeNow()?.let { (bookId, at) -> record(bookId, PlaybackHistory.TIMER, PlaybackHistory.SHAKE, at, at) }
   }
 
   // The accelerometer is only on while a shake would count (the timer counting down, in its last
@@ -2183,6 +2189,7 @@ class PlaybackService : MediaLibraryService() {
         .add(SessionCommand(Commands.CYCLE_SLEEP_TIMER, Bundle.EMPTY))
         .add(SessionCommand(Commands.SET_SETTINGS, Bundle.EMPTY))
         .add(SessionCommand(Commands.START_SLEEP_TIMER, Bundle.EMPTY))
+        .add(SessionCommand(Commands.EXTEND_SLEEP_TIMER, Bundle.EMPTY))
         .add(SessionCommand(Commands.CANCEL_SLEEP_TIMER, Bundle.EMPTY))
         .add(SessionCommand(Commands.LOAD_BOOK, Bundle.EMPTY))
         .add(SessionCommand(Commands.UNLOAD, Bundle.EMPTY))
@@ -2264,6 +2271,8 @@ class PlaybackService : MediaLibraryService() {
           mixer.bedtime = 1f
           startSleepTimer(mode, args.getLong(Commands.KEY_DURATION_MS))
         }
+        // The app logs its own presses.
+        Commands.EXTEND_SLEEP_TIMER -> extendSleepTimer(args.getLong(Commands.KEY_DURATION_MS))
         Commands.CANCEL_SLEEP_TIMER -> cancelSleepTimer()
         Commands.CYCLE_SLEEP_TIMER -> {
           mixer.bedtime = 1f

@@ -258,7 +258,11 @@ export function listBooksFrom(
 }
 
 /** The latest played book that is neither finished, given up nor missing. */
-export function continueListening(db: Db, profileId: string): LibraryBook | null {
+export const continueListening = (db: Db, profileId: string): LibraryBook | null =>
+  startedBooks(db, profileId, 1)[0] ?? null;
+
+/** Books the listener is in the middle of, the latest played first. */
+export function startedBooks(db: Db, profileId: string, limit: number): LibraryBook[] {
   const kid = kidFilter<LibraryBook>(db, profileId);
   // Started books only, through the index on when they were last played, instead of every book.
   const started = db
@@ -283,12 +287,13 @@ export function continueListening(db: Db, profileId: string): LibraryBook | null
     .all()
     .map((r) => r.bookId);
   // A kids profile may not see the first ones, so look further in small steps.
+  const found: LibraryBook[] = [];
   for (let i = 0; i < started.length; i += 50) {
     const chunk = selectBooks(db, profileId, inArray(books.id, started.slice(i, i + 50)));
-    const [first] = (kid === null ? chunk : chunk.filter(kid)).sort(byRecent);
-    if (first) return first;
+    found.push(...(kid === null ? chunk : chunk.filter(kid)).sort(byRecent));
+    if (found.length >= limit) break;
   }
-  return null;
+  return found.slice(0, limit);
 }
 
 export type BookDetail = {

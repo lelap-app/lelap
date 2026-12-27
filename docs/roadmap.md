@@ -172,6 +172,7 @@ decisions in [`brief.md`](brief.md), and how it fits together in
 | [M162 Clear finished downloads](milestones/m162.md)  | Done        |             | A Finished group on the Downloads screen, with one button that removes the downloads that can surely be fetched again                                                |
 | [M163 Search your library](milestones/m163.md)       | In progress |             | Search finds your own books and series first, at once and offline; empty pages open Add-ons                                                                          |
 | [M164 Episodes first](milestones/m164.md)            | In progress |             | A podcast's settings behind one line, Undo after Unsubscribe, and a plus for adding podcasts                                                                         |
+| [M165 More time in bed](milestones/m165.md)          | In progress |           4 | Ten more minutes in one press, Undo for a book's marks, its menu in sight, and more books on Home                                                                    |
 
 <!-- milestones:end -->
 

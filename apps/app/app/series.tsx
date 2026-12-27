@@ -22,7 +22,8 @@ import { BookRow } from '../src/components/BookRow';
 import { IconButton } from '../src/components/Icon';
 import { EmptyState } from '../src/components/EmptyState';
 import { LoadState } from '../src/components/LoadState';
-import { MiniPlayer } from '../src/components/MiniPlayer';
+import { MiniPlayer, useMiniPlayerShown } from '../src/components/MiniPlayer';
+import { type UndoNotice, UndoBar } from '../src/components/UndoBar';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { TextButton } from '../src/components/TextButton';
 import { db } from '../src/db';
@@ -56,6 +57,9 @@ export default function SeriesScreen() {
   const wide = useWide();
   const { version, refresh } = useLibrary();
   const [actionBook, setActionBook] = useState<LibraryBook | null>(null);
+  const miniPlayer = useMiniPlayerShown();
+  const [notice, setNotice] = useState<UndoNotice | null>(null);
+  const clearNotice = useCallback(() => setNotice(null), []);
   const [reordering, setReordering] = useState(false);
   const { find, looking } = useFindVolume();
 
@@ -289,7 +293,16 @@ export default function SeriesScreen() {
           );
         }}
       />
-      <BookActions book={actionBook} onClose={() => setActionBook(null)} onChanged={refresh} />
+      <BookActions
+        book={actionBook}
+        onClose={() => setActionBook(null)}
+        onChanged={refresh}
+        onNotice={setNotice}
+      />
+      {/* Above the mini player, which takes its own room. */}
+      <View>
+        <UndoBar notice={notice} onDone={clearNotice} bottom={miniPlayer ? 0 : insets.bottom} />
+      </View>
       <MiniPlayer />
     </View>
   );
