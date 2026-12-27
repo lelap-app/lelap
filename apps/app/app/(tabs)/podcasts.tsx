@@ -1,5 +1,5 @@
 // The Podcasts tab: followed shows and their new episodes.
-import { listSubscriptions } from '@lelap/core';
+import { errorReason, listSubscriptions } from '@lelap/core';
 import * as DocumentPicker from 'expo-document-picker';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -25,8 +25,6 @@ import { LIST_COLUMN, useLargeText } from '../../src/layout';
 import { useColors } from '../../src/theme';
 import { TabHeader } from '../../src/components/TabHeader';
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 export default function PodcastsScreen() {
   const colors = useColors();
   const large = useLargeText();
@@ -46,7 +44,7 @@ export default function PodcastsScreen() {
     try {
       await task();
     } catch (error) {
-      showAlert(t('Podcasts'), message(error));
+      showAlert(t('Podcasts'), errorReason(error));
     } finally {
       setBusy(false);
       refresh();
@@ -67,7 +65,7 @@ export default function PodcastsScreen() {
       if (!asset) return;
       const result = await importOpml(await readPickedText(asset));
       showAlert(
-        t('{n} podcasts added', { n: result.added }),
+        result.added === 1 ? t('1 podcast added') : t('{n} podcasts added', { n: result.added }),
         result.failed.length > 0
           ? t('Could not read: {names}', { names: result.failed.join(', ') })
           : undefined,
