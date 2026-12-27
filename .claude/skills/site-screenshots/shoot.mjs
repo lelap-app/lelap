@@ -639,10 +639,11 @@ async function shootEvening(browser) {
 
   await page.goto(`${ORIGIN}/podcasts`);
   for (const { id } of PODCASTS) {
+    await page.click('Add podcasts');
     await page.click('Paste a podcast’s feed address');
     await page.type(`${ORIGIN}/feeds/${id}.xml`);
     await page.click('Add');
-    await page.find('Auto-download', 40_000);
+    await page.find('Podcast settings', 40_000);
     await page.click('Back');
   }
   await pause(2500);

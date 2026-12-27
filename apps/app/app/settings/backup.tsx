@@ -1,22 +1,28 @@
 // Settings → Backup and updates: the library as a file, other apps' exports, new versions.
-import { useState } from 'react';
+import { listSubscriptions } from '@lelap/core';
+import { useMemo, useState } from 'react';
 
 import { exportBackup, importBackup } from '../../src/backup';
 import { ImportSheet } from '../../src/components/ImportSheet';
 import { TextButton, Toggle } from '../../src/components/TextButton';
+import { db } from '../../src/db';
 import { showAlert } from '../../src/dialog';
 import { t } from '../../src/i18n';
 import { fetchOtaUpdate, OTA_UPDATES, otaDescription } from '../../src/ota';
+import { shareText } from '../../src/platform/files';
 import { SELF_UPDATES } from '../../src/platform/updater';
 import { useLibrary } from '../../src/player';
-import { activeProfile } from '../../src/profile';
+import { exportOpml } from '../../src/podcasts';
+import { activeProfile, profileId } from '../../src/profile';
 import { Row, SectionHeader, SettingsPage } from '../../src/settings/rows';
 import { useSettingsState } from '../../src/settings/state';
 import { checkForUpdate, installUpdate } from '../../src/updates';
 
 /** Settings → Backup and updates: the library as a file, other apps' exports, new versions. */
 export default function BackupSettings() {
-  const { refresh } = useLibrary();
+  const { version, refresh } = useLibrary();
+  // `version` is the signal to re-read the database.
+  const hasPodcasts = useMemo(() => listSubscriptions(db, profileId).length > 0, [version]);
   const { settings, update } = useSettingsState();
   const me = activeProfile();
   const [importing, setImporting] = useState(false);
@@ -62,6 +68,18 @@ export default function BackupSettings() {
           >
             <TextButton text={t('Choose')} onPress={() => setImporting(true)} />
           </Row>
+          {hasPodcasts && (
+            <Row
+              label={t('Save your podcasts as a file')}
+              detail={t('An OPML file, which other podcast apps can read.')}
+            >
+              <TextButton
+                text={t('Export')}
+                accessibilityLabel={t('Save your podcasts as a file')}
+                onPress={() => void shareText('lelap-subscriptions.opml', exportOpml())}
+              />
+            </Row>
+          )}
           <ImportSheet
             visible={importing}
             onClose={() => setImporting(false)}
