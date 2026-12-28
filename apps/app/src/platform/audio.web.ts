@@ -1126,6 +1126,14 @@ export async function startSleepTimerAtEnd(mode: 'chapter' | 'episode'): Promise
   emit();
 }
 
+/** Adds time to the running countdown, out of its fade. */
+export async function extendSleepTimer(minutes: number): Promise<void> {
+  if (sleepMode !== 'minutes' || sleepRemainingMs === null) return;
+  sleepRemainingMs += minutes * 60_000;
+  if (element) element.volume = fadeVolume(sleepRemainingMs);
+  emit();
+}
+
 export async function cancelSleepTimer(): Promise<void> {
   clearSleepTimer();
   emit();

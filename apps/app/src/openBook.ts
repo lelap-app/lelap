@@ -1,4 +1,4 @@
-// Opening a book tapped in a list: the player, its episodes, or why neither can.
+// Opening a book from the Library, Search or Home: the player, its episodes, or why neither can.
 import { type LibraryBook, showsAsPodcast } from '@lelap/core';
 import type { useRouter } from 'expo-router';
 
@@ -26,8 +26,16 @@ export async function openBook(
     router.push({ pathname: '/folder', params: { id: book.id } });
     return;
   }
+  await playAndShow(router, book.id);
+}
+
+/** Plays a book from its place and shows the player, or says why it can't. */
+export async function playAndShow(
+  router: ReturnType<typeof useRouter>,
+  bookId: string,
+): Promise<void> {
   try {
-    await playBook(book.id);
+    await playBook(bookId);
     openPlayer(router);
   } catch (error) {
     showAlert(t('Cannot play'), error instanceof Error ? error.message : String(error));

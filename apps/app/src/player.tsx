@@ -54,6 +54,8 @@ import {
   listEarlier,
   playsFromStart,
   markNotStarted,
+  type MarksBefore,
+  marksBefore,
   setAbandoned,
   getProfile,
   listAddons,
@@ -1116,18 +1118,22 @@ export function playQueuedEpisode(bookId: string, location: string): Promise<voi
 
 /**
  * Mark as not started, or as did not finish: a book loaded in the player is emptied out of it
- * first, so its next place report can't put it back in progress.
+ * first, so its next place report can't put it back in progress. Gives how the book was just
+ * before, with the place it played at, for Undo.
  */
-export function setBookAside(bookId: string, as: 'notStarted' | 'abandoned'): Promise<void> {
+export function setBookAside(bookId: string, as: 'notStarted' | 'abandoned'): Promise<MarksBefore> {
   return enqueue(async () => {
     const current = await audio.getState();
     if (current.bookId === bookId && playerProfile() === profileId) {
       if (current.playing) await audio.pause();
+      if (playedThisSession.has(bookId)) savePlace(current);
       playedThisSession.delete(bookId);
       await audio.unload();
     }
+    const before = marksBefore(db, profileId, bookId);
     if (as === 'notStarted') markNotStarted(db, profileId, bookId, Date.now());
     else setAbandoned(db, profileId, bookId, true, Date.now());
+    return before;
   });
 }
 

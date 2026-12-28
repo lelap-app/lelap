@@ -1,7 +1,6 @@
 // The Home tab: what the listener is in the middle of, and what to play next.
 import {
   browseCatalogs,
-  continueListening,
   getProfile,
   getSettings,
   libraryIsEmpty,
@@ -10,6 +9,7 @@ import {
   type LibraryBook,
   setSetting,
   setWantedAlertsAsked,
+  startedBooks,
   WANT_TO_READ,
   wantedAlertsAsked,
 } from '@lelap/core';
@@ -31,6 +31,7 @@ import { t } from '../../src/i18n';
 import { showAlert } from '../../src/dialog';
 import { Icon, IconButton } from '../../src/components/Icon';
 import { addonAnswers, SHOWN_TYPES, syncAddonsNow, useAddons } from '../../src/addons';
+import { AlsoListening } from '../../src/components/AlsoListening';
 import { Avatar } from '../../src/components/Avatar';
 import { CatalogRow } from '../../src/components/CatalogRow';
 import { ImportedWantedRow } from '../../src/components/ImportedWanted';
@@ -38,9 +39,10 @@ import { ContinueCard } from '../../src/components/ContinueCard';
 import { EmptyState } from '../../src/components/EmptyState';
 import { db } from '../../src/db';
 import { formatBytes } from '../../src/format';
-import { openCatalog, openItem, openPlayer } from '../../src/navigation';
+import { openCatalog, openItem } from '../../src/navigation';
+import { playAndShow } from '../../src/openBook';
 import { canNotify } from '../../src/platform/downloads';
-import { playBook, playerProfile, useLibrary, usePlayerState } from '../../src/player';
+import { playerProfile, useLibrary, usePlayerState } from '../../src/player';
 import { useWide } from '../../src/layout';
 import { profileId } from '../../src/profile';
 import { startupMark } from '../../src/startup';
@@ -74,6 +76,9 @@ function WantedAlertsHint({ onDone }: { onDone: () => void }) {
   );
 }
 
+/** How many started books show beside the latest; the Library has them all. */
+const ALSO_SHOWN = 8;
+
 let homeMarked = false;
 /** The first time Home is on screen, for the start's timings (M106). */
 function markHome() {
@@ -96,7 +101,8 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   // `version` is the signal to re-read the database.
-  const next = useMemo(() => continueListening(db, profileId), [version]);
+  const started = useMemo(() => startedBooks(db, profileId, 1 + ALSO_SHOWN), [version]);
+  const next = started[0] ?? null;
   // Nothing played and nothing of their own yet: say where books come from (M82).
   const empty = useMemo(
     () => !next && !me?.kids && libraryIsEmpty(db),
@@ -143,16 +149,6 @@ export default function HomeScreen() {
     showAlert(t('Suggestions hidden'), t('Show them again in Settings → Library and sources.'));
   };
 
-  const resume = async () => {
-    if (!next) return;
-    try {
-      await playBook(next.id);
-      openPlayer(router);
-    } catch (error) {
-      showAlert(t('Cannot play'), error instanceof Error ? error.message : String(error));
-    }
-  };
-
   return (
     <ScrollView
       className="flex-1 bg-night"
@@ -183,7 +179,11 @@ export default function HomeScreen() {
           onPress={() => router.push('/stats')}
         />
       </TabHeader>
-      {next && <HomeContinue book={next} onPress={() => void resume()} />}
+      {next && <HomeContinue book={next} onPress={() => void playAndShow(router, next.id)} />}
+      <AlsoListening
+        books={started.slice(1)}
+        onPress={(book) => void playAndShow(router, book.id)}
+      />
       {empty && (
         <EmptyState
           title={t('Nothing to continue yet')}

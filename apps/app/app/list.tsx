@@ -26,7 +26,8 @@ import { BookActions } from '../src/components/BookActions';
 import { BookRow } from '../src/components/BookRow';
 import { Button } from '../src/components/Button';
 import { IconButton } from '../src/components/Icon';
-import { MiniPlayer } from '../src/components/MiniPlayer';
+import { MiniPlayer, useMiniPlayerShown } from '../src/components/MiniPlayer';
+import { type UndoNotice, UndoBar } from '../src/components/UndoBar';
 import { ScreenHeader } from '../src/components/ScreenHeader';
 import { Sheet } from '../src/components/Sheet';
 import { db } from '../src/db';
@@ -196,6 +197,9 @@ export default function ListScreen() {
   const insets = useSafeAreaInsets();
   const { version, refresh } = useLibrary();
   const [actionBook, setActionBook] = useState<LibraryBook | null>(null);
+  const miniPlayer = useMiniPlayerShown();
+  const [notice, setNotice] = useState<UndoNotice | null>(null);
+  const clearNotice = useCallback(() => setNotice(null), []);
   const [editingRule, setEditingRule] = useState(false);
   const [name, setName] = useState<string | null>(null);
 
@@ -416,7 +420,12 @@ export default function ListScreen() {
         {...(manual && list ? { listId: list.id } : {})}
         onClose={() => setActionBook(null)}
         onChanged={refresh}
+        onNotice={setNotice}
       />
+      {/* Above the mini player, which takes its own room. */}
+      <View>
+        <UndoBar notice={notice} onDone={clearNotice} bottom={miniPlayer ? 0 : insets.bottom} />
+      </View>
       <MiniPlayer />
     </View>
   );

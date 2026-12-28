@@ -10,7 +10,6 @@ import {
   onDevice,
   searchCatalogs,
   type Series,
-  unhideBooks,
 } from '@lelap/core';
 import type { MetaPreview } from '@lelap/sdk';
 import { useQueries } from '@tanstack/react-query';
@@ -271,15 +270,7 @@ export default function SearchScreen() {
         book={actionBook}
         onClose={() => setActionBook(null)}
         onChanged={refresh}
-        onHidden={(book) =>
-          setNotice({
-            text: t('Hidden: {title}', { title: book.title }),
-            undo: () => {
-              unhideBooks(db, profileId, [book.id], Date.now());
-              refresh();
-            },
-          })
-        }
+        onNotice={setNotice}
       />
       <UndoBar notice={notice} onDone={clearNotice} />
     </View>
