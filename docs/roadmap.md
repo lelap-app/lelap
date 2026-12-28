@@ -170,10 +170,10 @@ decisions in [`brief.md`](brief.md), and how it fits together in
 | [M160 Folders as podcasts 3](milestones/m160.md)     | Planned     |             | Several episodes of one folder in Up Next, skipping while casting, the player's timeline for one episode                                                             |
 | [M161 Google Play](milestones/m161.md)               | Done        |             | A Play build of the app (AAB, no self-updater) on the existing key, the store listing and the landing page's Play card                                               |
 | [M162 Clear finished downloads](milestones/m162.md)  | Done        |             | A Finished group on the Downloads screen, with one button that removes the downloads that can surely be fetched again                                                |
-| [M163 Search your library](milestones/m163.md)       | In progress |             | Search finds your own books and series first, at once and offline; empty pages open Add-ons                                                                          |
-| [M164 Episodes first](milestones/m164.md)            | In progress |             | A podcast's settings behind one line, Undo after Unsubscribe, and a plus for adding podcasts                                                                         |
-| [M165 More time in bed](milestones/m165.md)          | In progress |             | Ten more minutes in one press, Undo for a book's marks, its menu in sight, and more books on Home                                                                    |
-| [M166 Which server first](milestones/m166.md)        | In progress |             | “Add a server” starts with the kinds, grouped, each with a line on what it is                                                                                        |
+| [M163 Search your library](milestones/m163.md)       | Done        |             | Search finds your own books and series first, at once and offline; empty pages open Add-ons                                                                          |
+| [M164 Episodes first](milestones/m164.md)            | Done        |             | A podcast's settings behind one line, Undo after Unsubscribe, and a plus for adding podcasts                                                                         |
+| [M165 More time in bed](milestones/m165.md)          | Done        |             | Ten more minutes in one press, Undo for a book's marks, its menu in sight, and more books on Home                                                                    |
+| [M166 Which server first](milestones/m166.md)        | Done        |             | “Add a server” starts with the kinds, grouped, each with a line on what it is                                                                                        |
 
 <!-- milestones:end -->
 
