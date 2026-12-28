@@ -335,3 +335,25 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   set `pref_log_level` to `2` in its preferences: `ttsOutput` in the log is what it says. On a busy
   Mac an emulator drawing in software (`swiftshader_indirect`) hung and was stopped by its own
   watchdog; `-gpu host` ran well.
+
+### Round 13 (2026-12-27 and 28)
+
+- **Build:** the branch of M163 to M166 before they were merged
+  ([#470](https://github.com/lelap-app/lelap/pull/470) to
+  [#473](https://github.com/lelap-app/lelap/pull/473)), signed with a test key, on two Android 17
+  emulators at phone size. Made-up tones, a stand-in WebDAV server, a LibriVox feed, and the sync
+  server run locally. Not on a real phone, and not against a real server.
+- **Passed:** all 12 checks of M163 to M166, two of them only with a fix below.
+- **Found and fixed:** the Library's magnifier opened Search without the keyboard (#470); in the
+  first start, Back on the server form was taken by the welcome behind it (#473).
+- **The +10 min button (M165):** pressed on a 5 min timer it showed 15:00, and playback paused 15 min
+  after Play, with the last minute fading to −29 dB. Pressed 20 s before the end, at −10 dB, the sound
+  was at full a second later.
+- **Found, not fixed:** a feed address on plain http is refused with a message that starts with a
+  short code name (“qk4: … needs https”), left over from the release build's shortened names.
+- **Not tried:** a real phone, a reading tracker with Undo, and Malay.
+- **Notes:** a touch written to the emulator needs `ABS_MT_PRESSURE`, or TalkBack ignores it. While
+  the sleep timer counts down, `uiautomator dump` is slow or hangs: pause first, or tap by
+  coordinates and read a screenshot. On a busy Mac the emulators hung again and
+  again during playback, also with `-gpu host`; one started with `-no-audio` ran the 15 minutes
+  through.
