@@ -2,14 +2,14 @@
 # `scripts/ota.mts` writes, from the /data volume. Built from the repository root:
 #   docker build -f docker/updates.Dockerfile .
 # Built once on the runner's own CPU: the output is one JavaScript file, the same for every platform.
-FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS build
+FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 WORKDIR /src
 RUN corepack enable
 COPY . .
 RUN pnpm install --frozen-lockfile --filter "@lelap/docker-server..." \
   && pnpm --filter @lelap/docker-server build
 
-FROM node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
 WORKDIR /app
 COPY --from=build /src/docker/server/dist/updates.mjs ./server.mjs
 RUN mkdir /data /secrets && chown node:node /data /secrets
