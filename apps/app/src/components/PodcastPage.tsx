@@ -19,6 +19,7 @@ import {
   mapLink,
   markPodcastSeen,
   type SeenClock,
+  restoreSubscription,
   schema,
   setAudioChoice,
   setAutoDownload,
@@ -32,7 +33,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -68,6 +69,7 @@ import {
 import { profileId } from '../profile';
 import { Pill } from './Pill';
 import { ROW_BUTTON, TextButton, Toggle } from './TextButton';
+import { type UndoNotice, UndoBar } from './UndoBar';
 import { useColors } from '../theme';
 
 const KEEP = [1, 3, 5, 10];
@@ -285,6 +287,25 @@ function TrimRow({
   );
 }
 
+/** What the show's settings are now, so there is often no need to open them. */
+function settingsLine(sub: {
+  autoDownload: boolean;
+  keepLatest: number;
+  skipIntroMs: number;
+  skipOutroMs: number;
+}): string {
+  return [
+    sub.autoDownload
+      ? t('Auto-download: {n} newest', { n: sub.keepLatest })
+      : t('Auto-download off'),
+    sub.skipIntroMs > 0 ? t('Intro: skips {n} s', { n: sub.skipIntroMs / 1000 }) : null,
+    sub.skipOutroMs > 0 ? t('Outro: skips {n} s', { n: sub.skipOutroMs / 1000 }) : null,
+    sub.skipIntroMs === 0 && sub.skipOutroMs === 0 ? t('Plays intro and outro') : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function episodeStatus(e: EpisodeItem, isNew: boolean): string {
   const guests = (e.extras?.persons ?? []).filter((p) => p.role === 'guest').map((p) => p.name);
   const soundbites = e.extras?.soundbites?.length ?? 0;
@@ -339,6 +360,9 @@ export function PodcastPage({
   const { version, refresh } = useLibrary();
   const addons = useAddons();
   const [busy, setBusy] = useState(false);
+  const [settingUp, setSettingUp] = useState(false);
+  const [notice, setNotice] = useState<UndoNotice | null>(null);
+  const clearNotice = useCallback(() => setNotice(null), []);
 
   // From an add-on item: its meta names the feed, which the phone then reads itself.
   const meta = useQuery({
@@ -425,6 +449,21 @@ export function PodcastPage({
       setBusy(false);
       refresh();
     }
+  };
+
+  const endSubscription = () => {
+    if (!podcastId || !podcast) return;
+    const ended = unsubscribe(db, profileId, podcastId);
+    setSettingUp(false);
+    refresh();
+    if (!ended) return;
+    setNotice({
+      text: t('Unsubscribed from {name}.', { name: podcast.title }),
+      undo: () => {
+        restoreSubscription(db, ended, Date.now());
+        refresh();
+      },
+    });
   };
 
   const setRule = (autoDownload: boolean, keepLatest: number) => {
@@ -606,71 +645,17 @@ export function PodcastPage({
                   ))}
                   {value.length > 0 && <ValueCard values={value} />}
                   {sub ? (
-                    <View className="gap-3 rounded-xl border border-line p-3">
-                      <View className="flex-row items-center gap-3">
-                        <View className="flex-1">
-                          <Text className="text-paper">{t('Auto-download')}</Text>
-                          <Text className="text-detail text-muted">
-                            {t(
-                              'Keep the newest unplayed episodes on the phone; played ones are removed.',
-                            )}
-                          </Text>
-                        </View>
-                        <Toggle
-                          accessibilityLabel={t('Auto-download')}
-                          value={sub.autoDownload}
-                          onValueChange={(v) => setRule(v, sub.keepLatest)}
-                        />
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setSettingUp(true)}
+                      className="min-h-12 flex-row items-center gap-3 rounded-xl border border-line px-3 py-2 active:bg-raised"
+                    >
+                      <View className="flex-1">
+                        <Text className="text-paper">{t('Podcast settings')}</Text>
+                        <Text className="text-detail text-muted">{settingsLine(sub)}</Text>
                       </View>
-                      {sub.autoDownload && (
-                        <View className="flex-row flex-wrap gap-2">
-                          {KEEP.map((k) => (
-                            <Pill
-                              key={k}
-                              onPress={() => setRule(true, k)}
-                              accessibilityState={{ selected: sub.keepLatest === k }}
-                              aria-selected={sub.keepLatest === k}
-                              className={`rounded-full border px-3 py-1 ${sub.keepLatest === k ? 'border-amber bg-amber' : 'border-line'}`}
-                            >
-                              <Text className={sub.keepLatest === k ? 'text-ink' : 'text-soft'}>
-                                {t('{n} newest', { n: k })}
-                              </Text>
-                            </Pill>
-                          ))}
-                        </View>
-                      )}
-                      <TrimRow
-                        label={t('Skip intro')}
-                        hint={t('Every episode starts this far in.')}
-                        valueMs={sub.skipIntroMs}
-                        onPick={(ms) =>
-                          changeTrim({ skipIntroMs: ms, skipOutroMs: sub.skipOutroMs })
-                        }
-                      />
-                      <TrimRow
-                        label={t('Skip outro')}
-                        hint={t('Every episode ends this long before its end.')}
-                        valueMs={sub.skipOutroMs}
-                        onPick={(ms) =>
-                          changeTrim({ skipIntroMs: sub.skipIntroMs, skipOutroMs: ms })
-                        }
-                      />
-                      {audioFiles.length > 1 && (
-                        <AudioChoiceRow
-                          files={audioFiles}
-                          choice={sub.audioChoice}
-                          onPick={changeAudioChoice}
-                        />
-                      )}
-                      <TextButton
-                        text={t('Unsubscribe')}
-                        onPress={() => {
-                          unsubscribe(db, profileId, podcast.id);
-                          refresh();
-                        }}
-                        tone="danger"
-                      />
-                    </View>
+                      <Icon name="forward" size={20} color={colors.muted} />
+                    </Pressable>
                   ) : (
                     <Button
                       text={t('Subscribe')}
@@ -749,6 +734,68 @@ export function PodcastPage({
           );
         }}
       />
+      {sub && (
+        <Sheet
+          visible={settingUp}
+          title={t('Podcast settings')}
+          onClose={() => setSettingUp(false)}
+        >
+          <ScrollView>
+            <View className="gap-4 pb-2">
+              <View className="flex-row items-center gap-3">
+                <View className="flex-1">
+                  <Text className="text-paper">{t('Auto-download')}</Text>
+                  <Text className="text-detail text-muted">
+                    {t('Keep the newest unplayed episodes on the phone; played ones are removed.')}
+                  </Text>
+                </View>
+                <Toggle
+                  accessibilityLabel={t('Auto-download')}
+                  value={sub.autoDownload}
+                  onValueChange={(v) => setRule(v, sub.keepLatest)}
+                />
+              </View>
+              {sub.autoDownload && (
+                <View className="flex-row flex-wrap gap-2">
+                  {KEEP.map((k) => (
+                    <Pill
+                      key={k}
+                      onPress={() => setRule(true, k)}
+                      accessibilityState={{ selected: sub.keepLatest === k }}
+                      aria-selected={sub.keepLatest === k}
+                      className={`rounded-full border px-3 py-1 ${sub.keepLatest === k ? 'border-amber bg-amber' : 'border-line'}`}
+                    >
+                      <Text className={sub.keepLatest === k ? 'text-ink' : 'text-soft'}>
+                        {t('{n} newest', { n: k })}
+                      </Text>
+                    </Pill>
+                  ))}
+                </View>
+              )}
+              <TrimRow
+                label={t('Skip intro')}
+                hint={t('Every episode starts this far in.')}
+                valueMs={sub.skipIntroMs}
+                onPick={(ms) => changeTrim({ skipIntroMs: ms, skipOutroMs: sub.skipOutroMs })}
+              />
+              <TrimRow
+                label={t('Skip outro')}
+                hint={t('Every episode ends this long before its end.')}
+                valueMs={sub.skipOutroMs}
+                onPick={(ms) => changeTrim({ skipIntroMs: sub.skipIntroMs, skipOutroMs: ms })}
+              />
+              {audioFiles.length > 1 && (
+                <AudioChoiceRow
+                  files={audioFiles}
+                  choice={sub.audioChoice}
+                  onPick={changeAudioChoice}
+                />
+              )}
+              <TextButton text={t('Unsubscribe')} onPress={endSubscription} tone="danger" />
+            </View>
+          </ScrollView>
+        </Sheet>
+      )}
       <ActionSheet
         title={actionEpisode?.title ?? null}
         actions={actionEpisode ? episodeActions(actionEpisode) : []}
@@ -764,6 +811,7 @@ export function PodcastPage({
           />
         </Sheet>
       )}
+      <UndoBar notice={notice} onDone={clearNotice} bottom={insets.bottom} />
     </>
   );
 }

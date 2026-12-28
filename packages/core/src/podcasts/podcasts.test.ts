@@ -26,6 +26,8 @@ import {
   startSeenClocks,
   subscribe,
   trimOfBook,
+  getSubscription,
+  restoreSubscription,
   unsubscribe,
 } from './repository';
 import { parseDuration, parseFeed } from './rss';
@@ -230,6 +232,28 @@ describe('subscriptions', () => {
     expect(listEpisodes(db, ME, first.podcastId).map((e) => e.number)).toEqual([3, 2, 1]);
     unsubscribe(db, ME, first.podcastId);
     expect(listSubscriptions(db, ME)).toEqual([]);
+  });
+
+  it('takes an unsubscribe back with the choices for the show', async () => {
+    const { podcastId } = await save(db, 2);
+    subscribe(db, ME, podcastId, 200);
+    setAutoDownload(db, ME, podcastId, { autoDownload: true, keepLatest: 5 }, 210);
+    setTrim(db, ME, podcastId, { skipIntroMs: 30_000, skipOutroMs: 15_000 }, 220);
+    const before = getSubscription(db, ME, podcastId);
+    const ended = unsubscribe(db, ME, podcastId, 300);
+    expect(getSubscription(db, ME, podcastId)).toBeNull();
+    if (!ended) throw new Error('nothing to restore');
+    restoreSubscription(db, ended, 301);
+    expect(getSubscription(db, ME, podcastId)).toEqual(before);
+    // Newer than the end, so a device that synced the end takes the subscription back too.
+    expect(db.select({ at: subscriptions.updatedAt }).from(subscriptions).all()).toEqual([
+      { at: 301 },
+    ]);
+  });
+
+  it('has nothing to take back without a subscription', async () => {
+    const { podcastId } = await save(db, 1);
+    expect(unsubscribe(db, ME, podcastId)).toBeNull();
   });
 
   it('counts unstarted episodes that arrived since the podcast was last opened as new', async () => {

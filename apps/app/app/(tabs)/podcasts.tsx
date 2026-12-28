@@ -16,11 +16,13 @@ import { newEpisodesBadges, useBadgesOn, withBadges } from '../../src/components
 import { db } from '../../src/db';
 import { openPage } from '../../src/navigation';
 import { useLibrary } from '../../src/player';
-import { exportOpml, importOpml, refreshPodcasts, subscribeToFeed } from '../../src/podcasts';
-import { readPickedText, shareText } from '../../src/platform/files';
+import { importOpml, refreshPodcasts, subscribeToFeed } from '../../src/podcasts';
+import { readPickedText } from '../../src/platform/files';
 import { activeProfile, profileId } from '../../src/profile';
 import { IconButton } from '../../src/components/Icon';
-import { TextButton } from '../../src/components/TextButton';
+import { Sheet } from '../../src/components/Sheet';
+import { SheetRow } from '../../src/components/SheetRow';
+import { openSearch } from '../../src/shortcuts';
 import { LIST_COLUMN, useLargeText } from '../../src/layout';
 import { useColors } from '../../src/theme';
 import { TabHeader } from '../../src/components/TabHeader';
@@ -34,6 +36,7 @@ export default function PodcastsScreen() {
   const { version, refresh } = useLibrary();
   const [feedUrl, setFeedUrl] = useState('');
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // `version` is the signal to re-read the database.
   const subs = useMemo(() => listSubscriptions(db, profileId), [version]);
@@ -55,6 +58,7 @@ export default function PodcastsScreen() {
     run(async () => {
       const podcastId = await subscribeToFeed(feedUrl);
       setFeedUrl('');
+      setAdding(false);
       openPage(router, { pathname: '/podcast', params: { id: podcastId } });
     });
 
@@ -80,118 +84,125 @@ export default function PodcastsScreen() {
   };
 
   return (
-    <FlatList
-      className="flex-1 bg-night"
-      data={subs}
-      keyExtractor={(s) => s.podcastId}
-      contentContainerStyle={{ ...LIST_COLUMN, paddingTop: insets.top + 12, paddingBottom: 24 }}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => void onRefresh()}
-          tintColor={colors.amber}
-        />
-      }
-      ListHeaderComponent={
-        <View className="gap-4 pb-4">
-          <TabHeader title={t('Podcasts')}>
-            <IconButton
-              name="queue"
-              label={t('Up next')}
-              color={colors.soft}
-              onPress={() => router.push('/up-next')}
-            />
-          </TabHeader>
-          <View className="gap-4 px-4">
-            {/* Kids subscribe from the catalogs they are allowed; feed addresses and OPML stay with grown-ups. */}
-            {!kids && (
-              <>
-                <View className="flex-row items-center gap-2">
-                  <TextField
-                    value={feedUrl}
-                    onChangeText={setFeedUrl}
-                    placeholder={t('Paste a podcast’s feed address')}
-                    accessibilityLabel={t('Paste a podcast’s feed address')}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="url"
-                    onSubmitEditing={() => void add()}
-                    className="flex-1"
-                  />
-                  <Button
-                    kind="secondary"
-                    size="sm"
-                    text={t('Add')}
-                    disabled={feedUrl.trim() === ''}
-                    busy={busy}
-                    onPress={() => void add()}
-                  />
-                </View>
-                {/* Side by side, or one under the other when the text is large. */}
-                <View className="flex-row flex-wrap gap-x-4 gap-y-2">
-                  <TextButton
-                    className="max-w-full"
-                    text={t('Bring podcasts from another app')}
-                    disabled={busy}
-                    onPress={() => void importFile()}
-                  />
-                  {subs.length > 0 && (
-                    <TextButton
-                      className="max-w-full"
-                      text={t('Save your podcasts as a file')}
-                      onPress={() => void shareText('lelap-subscriptions.opml', exportOpml())}
-                    />
-                  )}
-                </View>
-              </>
-            )}
+    <>
+      <FlatList
+        className="flex-1 bg-night"
+        data={subs}
+        keyExtractor={(s) => s.podcastId}
+        contentContainerStyle={{ ...LIST_COLUMN, paddingTop: insets.top + 12, paddingBottom: 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor={colors.amber}
+          />
+        }
+        ListHeaderComponent={
+          <View className="gap-4 pb-4">
+            <TabHeader title={t('Podcasts')}>
+              {/* Kids subscribe from the catalogs they are allowed; feed addresses and OPML stay with grown-ups. */}
+              {!kids && (
+                <IconButton
+                  name="plus"
+                  label={t('Add podcasts')}
+                  color={colors.soft}
+                  onPress={() => setAdding(true)}
+                />
+              )}
+              <IconButton
+                name="queue"
+                label={t('Up next')}
+                color={colors.soft}
+                onPress={() => router.push('/up-next')}
+              />
+            </TabHeader>
           </View>
-        </View>
-      }
-      ListEmptyComponent={
-        <EmptyState
-          lori
-          title={t('No podcasts yet.')}
-          body={
-            kids
-              ? t('Find podcasts in Search and subscribe there.')
-              : t(
-                  'Find podcasts in Search, paste a feed address, or import an OPML file from another app. A podcast folder in your Library can become a subscription too: long-press it there.',
-                )
-          }
-          action={{ label: t('Search for podcasts'), onPress: () => router.navigate('/search') }}
-        />
-      }
-      renderItem={({ item: sub }) => {
-        const badges = newEpisodesBadges(sub.newEpisodes, badgesOn);
-        const status = [
-          sub.author,
-          sub.unplayed > 0 ? t('{n} unplayed', { n: sub.unplayed }) : t('All played'),
-          sub.autoDownload ? t('Auto-download') : null,
-        ]
-          .filter(Boolean)
-          .join(' · ');
-        return (
-          <Pressable
-            onPress={() =>
-              openPage(router, { pathname: '/podcast', params: { id: sub.podcastId } })
+        }
+        ListEmptyComponent={
+          <EmptyState
+            lori
+            title={t('No podcasts yet.')}
+            body={
+              kids
+                ? t('Find podcasts in Search and subscribe there.')
+                : t(
+                    'Find podcasts in Search, or press + to paste a feed address or bring them from another app. A podcast folder in your Library can become a subscription too: long-press it there.',
+                  )
             }
-            accessibilityRole="button"
-            accessibilityLabel={withBadges([sub.title, status], badges)}
-            className="flex-row items-center gap-3 px-4 py-2 active:bg-raised"
-          >
-            <BookCover uri={sub.coverUrl} title={sub.title} size={56} badges={badges} />
-            <View className="flex-1 gap-1">
-              <Text numberOfLines={2} className="text-body text-paper">
-                {sub.title}
-              </Text>
-              <Text numberOfLines={large ? undefined : 1} className="text-detail text-muted">
-                {status}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      }}
-    />
+            action={{ label: t('Search for podcasts'), onPress: () => openSearch(router) }}
+          />
+        }
+        renderItem={({ item: sub }) => {
+          const badges = newEpisodesBadges(sub.newEpisodes, badgesOn);
+          const status = [
+            sub.author,
+            sub.unplayed > 0 ? t('{n} unplayed', { n: sub.unplayed }) : t('All played'),
+            sub.autoDownload ? t('Auto-download') : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          return (
+            <Pressable
+              onPress={() =>
+                openPage(router, { pathname: '/podcast', params: { id: sub.podcastId } })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={withBadges([sub.title, status], badges)}
+              className="flex-row items-center gap-3 px-4 py-2 active:bg-raised"
+            >
+              <BookCover uri={sub.coverUrl} title={sub.title} size={56} badges={badges} />
+              <View className="flex-1 gap-1">
+                <Text numberOfLines={2} className="text-body text-paper">
+                  {sub.title}
+                </Text>
+                <Text numberOfLines={large ? undefined : 1} className="text-detail text-muted">
+                  {status}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        }}
+      />
+      <Sheet visible={adding} title={t('Add podcasts')} onClose={() => setAdding(false)}>
+        <SheetRow
+          icon="search"
+          label={t('Search for podcasts')}
+          onPress={() => {
+            setAdding(false);
+            openSearch(router);
+          }}
+        />
+        <SheetRow
+          icon="download"
+          label={t('Bring podcasts from another app')}
+          onPress={() => {
+            if (busy) return;
+            setAdding(false);
+            void importFile();
+          }}
+        />
+        <View className="flex-row items-center gap-2 px-2 pb-2 pt-3">
+          <TextField
+            value={feedUrl}
+            onChangeText={setFeedUrl}
+            placeholder={t('Paste a podcast’s feed address')}
+            accessibilityLabel={t('Paste a podcast’s feed address')}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            onSubmitEditing={() => void add()}
+            className="flex-1"
+          />
+          <Button
+            kind="secondary"
+            size="sm"
+            text={t('Add')}
+            disabled={feedUrl.trim() === ''}
+            busy={busy}
+            onPress={() => void add()}
+          />
+        </View>
+      </Sheet>
+    </>
   );
 }

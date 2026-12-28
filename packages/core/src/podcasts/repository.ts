@@ -213,8 +213,24 @@ export function isNewEpisode(
   );
 }
 
-/** Ends a subscription. The episodes' places stay, so subscribing again picks them up. */
-export function unsubscribe(db: Db, profileId: string, podcastId: string, now = Date.now()): void {
+/** A subscription as it was before it ended, with the listener's choices for the show. */
+export type EndedSubscription = typeof subscriptions.$inferSelect;
+
+/**
+ * Ends a subscription. The episodes' places stay, so subscribing again picks them up. Returns what
+ * it held, for `restoreSubscription`; null when there was none.
+ */
+export function unsubscribe(
+  db: Db,
+  profileId: string,
+  podcastId: string,
+  now = Date.now(),
+): EndedSubscription | null {
+  const ended = db
+    .select()
+    .from(subscriptions)
+    .where(and(eq(subscriptions.profileId, profileId), eq(subscriptions.podcastId, podcastId)))
+    .get();
   db.delete(subscriptions)
     .where(and(eq(subscriptions.profileId, profileId), eq(subscriptions.podcastId, podcastId)))
     .run();
@@ -224,6 +240,18 @@ export function unsubscribe(db: Db, profileId: string, podcastId: string, now = 
     .where(eq(podcasts.id, podcastId))
     .get();
   if (feed) recordDeletion(db, 'subscription', feed.feedUrl, profileId, now);
+  return ended ?? null;
+}
+
+/**
+ * Takes an `unsubscribe` back with the show's choices as they were. Dated [now], which must be
+ * after the end, so the other devices that heard of the end hear this too.
+ */
+export function restoreSubscription(db: Db, ended: EndedSubscription, now: number): void {
+  db.insert(subscriptions)
+    .values({ ...ended, updatedAt: now })
+    .onConflictDoNothing()
+    .run();
 }
 
 export function setAutoDownload(

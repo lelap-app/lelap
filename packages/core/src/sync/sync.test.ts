@@ -15,9 +15,12 @@ import { getBook, setAbandoned, setSpeed } from '../library/queries';
 import {
   listEpisodes,
   listSubscriptions,
+  restoreSubscription,
   saveFeed,
+  setAutoDownload,
   setTrim,
   subscribe,
+  unsubscribe,
   episodeBook,
 } from '../podcasts/repository';
 import { setAudioChoice } from '../podcasts/alternates';
@@ -430,6 +433,41 @@ describe('sync between two devices', () => {
       title: 'Roses',
       positionMs: 4_000,
     });
+  });
+
+  it('carries an unsubscribe taken back, with the choices for the show (M164)', async () => {
+    const feedUrl = 'https://feeds.example/garden.xml';
+    const xml = `<rss><channel><title>Garden Hour</title><item><guid>e1</guid>
+      <title>One</title><enclosure url="https://cdn.example/1.mp3" type="audio/mpeg"/>
+      </item></channel></rss>`;
+    const { podcastId } = saveFeed(
+      phone,
+      feedUrl,
+      await parseFeed(xml),
+      { etag: null, lastModified: null },
+      10,
+      newId,
+    );
+    subscribe(phone, ME, podcastId, 11);
+    setTrim(phone, ME, podcastId, { skipIntroMs: 30_000, skipOutroMs: 0 }, 12);
+    setAutoDownload(phone, ME, podcastId, { autoDownload: true, keepLatest: 3 }, 13);
+    await syncNow(phone, server, random, 100, newId);
+    await syncNow(laptop, server, random, 110, newId);
+
+    const ended = unsubscribe(phone, ME, podcastId, 200);
+    if (!ended) throw new Error('nothing ended');
+    await syncNow(phone, server, random, 210, newId);
+    await syncNow(laptop, server, random, 220, newId);
+    expect(listSubscriptions(laptop, ME)).toEqual([]);
+
+    restoreSubscription(phone, ended, 300);
+    await syncNow(phone, server, random, 310, newId);
+    await syncNow(laptop, server, random, 320, newId);
+    for (const db of [phone, laptop]) {
+      expect(listSubscriptions(db, ME)).toMatchObject([
+        { skipIntroMs: 30_000, autoDownload: true },
+      ]);
+    }
   });
 
   it('carries the source picked for a work, checked, and old versions skip it', async () => {
