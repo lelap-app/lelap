@@ -30,7 +30,7 @@ import { File } from 'expo-file-system';
 import { applySignin, offersPlaces, readSettings, type Settings } from '@lelap/sdk';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, ScrollView, Text, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { hint as hintProps } from '../src/a11y';
@@ -45,7 +45,7 @@ import { useLibrary } from '../src/player';
 import { profileId } from '../src/profile';
 import { scanLibrary } from '../src/scan';
 import { serverSaved, serversChanged } from '../src/addresses';
-import { Pill } from '../src/components/Pill';
+import { type BuiltInServer, SERVER_NAME, ServerTypes } from '../src/components/ServerTypes';
 import {
   codeFingerprint,
   libraryKinds,
@@ -67,20 +67,8 @@ import {
 } from '../src/platform/netfs';
 import { READABLE } from '../src/layout';
 
-type BuiltIn = 'webdav' | 'smb' | 'sftp' | 's3' | 'jellyfin' | 'audiobookshelf';
 /** A built-in kind, or an add-on inside the app by its manifest URL (M57). */
-type Kind = BuiltIn | `addon:${string}`;
-
-const KIND_LABEL: Record<BuiltIn, string> = {
-  webdav: 'WebDAV',
-  smb: 'SMB',
-  sftp: 'SFTP',
-  s3: t('S3-compatible'),
-  jellyfin: 'Jellyfin',
-  audiobookshelf: 'Audiobookshelf',
-};
-
-const BUILT_IN: BuiltIn[] = ['webdav', 'smb', 'sftp', 's3', 'jellyfin', 'audiobookshelf'];
+type Kind = BuiltInServer | `addon:${string}`;
 
 const addonKind = (url: string): Kind => `addon:${url}`;
 
@@ -246,12 +234,28 @@ export default function ServerScreen() {
           ? addonKind(chosenAddon)
           : 'webdav',
   );
+  const [busy, setBusy] = useState(false);
+  // Which kind it is comes first, unless the way here already said it.
+  const [choosing, setChoosing] = useState(
+    existing === null && rootId === undefined && addonKind(chosenAddon ?? '') !== kind,
+  );
+  // While it connects, Back leaves as usual: the server may still be added.
+  const chose = !choosing && !busy && existing === null && addonKind(chosenAddon ?? '') !== kind;
+  // Back from the form returns to the kinds.
+  useEffect(() => {
+    if (!chose || Platform.OS === 'web') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setChoosing(true);
+      return true;
+    });
+    return () => sub.remove();
+  }, [chose]);
   const addonUrl = kind.startsWith('addon:') ? kind.slice('addon:'.length) : null;
   const chosenSource = addonUrl ? (kinds.find((k) => k.url === addonUrl) ?? null) : null;
   const labelOf = (k: Kind) =>
     k.startsWith('addon:')
       ? (kinds.find((s) => addonKind(s.url) === k)?.manifest.name ?? k)
-      : KIND_LABEL[k as BuiltIn];
+      : SERVER_NAME[k as BuiltInServer];
   // An add-on's form: the plain fields come back when the login is entered again.
   const [values, setValues] = useState<Settings>(() => ({ ...(addonRoot?.settings ?? {}) }));
   // The server's key, and the sandbox that signs in and checks it before it is added.
@@ -263,7 +267,6 @@ export default function ServerScreen() {
     },
     [kinds, serverKey],
   );
-  const [busy, setBusy] = useState(false);
   const [alsoUrl, setAlsoUrlValue] = useState(
     (takesSecondAddress(existing) ? existing.alsoUrl : undefined) ?? '',
   );
@@ -638,6 +641,52 @@ export default function ServerScreen() {
     );
   }
 
+  // What was typed for one kind must not reach another's server.
+  const clearForm = () => {
+    setUrl('');
+    setAlsoUrl('');
+    setUsername('');
+    setPassword('');
+    setApiKey('');
+    setPrivateKey('');
+    setPassphrase('');
+    setValues({});
+    setPicked(new Set());
+  };
+
+  if (choosing) {
+    return (
+      <ScrollView
+        key="kinds"
+        className="flex-1 bg-night"
+        contentContainerStyle={{
+          ...READABLE,
+          paddingTop: insets.top + 8,
+          paddingHorizontal: 16,
+          paddingBottom: 32,
+          gap: 24,
+        }}
+      >
+        <ScreenHeader
+          inGap
+          title={t('Add a server')}
+          subtitle={t(
+            'Books on your own storage, played straight from it. The address and login stay on this device and are never synced.',
+          )}
+        />
+        <ServerTypes
+          sources={kinds}
+          onPick={(pick) => {
+            const picked = 'addon' in pick ? addonKind(pick.addon) : pick.builtIn;
+            if (picked !== kind) clearForm();
+            setKind(picked);
+            setChoosing(false);
+          }}
+        />
+      </ScrollView>
+    );
+  }
+
   const ready = chosenSource
     ? (chosenSource.manifest.settings ?? []).every(
         (f) => !f.required || (values[f.key] ?? '').trim() !== '',
@@ -692,7 +741,14 @@ export default function ServerScreen() {
     >
       <ScreenHeader
         inGap
-        title={abs ? t('Change key') : locked ? t('Log in again') : t('Add a server')}
+        title={
+          abs
+            ? t('Change key')
+            : locked
+              ? t('Log in again')
+              : t('Connect to {name}', { name: labelOf(kind) })
+        }
+        {...(chose ? { onBack: () => setChoosing(true) } : {})}
         subtitle={
           abs
             ? t('Enter a new API key for this server. The server, its books and your places stay.')
@@ -705,20 +761,6 @@ export default function ServerScreen() {
                 )
         }
       />
-
-      <View className={`flex-row flex-wrap gap-2 ${locked ? 'hidden' : ''}`}>
-        {[...BUILT_IN, ...kinds.map((k) => addonKind(k.url))].map((k) => (
-          <Pill
-            key={k}
-            onPress={() => setKind(k)}
-            accessibilityState={{ selected: kind === k }}
-            aria-selected={kind === k}
-            className={`rounded-full border px-4 py-2 ${kind === k ? 'border-amber bg-amber' : 'border-line'}`}
-          >
-            <Text className={kind === k ? 'text-ink' : 'text-soft'}>{labelOf(k)}</Text>
-          </Pill>
-        ))}
-      </View>
 
       {addonUrl && !chosenSource ? (
         <EmptyState title={t('The add-on for this server is no longer on this device.')} />

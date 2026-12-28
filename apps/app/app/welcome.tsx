@@ -7,7 +7,6 @@ import {
   BackHandler,
   findNodeHandle,
   Platform,
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -18,8 +17,8 @@ import { useAddons } from '../src/addons';
 import { showAlert } from '../src/dialog';
 import { t } from '../src/i18n';
 import { Button } from '../src/components/Button';
+import { Choice } from '../src/components/Choice';
 import { EmptyState } from '../src/components/EmptyState';
-import { Icon, type IconName } from '../src/components/Icon';
 import { Lori } from '../src/components/Lori';
 import { OwnAddonOffer, useOwnAddonOffers } from '../src/components/OwnAddons';
 import { TextButton } from '../src/components/TextButton';
@@ -31,7 +30,6 @@ import { profileId } from '../src/profile';
 import { useLibrary } from '../src/player';
 import { chooseFolder, scanLibrary } from '../src/scan';
 import { membership } from '../src/sync';
-import { useColors } from '../src/theme';
 
 type Step = 'welcome' | 'source' | 'addons';
 /** Where the listener lands when the first start ends: their own books, or the free catalogs. */
@@ -70,34 +68,6 @@ function useFocusOnStep(step: Step) {
   return { title, scroll };
 }
 
-function Choice({
-  icon,
-  title,
-  detail,
-  onPress,
-}: {
-  icon: IconName;
-  title: string;
-  detail: string;
-  onPress: () => void;
-}) {
-  const colors = useColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      className="min-h-12 flex-row items-center gap-4 rounded-xl border border-line p-4 active:bg-raised"
-    >
-      <Icon name={icon} color={colors.amber} />
-      <View className="flex-1 gap-1">
-        <Text className="text-body font-semibold text-paper">{title}</Text>
-        <Text className="text-detail text-soft">{detail}</Text>
-      </View>
-      <Icon name="forward" size={20} color={colors.muted} />
-    </Pressable>
-  );
-}
-
 /**
  * The first start (M82): a welcome, where books come from, then Lelap's own optional add-ons.
  * Shown once, on a device with nothing in it yet (`needsFirstStart`); every step can be skipped.
@@ -127,15 +97,18 @@ export default function WelcomeScreen() {
     });
   }
 
-  // Back goes to the step before; on the first step it leaves as usual.
-  useEffect(() => {
-    if (step === 'welcome') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      setStep(step === 'addons' ? 'source' : 'welcome');
-      return true;
-    });
-    return () => sub.remove();
-  }, [step]);
+  // Back goes to the step before; on the first step it leaves as usual. Only while the welcome is on
+  // top: under the server or sync screen it would take the Back meant for that screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (step === 'welcome') return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setStep(step === 'addons' ? 'source' : 'welcome');
+        return true;
+      });
+      return () => sub.remove();
+    }, [step]),
+  );
 
   // Back from the server or sync screen: once one was added, on to the add-ons.
   useFocusEffect(
