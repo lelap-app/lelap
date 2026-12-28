@@ -19,15 +19,16 @@ and on the web from one codebase, and every server piece can be self-hosted with
   choose.
 - Downloads for offline listening, and works fully in airplane mode. One button removes the downloads
   of finished books that can be fetched again.
-- Remembers speed per book, rewinds smartly after pauses, and fades out with the sleep timer; after
-  the timer the player offers to go back to when you last used it. On Android a bedtime routine can
-  turn the volume down, on a cast speaker too.
+- Remembers speed per book, rewinds smartly after pauses, and fades out with the sleep timer, with
+  ten more minutes in one press; after the timer the player offers to go back to when you last used
+  it. On Android a bedtime routine can turn the volume down, on a cast speaker too.
 - Keeps a short history of each book's plays, pauses, skips and jumps on the device. After a long
   jump, one tap goes back; on Android the notification and Android Auto offer it too.
 - Boosts voices, skips silence (showing the time saved) and keeps loudness even, per book or per
   podcast. In the browser, skip silence works on constant-bitrate MP3 files such as LibriVox's, on
   variable-bitrate MP3 in Chrome and Firefox, and on M4B, Opus, Ogg and FLAC files.
-- Opens the library in groups: in progress, not started, finished and did not finish.
+- Opens the library in groups: in progress, not started, finished and did not finish. Search looks
+  through your own books first, also offline, and a mark set by mistake can be undone.
 - Shows your listening: time today, this week and this year, streaks, finished books and a year
   in sound to share as an image.
 - Organises with tags, playlists, smart lists and one Up next queue, and plays a list from start

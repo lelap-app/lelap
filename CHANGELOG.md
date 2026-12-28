@@ -2,6 +2,54 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.2.0 (2026-12-28)
+
+Search finds the books you already have, the sleep timer takes ten more minutes in one press, and a
+slip on “Mark as finished” or Unsubscribe can be undone. It changes the app’s Android code, so 0.1.8
+can’t get it over the air: install the new APK, or the update from Google Play. No database changes
+and no new permissions.
+
+### New
+
+- Search looks through your own library first, by title, author and series, also without a
+  connection. The add-ons’ results follow, and the Library has a magnifier that opens Search. (#470)
+- While a sleep timer counts down in minutes, the player shows the time left and a “+10 min” button.
+  It keeps the quieter volume of the bedtime routine. (#472)
+- Undo, after marking a book as finished, not finished, not started or did not finish, and after
+  unsubscribing from a podcast. Your place and your choices for the show come back too. (#471, #472)
+- Home shows up to eight other books you have started, under the latest one. (#472)
+
+### Improved
+
+- A podcast’s page starts with its episodes. Its settings are behind one line that says what is
+  set. (#471)
+- “Add a server” starts with the kinds of server, each with a line on what it is. (#473)
+- On the phone, every book in the Library shows its ⋯ menu. It used to need a long press. (#472)
+- On the Podcasts tab, adding by address and importing from another app are behind a plus. Saving
+  your podcasts as a file is in Settings → Backup and updates. (#471)
+- Empty pages on Home, Discover and Search have a button to what helps. (#470)
+- With thousands of books, Lelap has less to do when it opens: the shelves for Android Auto are
+  sent once, after the changes settle. (#467)
+- In the web app, LibriVox’s own podcast feeds get the sound effects, skip silence and downloads.
+  This has been live since 27 December. (#468)
+
+### Fixed
+
+- A book that ended on a cast speaker, or that you finished on another device, no longer plays on
+  from its last seconds on the phone. (#466)
+- The widget’s Forward does nothing at the end of a finished book. It used to finish it again. (#466)
+- Importing one podcast says “1 podcast added”. (#465)
+
+### Known issues
+
+- A podcast address on plain http is refused, and the message can start with a few stray letters.
+- After Undo, a reading tracker such as Hardcover keeps the finish it was already told of.
+- With around 10,000 books, Lelap still uses a lot of memory while you scroll through them.
+- The web app doesn’t open in older versions of Safari, such as 18.6.
+- Plex still takes a late place over a newer one of its own.
+- Tested on emulators and with stand-in servers. Casting, Bluetooth, foldables and a whole night with
+  the sleep timer haven’t been checked on a real phone for this release yet.
+
 ## 0.1.8 (2026-12-25)
 
 Finished books and episodes: clear away their downloads with one button, and start them over with
