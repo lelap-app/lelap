@@ -30,6 +30,7 @@ import { MetaTile } from '../../src/components/MetaCard';
 import { openItem } from '../../src/navigation';
 import { Pill } from '../../src/components/Pill';
 import { useWide } from '../../src/layout';
+import { activeProfile } from '../../src/profile';
 import { useColors } from '../../src/theme';
 import { TabHeader } from '../../src/components/TabHeader';
 
@@ -57,6 +58,7 @@ export default function DiscoverScreen() {
   const colors = useColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const kids = activeProfile()?.kids === true;
   const { width } = useWindowDimensions();
   // Beside the tab rail and the player, the screen is narrower than the window.
   const wide = useWide();
@@ -133,7 +135,12 @@ export default function DiscoverScreen() {
         <TabHeader title={t('Discover')} />
       </View>
       {wide && space === null ? null : catalogs.length === 0 ? (
-        <EmptyState title={t('No catalogs to browse. Add-ons in Settings bring them.')} />
+        <EmptyState
+          title={t('No catalogs to browse. Add-ons bring them.')}
+          action={
+            kids ? undefined : { label: t('Open add-ons'), onPress: () => router.push('/addons') }
+          }
+        />
       ) : (
         <FlatList
           data={rows}

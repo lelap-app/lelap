@@ -243,9 +243,12 @@ export default function HomeScreen() {
       {allRows.length === 0 && (
         <EmptyState
           title={t('No catalogs yet')}
-          body={t(
-            'Catalogs come from add-ons. Pull down to try again, or add one in Settings → Library and sources → Add-ons.',
-          )}
+          body={t('Catalogs come from add-ons. Pull down to try again, or add one.')}
+          action={
+            me?.kids
+              ? undefined
+              : { label: t('Open add-ons'), onPress: () => router.push('/addons') }
+          }
         />
       )}
     </ScrollView>
