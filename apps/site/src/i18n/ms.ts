@@ -120,8 +120,8 @@ export const ms: Record<string, string> = {
     'Apabila panggilan masuk, jeda, atau teruskan main pada kelantangan yang anda pilih. Di Android.',
   Metadata: 'Metadata',
   'Made for the car': 'Dibuat untuk kereta',
-  'Minutes or end of chapter. Fades out over the last minute, rewinds a little so you can find your place, and a shake buys you ten more.':
-    'Ikut minit atau hingga hujung bab. Bunyi beransur perlahan pada minit terakhir, diundur sedikit supaya anda mudah mencari tempat anda, dan goncang telefon untuk sepuluh minit lagi.',
+  'Minutes or end of chapter. Fades out over the last minute, rewinds a little so you can find your place, and a shake or a press buys you ten more.':
+    'Ikut minit atau hingga hujung bab. Bunyi beransur perlahan pada minit terakhir, diundur sedikit supaya anda mudah mencari tempat anda, dan goncang telefon atau tekan butang untuk sepuluh minit lagi.',
   'No account': 'Tanpa akaun',
   'No account needed': 'Tidak perlu akaun',
   'No ads, no tracking': 'Tiada iklan, tiada penjejakan',
