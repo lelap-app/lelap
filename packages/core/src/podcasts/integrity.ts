@@ -19,7 +19,9 @@ const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/
 
 /** Base64, also the URL-safe kind; null for anything else. Core has no `atob` on every target. */
 function decodeBase64(text: string): Uint8Array | null {
-  const chars = text.replace(/=+$/, '').replace(/-/g, '+').replace(/_/g, '/');
+  let end = text.length;
+  while (text[end - 1] === '=') end--;
+  const chars = text.slice(0, end).replace(/-/g, '+').replace(/_/g, '/');
   if (chars.length % 4 === 1) return null;
   const out = new Uint8Array(Math.floor((chars.length * 3) / 4));
   let bits = 0;

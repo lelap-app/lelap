@@ -22,7 +22,7 @@ export const LOUDNESS_RULES = {
 const TAG_LIMIT_DB = 20;
 /** Opus's R128 gains aim at -23 LUFS, ReplayGain 2 at -18. */
 const R128_TO_REPLAYGAIN_DB = 5;
-const DECIBELS = /^\s*([+-]?\d+(?:\.\d+)?)\s*(?:dB)?\s*$/i;
+const DECIBELS = /^([+-]?\d+(?:\.\d+)?)\s*(?:dB)?$/i;
 
 /**
  * The gain in dB from a file's tags, or null when they carry none. The album gain comes first:
@@ -31,7 +31,7 @@ const DECIBELS = /^\s*([+-]?\d+(?:\.\d+)?)\s*(?:dB)?\s*$/i;
 export function replayGainDb(tags: [string, string][]): number | null {
   const byName = new Map(tags.map(([name, value]) => [name.trim().toUpperCase(), value]));
   const decibels = (value: string | undefined) => {
-    const match = value === undefined ? null : DECIBELS.exec(value);
+    const match = value === undefined ? null : DECIBELS.exec(value.trim());
     const db = match ? Number(match[1]) : NaN;
     return Number.isFinite(db) && Math.abs(db) <= TAG_LIMIT_DB ? db : null;
   };

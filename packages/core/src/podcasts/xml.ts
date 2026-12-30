@@ -95,14 +95,26 @@ export function atomTextOf(value: unknown): string {
   return htmlToText(textOf(value));
 }
 
+/**
+ * Replaces tags. None ends after the last `>`: looking for one from every `<` there would take a
+ * long time.
+ */
+export function replaceTags(
+  html: string,
+  tag: RegExp,
+  by: (match: string, ...groups: string[]) => string,
+): string {
+  const end = html.lastIndexOf('>') + 1;
+  return html.slice(0, end).replace(tag, by) + html.slice(end);
+}
+
+export const stripTags = (html: string): string => replaceTags(html, /<[^>]*>/g, () => '');
+
 /** Plain text from an HTML description: tags out, paragraphs kept as line breaks. */
 export function htmlToText(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<!\[CDATA\[|\]\]>/g, '')
-      .replace(/<(br|\/p|\/div|\/li)\b[^>]*>/gi, '\n')
-      .replace(/<[^>]*>/g, ''),
-  )
+  const plain = html.replace(/<!\[CDATA\[|\]\]>/g, '');
+  const lines = replaceTags(plain, /<(br|\/p|\/div|\/li)\b[^>]*>/gi, () => '\n');
+  return decodeEntities(stripTags(lines))
     .replace(/[ \t]+/g, ' ')
     .replace(/\n\s*\n\s*/g, '\n\n')
     .trim();

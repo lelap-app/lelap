@@ -16,14 +16,20 @@ export function parseSeries(text: string | null | undefined): SeriesRef[] {
   if (!trimmed.includes('#')) return [{ name: trimmed, position: null }];
   const refs: SeriesRef[] = [];
   let pending: string[] = [];
+  let numbered = false;
   // A comma may sit inside a name (“Rivers of London, The”); a part only ends at its number.
-  for (const part of trimmed.split(/\s*,\s*/)) {
-    pending.push(part);
-    const match = /^(.*?)\s*#\s*(.+)$/.exec(pending.join(', '));
-    if (!match) continue;
-    const name = match[1]?.trim() ?? '';
-    if (name) refs.push({ name, position: match[2]?.trim() || null });
+  for (const part of trimmed.replace(/[\r\n\u2028\u2029]/g, ' ').split(',')) {
+    pending.push(part.trim());
+    numbered ||= part.includes('#');
+    if (!numbered) continue;
+    const text = pending.join(', ');
+    const at = text.indexOf('#');
+    const position = text.slice(at + 1);
+    if (!position) continue;
+    const name = text.slice(0, at).trim();
+    if (name) refs.push({ name, position: position.trim() || null });
     pending = [];
+    numbered = false;
   }
   for (const name of pending) if (name) refs.push({ name, position: null });
   return refs;
