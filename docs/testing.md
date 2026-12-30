@@ -357,3 +357,36 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   coordinates and read a screenshot. On a busy Mac the emulators hung again and
   again during playback, also with `-gpu host`; one started with `-no-audio` ran the 15 minutes
   through.
+
+### Round 14 (2026-12-30)
+
+- **Build:** `66e65477`, whose app code is what 0.2.1 was released from, signed with a test key, on an
+  Android 17 emulator at phone size, and a tablet one for M44. The checks that failed at first were run
+  again in builds with this round's fixes. The released 0.2.1 itself was not tried on an emulator. A
+  stand-in WebDAV server, add-on and feeds, made-up tones, LibriVox, and the web app on lelap.app as
+  the second device for sync. Not on a real phone.
+- **Passed:** COUNT checks in FILES milestones: downloads and playing offline, sync between two devices,
+  the sleep timer, chapters, the widget, imports, the first start, Malay, TalkBack and a tablet.
+- **Found and fixed** ([#490](https://github.com/lelap-app/lelap/pull/490),
+  [#491](https://github.com/lelap-app/lelap/pull/491)): a soundbite or bookmark clip ran on past its
+  end with the screen off; dates stayed English in Malay; a podcast that hung couldn't be tried again;
+  an add-on's own address at home was refused on plain http; error lines began with code names; every
+  database query kept some memory for as long as the app ran, which an import of 300 AntennaPod feeds
+  brought to over 3 GB.
+- **Found, not fixed:** 10,000 books still take about 380 MB to scroll, against 300 (M43); a process
+  killed in the background loses about ten seconds of Stats, since the place is written every 10 s
+  there (M51); long pages scroll under the status bar; from reading the code, a server's newer finish may
+  not count for a book Lelap already has as finished; “Whole series” keeps an empty answer for days after its
+  source refused; a failed download leaves its `.part` file in a chosen folder after moving back; a
+  download can say “Waiting for Wi-Fi” while Wi-Fi is on but names can't be looked up; a stored download
+  error keeps the language it was written in; on the web, an episode whose file is on plain http (the
+  BBC's) says the file may be damaged, and an outro plays on when the browser holds the page up for over
+  two seconds just there.
+- **Not tried:** a cast speaker (M125, M134, M139, M150, one of M121), a car (M124, part of M99), an hour
+  of a real battery (M106), a phone's start time (M126), updates over the air (M70), the official 0.1.0
+  builds (M40), and real Jellyfin, Audiobookshelf, Plex and Subsonic servers (M36, M123, M16).
+- **Notes:** a big scroll by `input swipe` should start above the tab bar, and slowly: on a busy Mac a fast
+  one lands as a tap. A cleared app needs `ACCESS_LOCAL_NETWORK` again, and granting it by adb also
+  answers the “nearby devices” question. TalkBack goes off after each `uiautomator dump`. While a tablet
+  plays, that dump takes minutes: tap by position from a screenshot. An older build won't install over
+  a newer one. A hidden browser tab may hold up the web player, so touch it often.
