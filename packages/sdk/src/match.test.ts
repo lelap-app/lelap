@@ -275,3 +275,27 @@ describe('false matches from the review', () => {
     expect(splitAuthors('Frank Herbert (narrated by Simon Vance)')).toEqual(['Frank Herbert']);
   });
 });
+
+describe('long text', () => {
+  const spaces = ' '.repeat(20_000);
+
+  it.each<[string, () => unknown]>([
+    ['an author with a gap', () => splitAuthors(`Terry${spaces}Pratchett`)],
+    ['many credits before a line break', () => splitAuthors(`${'read by '.repeat(8000)}\nx`)],
+    ['a title with a gap', () => titleKey(`Dune${spaces}Messiah`)],
+    ['a title of dashes', () => titleKey(`Dune${'-'.repeat(20_000)}Messiah`)],
+    ['a bracket with a gap', () => titleKey(`(${spaces}x`)],
+  ])('reads %s in time', (_, read) => {
+    const from = performance.now();
+    read();
+    // Reading is linear and takes a few ms; the limit leaves room for a busy CI.
+    expect(performance.now() - from).toBeLessThan(500);
+  });
+
+  it('still drops the narrator and what sets it off', () => {
+    expect(splitAuthors('Jane Austen (read by Kara Shallenberg)')).toEqual(['Jane Austen']);
+    expect(splitAuthors('Jane Austen; Narrated  by X, Y')).toEqual(['Jane Austen']);
+    expect(splitAuthors('Jane Austen, performed by X & Y')).toEqual(['Jane Austen']);
+    expect(splitAuthors('Read by X\nJane Austen')).toEqual(['Read by X\nJane Austen']);
+  });
+});
