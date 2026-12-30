@@ -166,7 +166,7 @@ const guideLinks = [
         <span class="visually-hidden" aria-live="polite" data-theme-status />
         <a class="btn btn-sm btn-outline github" href={site.repoUrl} aria-label="GitHub">
           <Icon name="code" size={18} />
-          <span class="github-name">GitHub</span>
+          GitHub
         </a>
         {site.released && (
           <a class="btn btn-sm btn-primary start" href={site.appUrl}>
@@ -265,12 +265,18 @@ const guideLinks = [
     font-size: 15px;
   }
 
-  /* The page is short enough to scroll on phones; one header row beats a wrapped menu. The app
-     link is the hero’s first button and in the footer, so it leaves the header too. */
+  /* Phones: one header row beats a wrapped menu, so of the links only the guides stay. The home
+     page's parts are a scroll away; GitHub and the app link are in the footer, the app link also
+     the hero's first button. */
   @media (max-width: 640px) {
-    .primary,
+    .primary > a,
+    .github,
     .start {
       display: none;
+    }
+
+    .primary {
+      margin-right: 0;
     }
 
     .brand {
@@ -332,6 +338,26 @@ const guideLinks = [
     border-radius: 14px;
     background: var(--surface-float);
     box-shadow: 0 12px 32px var(--shadow);
+  }
+
+  /* On a phone the menu hangs from the header's right edge, so it fits any width. */
+  @media (max-width: 640px) {
+    .site-header {
+      position: relative;
+    }
+
+    .guides {
+      position: static;
+    }
+
+    .guides summary {
+      padding: 10px 8px;
+    }
+
+    .guides ul {
+      left: auto;
+      right: 16px;
+    }
   }
 
   .guides li a {
@@ -451,16 +477,26 @@ const guideLinks = [
     }
   }
 
-  /* Narrower than a 375 px phone: GitHub keeps its icon and its name (aria-label), so the header
-     stays on one row down to 320 px. */
+  /* Narrower than a 375 px phone: the globe goes, so the header stays on one row down to 320 px. */
   @media (max-width: 374px) {
-    .github {
-      width: 44px;
-      padding: 0;
-      justify-content: center;
+    .site-header {
+      column-gap: 4px;
     }
 
-    .github-name {
+    .brand {
+      gap: 8px;
+      font-size: 18px;
+    }
+
+    .guides summary {
+      padding-inline: 4px;
+    }
+
+    .lang-switch {
+      padding-inline: 8px;
+    }
+
+    .lang-switch :global(svg) {
       display: none;
     }
   }

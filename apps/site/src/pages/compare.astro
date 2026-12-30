@@ -23,15 +23,20 @@ const sourced = APP_IDS.filter((id) => APPS[id].sources.length > 0);
   title={`Compare audiobook and podcast players · ${site.name}`}
   description={`${site.name} beside other audiobook and podcast players: where they run, what they play, which servers they work with, and what they cost.`}
   heading="Compare audiobook players."
-  lead={`We make ${site.name}, so read this knowing that. The answers come from each app’s own pages, listed below, read ${read}.`}
+  lead={`We make ${site.name}, so read this knowing that. The answers come from each app’s own pages and code, and from users’ reviews where those are silent. We read them ${read}.`}
 >
   <p slot="note" class="lacks">
-    What {site.name} doesn’t have: an iPhone app, though the web app works there, and a reader for
-    ebooks. It plays audio only.
+    What {site.name} doesn’t have: an iPhone app, a watch app, and a reader for ebooks. It plays
+    audio only. On an iPhone there is the web app, which needs a recent Safari.
   </p>
 
   <section class="container part" aria-labelledby="table">
     <h2 id="table">Side by side</h2>
+    <p>
+      A tick is yes. A cross is no: the maker says so, or we found no sign of it. All of these play
+      books you already have. Services that sell their own books, such as Audible, are another kind
+      of app and aren’t here.
+    </p>
     <CompareTable labelledby="table" />
   </section>
 

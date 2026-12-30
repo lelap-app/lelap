@@ -61,14 +61,18 @@ const { labelledby } = Astro.props;
 </div>
 
 <style>
+  /* Positioned, so the hidden “Yes” and “No” of the far columns scroll with it and don't widen the page. */
   .compare-box {
+    position: relative;
     overflow-x: auto;
+    margin-top: 24px;
     border: 1px solid var(--line-strong);
     border-radius: 16px;
   }
 
   table {
-    --first: clamp(132px, 26vw, 280px);
+    /* Seven apps and this column just fit the page on a laptop. */
+    --first: clamp(132px, 16vw, 184px);
     width: 100%;
     min-width: calc(var(--first) + var(--apps) * 136px);
     border-collapse: separate;
@@ -80,7 +84,7 @@ const { labelledby } = Astro.props;
 
   th,
   td {
-    padding: 12px 14px;
+    padding: 12px 10px;
     text-align: left;
     vertical-align: top;
     overflow-wrap: break-word;
@@ -88,20 +92,10 @@ const { labelledby } = Astro.props;
 
   .group span {
     position: sticky;
-    left: 14px;
+    left: 10px;
   }
 
-  /* The longest name in the first column stays whole beside a phone's other columns. */
   @media (max-width: 640px) {
-    th,
-    td {
-      padding-inline: 10px;
-    }
-
-    .group span {
-      left: 10px;
-    }
-
     th[scope='row'] {
       font-size: 14px;
     }
@@ -109,7 +103,8 @@ const { labelledby } = Astro.props;
 
   thead > tr > * {
     border-bottom: 1px solid var(--line-strong);
-    font-size: 16px;
+    /* “Audiobookshelf” stays whole. */
+    font-size: 14px;
   }
 
   thead td,
