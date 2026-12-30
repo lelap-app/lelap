@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { t } from '../i18n';
 import { useFold, useWide } from '../layout';
+import { colourButtons, useDimmedButtons } from '../platform/bars';
 import { useColors } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { useReducedMotion } from './Motion';
@@ -42,6 +43,7 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const wide = useWide();
+  useDimmedButtons(visible && wide);
   const colors = useColors();
   const side = useContext(FoldSide);
   const sideWidth = sideOfFold(useFold(), side, I18nManager.isRTL);
@@ -70,6 +72,7 @@ export function Sheet({
       transparent
       animationType={reduced ? 'none' : wide ? 'fade' : 'slide'}
       onRequestClose={onClose}
+      onShow={colourButtons}
       // The web reads the dialog by this name when focus moves into it.
       aria-label={title}
     >

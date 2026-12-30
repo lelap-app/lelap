@@ -32,6 +32,7 @@ import {
   useLibrary,
   usePlayerState,
 } from '../src/player';
+import { useCarButtons } from '../src/platform/bars';
 import { profileId } from '../src/profile';
 import { useCarPalette } from '../src/theme';
 
@@ -174,6 +175,7 @@ export default function CarMode() {
   const insets = useSafeAreaInsets();
   const dims = useWindowDimensions();
   const { palette, theme: carLook } = useCarPalette();
+  useCarButtons(carLook.dark);
   // The screen stays on while car mode is open, like a navigation app's. Leaving before the
   // browser granted the wake lock throws on the web; there is nothing to release then.
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
