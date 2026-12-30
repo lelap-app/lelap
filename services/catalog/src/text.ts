@@ -30,13 +30,65 @@ function decodeEntities(text: string): string {
   });
 }
 
+/**
+ * What stands between each `open` and the first `close` after the `>` that ends it, in order. Both
+ * patterns need the `g` flag. Stops at the first one that never ends, since none after it can, so
+ * the time grows with the text's length.
+ */
+export function* between(text: string, open: RegExp, close: RegExp): Generator<{ body: string }> {
+  open.lastIndex = 0;
+  for (let from = open.exec(text); from; from = open.exec(text)) {
+    const head = text.indexOf('>', open.lastIndex);
+    if (head < 0) return;
+    close.lastIndex = head + 1;
+    const to = close.exec(text);
+    if (!to) return;
+    open.lastIndex = close.lastIndex;
+    yield { body: text.slice(head + 1, to.index) };
+  }
+}
+
+/** Drops scripts and styles with their content. One that never ends is left for the caller. */
+function withoutCode(html: string): string {
+  const open = /<(script|style)/gi;
+  const closes = new Map([
+    ['script', /<\/script>/gi],
+    ['style', /<\/style>/gi],
+  ]);
+  let kept = '';
+  let at = 0;
+  for (let from = open.exec(html); from; from = open.exec(html)) {
+    const name = from[1]?.toLowerCase() ?? '';
+    const close = closes.get(name);
+    // Nothing closes this kind any more: asked once, not for every tag.
+    if (!close) continue;
+    const head = html.indexOf('>', open.lastIndex);
+    if (head < 0) break;
+    close.lastIndex = head + 1;
+    if (!close.exec(html)) {
+      closes.delete(name);
+      continue;
+    }
+    kept += html.slice(at, from.index);
+    at = open.lastIndex = close.lastIndex;
+  }
+  return kept + html.slice(at);
+}
+
+/**
+ * Replaces tags. None ends after the last `>`: looking for one from every `<` there would take a
+ * long time.
+ */
+function replaceTags(html: string, tag: RegExp, by: string): string {
+  const end = html.lastIndexOf('>') + 1;
+  return html.slice(0, end).replace(tag, by) + html.slice(end);
+}
+
 /** HTML to plain text: line breaks and paragraphs become newlines, tags go, entities decode. */
 export function htmlToText(html: string): string {
-  const text = html
-    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/?(p|div|li|h[1-6])(\s[^>]*)?>/gi, '\n\n')
-    .replace(/<[^>]*>/g, '');
+  let text = withoutCode(html).replace(/<br\s*\/?>/gi, '\n');
+  text = replaceTags(text, /<\/?(p|div|li|h[1-6])(\s[^>]*)?>/gi, '\n\n');
+  text = replaceTags(text, /<[^>]*>/g, '');
   return decodeEntities(text)
     .split('\n')
     .map((line) => line.replace(/[ \t\r\f\v]+/g, ' ').trim())

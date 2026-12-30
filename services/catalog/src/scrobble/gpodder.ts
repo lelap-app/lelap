@@ -1,6 +1,7 @@
 // The gPodder scrobbler: episode actions to a gPodder server.
 import { AddonError, type Manifest, type ScrobbleEvent } from '@lelap/sdk';
 
+import { between } from '../text';
 import type { FetchLike } from '../upstream';
 import type { ScrobbleAddon } from './mount';
 
@@ -81,6 +82,23 @@ const decodeXml = (text: string) =>
     .replace(/&amp;/g, '&')
     .trim();
 
+/** The `url` of an item's first enclosure that has one, read in one pass. */
+function enclosureUrl(item: string): string {
+  const open = /<enclosure\b/gi;
+  while (open.exec(item)) {
+    const token = />|\burl\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+    token.lastIndex = open.lastIndex;
+    let url: string | undefined;
+    let found = token.exec(item);
+    for (; found && found[0] !== '>'; found = token.exec(item)) url = found[1] ?? found[2] ?? '';
+    if (url !== undefined) return decodeXml(url);
+    // A tag that never closes is the last one.
+    if (!found) break;
+    open.lastIndex = token.lastIndex;
+  }
+  return '';
+}
+
 /**
  * The enclosure URL of each item in an RSS feed, by `guid` (or by the enclosure URL itself for
  * items without one, as the app does). The app never sends audio URLs, so the add-on reads the
@@ -88,12 +106,11 @@ const decodeXml = (text: string) =>
  */
 export function enclosuresByGuid(xml: string): Map<string, string> {
   const found = new Map<string, string>();
-  for (const [, item = ''] of xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/g)) {
-    const enclosure = /<enclosure\b[^>]*\burl\s*=\s*("([^"]*)"|'([^']*)')/i.exec(item);
-    const url = enclosure ? decodeXml(enclosure[2] ?? enclosure[3] ?? '') : '';
+  for (const { body: item } of between(xml, /<item(?=[\s>])/g, /<\/item>/g)) {
+    const url = enclosureUrl(item);
     if (!/^https?:\/\//i.test(url)) continue;
-    const guid = /<guid\b[^>]*>([\s\S]*?)<\/guid>/i.exec(item)?.[1];
-    found.set(guid ? decodeXml(guid) : url, url);
+    const [guid] = between(item, /<guid\b/gi, /<\/guid>/gi);
+    found.set(guid?.body ? decodeXml(guid.body) : url, url);
   }
   return found;
 }

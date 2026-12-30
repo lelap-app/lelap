@@ -342,3 +342,16 @@ describe('BookWyrm shelf RSS', () => {
     ]);
   });
 });
+
+describe('BookWyrm shelf RSS on long text', () => {
+  it.each([
+    ['items that never end', '<item>'.repeat(40_000)],
+    ['links that never end', `<item>${'<link>'.repeat(40_000)}</item>`],
+    ['link tags that never close', `<item>${'<link '.repeat(20_000)}</item>`],
+  ])('reads %s in time', (_, xml) => {
+    const from = performance.now();
+    parseShelfRss(xml, INSTANCE);
+    // Reading is linear and takes a few ms; the limit leaves room for a busy CI.
+    expect(performance.now() - from).toBeLessThan(500);
+  });
+});
