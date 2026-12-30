@@ -75,6 +75,10 @@ export const APPS: Record<AppId, ComparedApp> = {
       { label: 'the app on GitHub', url: 'https://github.com/advplyr/audiobookshelf-app' },
       { label: 'the server on GitHub', url: 'https://github.com/audiobookshelf/audiobookshelf' },
       { label: 'about the beta', url: 'https://www.audiobookshelf.org/docs/faq/app-beta' },
+      {
+        label: 'custom metadata providers',
+        url: 'https://www.audiobookshelf.org/guides/custom_metadata_providers',
+      },
     ],
   },
   bookplayer: {
@@ -342,6 +346,37 @@ export const GROUPS: CompareGroup[] = [
           audiobookshelf: yes(),
           bookplayer: yes(),
           prologue: yes(),
+        },
+      },
+    ],
+  },
+  {
+    title: 'Add-ons and other services',
+    rows: [
+      {
+        label: 'Scrobbles what you play',
+        about: 'to a reading tracker, by itself',
+        answers: {
+          lelap: yes('Hardcover, Open Library, gPodder, or an add-on of your own'),
+          smart: no(),
+          voice: no(),
+          listen: no(),
+          audiobookshelf: no(),
+          bookplayer: yes('Hardcover'),
+          prologue: no(),
+        },
+      },
+      {
+        label: 'Custom add-ons',
+        about: 'anyone can build one, and you choose which to add',
+        answers: {
+          lelap: yes('For catalogs, book details, audio and scrobbling'),
+          smart: no(),
+          voice: no(),
+          listen: no(),
+          audiobookshelf: words('For book details, on your server'),
+          bookplayer: no(),
+          prologue: no(),
         },
       },
     ],
