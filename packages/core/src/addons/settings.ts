@@ -99,6 +99,20 @@ export function loadAddonSettings(
   return { state: 'ok', settings: parse(opened) };
 }
 
+/**
+ * The hosts of the addresses typed in an add-on's own settings; none when they can't be opened or
+ * were entered for other code.
+ */
+export function savedSettingHosts(
+  db: Db,
+  url: string,
+  manifest: Manifest,
+  codeSha: string | null,
+): string[] {
+  const stored = loadAddonSettings(db, url, codeSha);
+  return stored.state === 'ok' ? settingHosts(manifest.settings ?? [], stored.settings) : [];
+}
+
 export function removeAddonSettings(db: Db, url: string): void {
   db.delete(scrobblerSettings).where(eq(scrobblerSettings.url, url)).run();
 }

@@ -51,7 +51,7 @@ function reasonFor(status: number | null, name: ErrorName, message: string): Rea
     return 'unsupported';
   }
   if (
-    /network|offline|failed to fetch|could not be reached|unreachable|ENOTFOUND|ECONNREFUSED|ECONNRESET|resolve host|connection/i.test(
+    /network|offline|failed to fetch|failed to connect|no answer|end of stream|could not be reached|unreachable|ENOTFOUND|ECONNREFUSED|ECONNRESET|resolve host|connection/i.test(
       message,
     )
   ) {

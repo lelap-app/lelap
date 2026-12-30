@@ -269,6 +269,13 @@ describe('classifyError', () => {
     ).toMatchObject({
       reason: 'timeout',
     });
+    // Android's own words, and a download's.
+    for (const words of [
+      'Failed to connect to /192.168.1.20:8080',
+      'No answer from the server.',
+      'unexpected end of stream on http://192.168.1.20/...',
+    ])
+      expect(classifyError(words)).toMatchObject({ reason: 'offline' });
     // Digits in a path are not a status.
     expect(classifyError('/Audiobooks/404 Pages/part 503.mp3')).toMatchObject({ status: null });
     const custom = new Error('nope');

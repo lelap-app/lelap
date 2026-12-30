@@ -1,4 +1,5 @@
 // An add-on form's choice fields: options to tick or pick one of, asked of the add-on.
+import { errorReason } from '@lelap/core';
 import {
   type ChoiceOption,
   choiceOptions,
@@ -65,7 +66,7 @@ export function useChoiceOptions(
           setLoaded((current) => ({
             ...current,
             loading: false,
-            error: error instanceof Error ? error.message : String(error),
+            error: errorReason(error),
           }));
         }
       }

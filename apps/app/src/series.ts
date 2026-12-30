@@ -37,7 +37,7 @@ const RETRY_AFTER_MS = 10 * 60 * 1000;
  */
 export function useSeriesList(
   series: { key: string; name: string; author: string | null; bookKeys?: string[] } | null,
-): { list: SeriesList | null; asking: boolean; retry: () => void } {
+): { list: SeriesList | null; asking: boolean; failed: boolean; retry: () => void } {
   const addons = useAddons();
   const language = currentLanguage();
   // Plain values, as `series` is a new object with every library version.
@@ -88,7 +88,10 @@ export function useSeriesList(
         });
         // Offline, or every add-on failed: keep what was there and ask again later.
         if (answer === undefined) failedAt.set(id, Date.now());
-        else keepSeriesList(db, key, language, answer, Date.now());
+        else {
+          failedAt.delete(id);
+          keepSeriesList(db, key, language, answer, Date.now());
+        }
       })()
         .catch(() => {
           failedAt.set(id, Date.now());
@@ -117,7 +120,7 @@ export function useSeriesList(
   }, [id]);
   const list =
     kept.id === id ? kept.list : key ? (storedSeriesList(db, key, language)?.list ?? null) : null;
-  return { list, asking: busy, retry };
+  return { list, asking: busy, failed: !busy && id !== null && failedAt.has(id), retry };
 }
 
 /**

@@ -30,7 +30,7 @@ import {
   unsubscribe,
   valueInfoOf,
 } from '@lelap/core';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { eq } from 'drizzle-orm';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -370,9 +370,10 @@ export function PodcastPage({
     enabled: !params.id && !!params.item,
   });
   const feedUrl = meta.data?.meta.feed;
+  const queryClient = useQueryClient();
   const fetched = useQuery({
     queryKey: ['feed', feedUrl],
-    queryFn: () => fetchFeed(feedUrl ?? ''),
+    queryFn: ({ signal }) => fetchFeed(feedUrl ?? '', signal),
     enabled: !params.id && !!feedUrl,
   });
   const podcastId = params.id ?? fetched.data;
@@ -566,7 +567,12 @@ export function PodcastPage({
   const retry = () => {
     refresh();
     if (params.id || !params.item) return;
-    void (feedUrl ? fetched.refetch() : meta.refetch());
+    if (!feedUrl) {
+      void meta.refetch();
+      return;
+    }
+    // A request that hangs is let go first: asking again would only wait for the same one.
+    void queryClient.cancelQueries({ queryKey: ['feed', feedUrl] }).then(() => fetched.refetch());
   };
 
   // A podcast without a feed can still name its episodes (M3).

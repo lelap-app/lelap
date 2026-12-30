@@ -1183,6 +1183,11 @@ export async function setCarLibrary(library: CarLibrary): Promise<void> {
   void library;
 }
 
+// Only the Android app's timers stand still in the background.
+export async function lookIn(ms: number): Promise<void> {
+  void ms;
+}
+
 // Bedtime timers start in the Android service; the web player has no such setting.
 export async function setBedtime(bedtime: Bedtime | null): Promise<void> {
   void bedtime;

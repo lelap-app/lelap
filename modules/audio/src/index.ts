@@ -252,6 +252,7 @@ declare class LelapAudioModule extends NativeModule<LelapAudioEvents> {
   ackAccounting(epoch: string, through: number): Promise<void>;
   settleAccounting(): Promise<void>;
   setCarLibrary(json: string): Promise<void>;
+  lookIn(ms: number): Promise<void>;
   setBedtime(json: string | null): Promise<void>;
   takeHistory(): Promise<HistoryItem[]>;
   setDiagnostics(on: boolean): Promise<void>;
@@ -498,6 +499,14 @@ export type Bedtime = {
   /** Percent of the normal volume while the routine's timer runs; 100 keeps it. */
   volume: number;
 };
+
+/**
+ * Asks for the player's state once more in `ms`, on time also in the background, where the app's
+ * own timers stand still and the state comes only every 10 s. A newer call replaces the last.
+ */
+export function lookIn(ms: number): Promise<void> {
+  return native.lookIn(ms);
+}
 
 /** Hands the service the bedtime routine; null turns it off. Works with the app closed. */
 export function setBedtime(bedtime: Bedtime | null): Promise<void> {

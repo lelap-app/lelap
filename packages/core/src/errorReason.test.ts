@@ -10,6 +10,20 @@ describe('errorReason', () => {
     expect(errorReason(new Error(`fetch failed: ${reason}`))).toBe(reason);
   });
 
+  it('drops the names Android puts before the reason, also several in a row', () => {
+    const reason = '10.0.0.5 needs https.';
+    expect(errorReason(new Error(`fetch failed: qk4: ${reason}`))).toBe(reason);
+    expect(errorReason(new Error(`java.io.IOException: ${reason}`))).toBe(reason);
+    expect(
+      errorReason(
+        new Error(
+          `Call to function 'LelapAudio.load' has been rejected.\n→ Caused by: b14: ${reason}`,
+        ),
+      ),
+    ).toBe(reason);
+    expect(errorReason(new Error('Emma: not found'))).toBe('Emma: not found');
+  });
+
   it('keeps the rest as it is, also when nothing follows the prefix', () => {
     expect(errorReason(new Error('The feed answered HTTP 404.'))).toBe(
       'The feed answered HTTP 404.',

@@ -32,6 +32,14 @@ describe('locale', () => {
     expect(localeTag('pt-BR', 'pt-PT')).toBe('pt-BR');
   });
 
+  it('leaves out a region the phone has no such language for', () => {
+    // What Android does: a pair it doesn't know is written in the phone's own language.
+    const android = (tag: string) => (tag === 'ms-MY' || tag === 'en-DK' ? tag : 'da-DK');
+    expect(localeTag('ms', 'da-DK', android)).toBe('ms');
+    expect(localeTag('ms', 'en-MY', android)).toBe('ms-MY');
+    expect(localeTag('en', 'da-DK', android)).toBe('en-DK');
+  });
+
   it('keeps the region’s date order', () => {
     const day = evening.getTime();
     // An English profile on a Danish phone: day first, never the US order.
