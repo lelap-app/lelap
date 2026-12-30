@@ -34,7 +34,7 @@ The landing page for lelap.app. Astro, static output, no client-side framework.
   only, drawn covers. After a UI change to those screens, run the `site-screenshots` skill
   (`.claude/skills/site-screenshots/`) for reference shots of the real app and bring the drawings
   in line; the shots never go into the site.
-- **Topic pages:** `/sleep/`, `/servers/`, `/switch/` and `/car-and-offline/` each answer one thing
+- **Topic pages:** `/sleep/`, `/servers/`, `/add-ons/`, `/switch/` and `/car-and-offline/` each answer one thing
   people search for, on `src/layouts/Topic.astro`, with `TopicPart.astro` saying where each part
   works (Android, web or both). A new one goes into `src/lib/guides.ts`, the header and footer
   (`Base.astro`) and a home page card; `test/guides.test.ts` checks that. When the app changes what

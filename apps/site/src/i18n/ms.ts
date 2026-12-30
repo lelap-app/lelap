@@ -167,6 +167,7 @@ export const ms: Record<string, string> = {
   Guides: 'Panduan',
   'In the car and offline': 'Dalam kereta dan luar talian',
   'Switching to Lelap': 'Bertukar kepada Lelap',
+  'What add-ons do': 'Kegunaan alat tambah',
   'Your own server': 'Pelayan anda sendiri',
   Primary: 'Navigasi utama',
   Privacy: 'Privasi',

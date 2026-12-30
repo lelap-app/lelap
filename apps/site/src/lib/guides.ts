@@ -15,6 +15,11 @@ export const guides: readonly Guide[] = [
     line: 'Which servers Lelap plays from, at home and away, and what is Android only.',
   },
   {
+    href: '/add-ons/',
+    label: 'What add-ons do',
+    line: 'What brings the books, what an add-on sees, and how to build your own.',
+  },
+  {
     href: '/switch/',
     label: 'Switching to Lelap',
     line: 'What comes along from Smart AudioBook Player, AntennaPod, Goodreads and OPML.',
