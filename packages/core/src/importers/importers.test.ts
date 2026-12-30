@@ -16,7 +16,9 @@ import { saveProgress } from '../progress';
 import { books } from '../schema';
 import {
   antennaPodFromOpml,
-  applyAntennaPod,
+  type AntennaPodData,
+  antennaPodSummary,
+  applyAntennaPodFeed,
   isSqlite,
   readAntennaPod,
   type SqlAll,
@@ -118,6 +120,12 @@ const rss = `<?xml version="1.0"?><rss version="2.0"><channel><title>The Garden 
     .join('')}
 </channel></rss>`;
 
+function applyAntennaPod(db: Db, profileId: string, data: AntennaPodData, now: number) {
+  const summary = antennaPodSummary(data);
+  for (const feed of data.feeds) applyAntennaPodFeed(db, profileId, feed, now, newId, summary);
+  return summary;
+}
+
 async function antennaPodExport(): Promise<SqlAll> {
   const SQL = await initSqlJs();
   const sqlite = new SQL.Database();
@@ -182,7 +190,7 @@ describe('AntennaPod', () => {
   it('subscribes and carries played marks and places over', async () => {
     saveFeed(db, FEED_URL, await parseFeed(rss), { etag: null, lastModified: null }, 100, newId);
     const data = await readAntennaPod(await antennaPodExport());
-    const result = applyAntennaPod(db, ME, data, 9_000, newId);
+    const result = applyAntennaPod(db, ME, data, 9_000);
 
     expect(result.matched).toBe(3);
     expect(result.skipped).toEqual([
@@ -200,13 +208,13 @@ describe('AntennaPod', () => {
     expect(finished?.finishedAt).toBe(1_700_000_000_000);
 
     // A second import changes nothing.
-    expect(applyAntennaPod(db, ME, data, 10_000, newId).matched).toBe(1);
+    expect(applyAntennaPod(db, ME, data, 10_000).matched).toBe(1);
   });
 
   it('keeps a place Lelap saved after AntennaPod played it', async () => {
     saveFeed(db, FEED_URL, await parseFeed(rss), { etag: null, lastModified: null }, 100, newId);
     const data = await readAntennaPod(await antennaPodExport());
-    applyAntennaPod(db, ME, data, 9_000, newId);
+    applyAntennaPod(db, ME, data, 9_000);
     const episode = listAllBooks(db, ME).find((b) => b.title === 'Episode 2');
     saveProgress(
       db,
@@ -219,8 +227,24 @@ describe('AntennaPod', () => {
       },
       'app',
     );
-    applyAntennaPod(db, ME, data, 10_000, newId);
+    applyAntennaPod(db, ME, data, 10_000);
     expect(listAllBooks(db, ME).find((b) => b.title === 'Episode 2')?.bookPositionMs).toBe(90_000);
+  });
+
+  it('takes a feed’s marks whole or not at all', async () => {
+    saveFeed(db, FEED_URL, await parseFeed(rss), { etag: null, lastModified: null }, 100, newId);
+    const data = await readAntennaPod(await antennaPodExport());
+    let ids = 0;
+    const failing = () => {
+      if (++ids > 2) throw new Error('disk full');
+      return newId();
+    };
+    const [feed] = data.feeds;
+    if (!feed) throw new Error('no feed');
+    const summary = antennaPodSummary(data);
+    expect(() => applyAntennaPodFeed(db, ME, feed, 9_000, failing, summary)).toThrow('disk full');
+    expect(listSubscriptions(db, ME)).toEqual([]);
+    expect(summary.matched).toBe(0);
   });
 
   it('takes subscriptions from an OPML export', async () => {
