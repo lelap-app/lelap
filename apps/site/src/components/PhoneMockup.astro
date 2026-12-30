@@ -9,9 +9,11 @@ import { t, type Lang } from '../i18n';
 
 interface Props {
   lang: Lang;
+  /** The sleep timer's strip over the controls, for the English page about it (M165). */
+  timer?: { label: string; left: string; note: { title: string; text: string } };
 }
 
-const { lang } = Astro.props;
+const { lang, timer } = Astro.props;
 // Chapter 3 is 20:35 long; 12:04 into it, as in the skill's demo library.
 const played = (12 * 60 + 4) / (20 * 60 + 35);
 const bookmarks = [0.21, 0.78];
@@ -19,10 +21,13 @@ const bookmarks = [0.21, 0.78];
 
 <div class="stage night">
   <PhoneScreen
-    label={t(
-      lang,
-      'Lelap’s player: Early Mornings at the Laksa Café by Janet Tay, chapter 3 of 6, at 1.25× speed, with a 30-minute sleep timer running.',
-    )}
+    label={
+      timer?.label ??
+      t(
+        lang,
+        'Lelap’s player: Early Mornings at the Laksa Café by Janet Tay, chapter 3 of 6, at 1.25× speed, with a 30-minute sleep timer running.',
+      )
+    }
   >
     <div class="player">
       <div class="header">
@@ -33,8 +38,15 @@ const bookmarks = [0.21, 0.78];
         <span class="icon-button"></span>
       </div>
       <div class="cover-area">
-        <LaksaCover lang={lang} size={280} />
+        <LaksaCover lang={lang} size={timer ? 240 : 280} />
       </div>
+      {timer && (
+        <div class="more-time">
+          <AppIcon name="moon" size={20} />
+          <span>Stops in {timer.left}</span>
+          <span class="add">+10 min</span>
+        </div>
+      )}
       <div class="details">
         <div class="names">
           <span class="book">{t(lang, 'Early Mornings at the Laksa Café')}</span>
@@ -86,7 +98,7 @@ const bookmarks = [0.21, 0.78];
         </span>
         <span class="tool active">
           <AppIcon name="moon" size={22} />
-          29:56
+          {timer?.left ?? '29:56'}
         </span>
         <span class="tool">
           <AppIcon name="chapters" size={22} />
@@ -103,11 +115,11 @@ const bookmarks = [0.21, 0.78];
       </div>
     </div>
   </PhoneScreen>
-  <div class="float" aria-hidden="true">
-    <Icon name="circleCheck" size={20} />
+  <div class:list={['float', { high: timer }]} aria-hidden="true">
+    <Icon name={timer ? 'moon' : 'circleCheck'} size={20} />
     <span class="float-text">
-      <b>{t(lang, 'Downloaded')}</b>
-      <span>{t(lang, 'Ready for airplane mode')}</span>
+      <b>{timer?.note.title ?? t(lang, 'Downloaded')}</b>
+      <span>{timer?.note.text ?? t(lang, 'Ready for airplane mode')}</span>
     </span>
   </div>
 </div>
@@ -200,6 +212,29 @@ const bookmarks = [0.21, 0.78];
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .more-time {
+    margin-bottom: calc(16 * var(--dp));
+    padding: calc(8 * var(--dp)) calc(8 * var(--dp)) calc(8 * var(--dp)) calc(16 * var(--dp));
+    border-radius: calc(16 * var(--dp));
+    background: var(--app-raised);
+    display: flex;
+    align-items: center;
+    gap: calc(12 * var(--dp));
+    font-weight: 600;
+  }
+
+  .more-time :global(svg) {
+    color: var(--app-amber);
+  }
+
+  .add {
+    margin-left: auto;
+    padding: calc(8 * var(--dp)) calc(16 * var(--dp));
+    border: 1px solid var(--app-line);
+    border-radius: 999px;
+    font-size: calc(14 * var(--dp));
   }
 
   .scrubber {
@@ -334,6 +369,11 @@ const bookmarks = [0.21, 0.78];
     align-items: center;
     gap: 10px;
     font-size: 13px;
+  }
+
+  /* Clear of the timer's strip under the cover. */
+  .float.high {
+    top: 13%;
   }
 
   .float :global(svg) {

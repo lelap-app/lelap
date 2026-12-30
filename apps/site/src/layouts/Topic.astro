@@ -1,0 +1,107 @@
+---
+// A topic page: one question, a drawn picture of the answer, the parts of it (TopicPart.astro), and
+// the way on to the other pages. English only.
+import GetButtons from '../components/GetButtons.astro';
+import { guides } from '../lib/guides';
+import Base from './Base.astro';
+
+interface Props {
+  /** For the browser tab and search results. */
+  title: string;
+  description: string;
+  heading: string;
+  lead: string;
+}
+
+const { title, description, heading, lead } = Astro.props;
+// The dev server and the build may differ in the trailing slash.
+const here = Astro.url.pathname.replace(/\/?$/, '/');
+const others = guides.filter((g) => g.href !== here);
+---
+
+<Base title={title} description={description}>
+  <section class:list={['container', 'top', { 'has-visual': Astro.slots.has('visual') }]}>
+    <div class="copy">
+      <h1>{heading}</h1>
+      <p class="lead">{lead}</p>
+      <slot name="note" />
+      <GetButtons />
+    </div>
+    {Astro.slots.has('visual') && (
+      <div class="visual">
+        <slot name="visual" />
+      </div>
+    )}
+  </section>
+
+  <slot />
+
+  <div class="band">
+    <section class="container section" aria-labelledby="read-on">
+      <h2 class="h2 h2-topic" id="read-on">
+        Read on
+      </h2>
+      <ul class="grid others">
+        {others.map((g) => (
+          <li class="card card-outline">
+            <h3>
+              <a href={g.href}>{g.label}</a>
+            </h3>
+            <p>{g.line}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="muted">
+        Something else? The <a href="/help/">help page</a> has short answers
+        {here === '/compare/' ? (
+          '.'
+        ) : (
+          <>
+            , and you can <a href="/compare/">compare players</a>.
+          </>
+        )}
+      </p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .top {
+    padding-block: clamp(32px, 6vw, 80px) clamp(48px, 7vw, 96px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 48px 64px;
+  }
+
+  .copy {
+    flex: 1 1 480px;
+    min-width: 0;
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .visual {
+    flex: 0 1 340px;
+    min-width: 0;
+    margin-inline: auto;
+  }
+
+  h1 {
+    font-size: clamp(36px, 5vw, 60px);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+
+  .h2-topic {
+    font-size: clamp(26px, 3vw, 34px);
+  }
+
+  .others {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

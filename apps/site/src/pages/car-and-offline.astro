@@ -1,0 +1,79 @@
+---
+// In the car and offline: car mode, Android Auto, voice, downloads and what works without a
+// connection. The setup for an APK is in the docs (docs/car-and-offline.astro).
+import CarMockup from '../components/CarMockup.astro';
+import TopicPart from '../components/TopicPart.astro';
+import Topic from '../layouts/Topic.astro';
+import { site } from '../site';
+---
+
+<Topic
+  title={`Audiobooks in the car and offline · ${site.name}`}
+  description={`Car mode with big buttons, Android Auto with your books and lists, and downloads that play without a connection. Audiobooks and podcasts on the road with ${site.name}.`}
+  heading="Audiobooks in the car, with or without a connection."
+  lead="Download before you leave, and the tunnel or the flight makes no difference. In the car, big buttons or Android Auto keep the choices few."
+>
+  <CarMockup slot="visual" />
+
+  <div class="container">
+    <TopicPart id="car-mode" heading="Car mode on the phone" where="Android only">
+      <p>
+        A large cover, the title and the chapter, over six big buttons: back, play, forward,
+        previous chapter, next chapter and the sleep timer. It works upright or sideways in a
+        holder, and the screen stays on. It is light by day and dark at night, as your phone is.
+      </p>
+      <p>
+        Open it with the car at the top of the player. {site.name} can also offer it when the phone
+        connects to your car’s Bluetooth: turn that on in Settings → People and devices.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="android-auto" heading="Android Auto" where="Android only">
+      <p>
+        Five shelves on the car’s screen: Continue listening, On this phone, Podcasts, Up next and
+        Lists. Pick a book and it plays from your place, also when the app is closed on the phone. A
+        list plays on from one book to the next.
+      </p>
+      <p>
+        If you installed the APK yourself, Android Auto needs{' '}
+        <a href="/docs/car-and-offline/#unknown-sources">one setting</a> before it shows {site.name}
+        .
+      </p>
+    </TopicPart>
+
+    <TopicPart id="voice" heading="Ask for a book by name" where="Android only">
+      <p>
+        Ask Android Auto, or the Assistant on the phone, to play a book or an episode on {site.name}
+        . It looks through your library first. With a connection it can ask your add-ons too.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="downloads" heading="Downloading for the road" where="Android and web">
+      <p>
+        Download a book or an episode from its page. A podcast can download its newest episodes by
+        itself.
+      </p>
+      <p>
+        On Android, downloads run with the screen off and wait for Wi-Fi unless you say otherwise.
+        They can wait until the phone is charging, and go to a folder you choose, such as one on an
+        SD card.
+      </p>
+      <p>
+        In the web app, downloads stay in the browser. They run while {site.name} is open, and only
+        from sources that let a browser fetch the file.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="offline" heading="What works with no connection?" where="Android and web">
+      <p>
+        Everything you have downloaded, and on Android your own files, with chapters, bookmarks and
+        the sleep timer. You can search your library, and your place is saved on the device. When
+        you are back online, it syncs to your other devices if you have paired them.
+      </p>
+      <p>
+        Streaming needs a connection, and so does searching for new books and podcasts. The web app
+        starts offline once you have opened it with a connection.
+      </p>
+    </TopicPart>
+  </div>
+</Topic>

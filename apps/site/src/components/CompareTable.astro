@@ -1,0 +1,151 @@
+---
+// The table on /compare/, from src/compare.ts. It scrolls sideways inside its own box on a narrow
+// screen, with the first column in place; the box takes focus, so the arrow keys scroll it too.
+import Icon from './Icon.astro';
+import { APP_IDS, APPS, GROUPS } from '../compare';
+
+interface Props {
+  /** The id of the heading that names the table. */
+  labelledby: string;
+}
+
+const { labelledby } = Astro.props;
+---
+
+<div class="compare-box" role="region" aria-labelledby={labelledby} tabindex="0">
+  <table aria-labelledby={labelledby} style={`--apps: ${APP_IDS.length}`}>
+    <thead>
+      <tr>
+        <td></td>
+        {APP_IDS.map((id) => (
+          <th scope="col">{APPS[id].name}</th>
+        ))}
+      </tr>
+    </thead>
+    {GROUPS.map((group) => (
+      <tbody>
+        <tr class="group">
+          <th scope="rowgroup" colspan={APP_IDS.length + 1}>
+            <span>{group.title}</span>
+          </th>
+        </tr>
+        {group.rows.map((row) => (
+          <tr>
+            <th scope="row">
+              {row.label}
+              {row.about && <span class="about">{row.about}</span>}
+            </th>
+            {APP_IDS.map((id) => {
+              const answer = row.answers[id];
+              return (
+                <td>
+                  {(answer.is === 'yes' || answer.is === 'no') && (
+                    <span class:list={['mark', answer.is]}>
+                      <Icon name={answer.is === 'yes' ? 'check' : 'cross'} size={20} />
+                      <span class="visually-hidden">{answer.is === 'yes' ? 'Yes' : 'No'}</span>
+                    </span>
+                  )}
+                  {answer.is === 'unknown' && <span class="note">Not stated</span>}
+                  {answer.is === 'words' && <span>{answer.note}</span>}
+                  {(answer.is === 'yes' || answer.is === 'no') && answer.note && (
+                    <span class="note">{answer.note}</span>
+                  )}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    ))}
+  </table>
+</div>
+
+<style>
+  /* Positioned, so the hidden “Yes” and “No” of the far columns scroll with it and don't widen the page. */
+  .compare-box {
+    position: relative;
+    overflow-x: auto;
+    margin-top: 24px;
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+  }
+
+  table {
+    /* Seven apps and this column just fit the page on a laptop. */
+    --first: clamp(132px, 16vw, 184px);
+    width: 100%;
+    min-width: calc(var(--first) + var(--apps) * 136px);
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  th,
+  td {
+    padding: 12px 10px;
+    text-align: left;
+    vertical-align: top;
+    overflow-wrap: break-word;
+  }
+
+  .group span {
+    position: sticky;
+    left: 10px;
+  }
+
+  @media (max-width: 640px) {
+    th[scope='row'] {
+      font-size: 14px;
+    }
+  }
+
+  thead > tr > * {
+    border-bottom: 1px solid var(--line-strong);
+    /* “Audiobookshelf” stays whole. */
+    font-size: 14px;
+  }
+
+  thead td,
+  th[scope='row'] {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: var(--first);
+    background: var(--bg);
+    border-right: 1px solid var(--line-strong);
+  }
+
+  th[scope='row'] {
+    font-weight: 500;
+  }
+
+  tbody tr:not(:last-child) > *,
+  tbody:not(:last-child) tr:last-child > * {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .group th {
+    background: var(--bg-raised);
+    font-weight: 700;
+  }
+
+  .mark {
+    display: block;
+    height: 21px;
+    color: var(--muted);
+  }
+
+  .mark.yes {
+    color: var(--accent);
+  }
+
+  .about,
+  .note {
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+</style>

@@ -1,0 +1,1 @@
+A security release. Unusually long or broken text in a podcast feed, a transcript, an audio file’s tags or an add-on’s answer no longer makes the app stand still. If you host Lelap’s servers yourself, update them too.

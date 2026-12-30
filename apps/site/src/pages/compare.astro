@@ -1,0 +1,122 @@
+---
+// Lelap beside other players: the table (src/compare.ts), who each one suits, and the sources.
+import CompareTable from '../components/CompareTable.astro';
+import { APP_IDS, APPS, CHECKED, FITS } from '../compare';
+import Topic from '../layouts/Topic.astro';
+import { site } from '../site';
+
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+const read =
+  CHECKED.from === CHECKED.to
+    ? `on ${day(CHECKED.to)}`
+    : `between ${day(CHECKED.from)} and ${day(CHECKED.to)}`;
+const sourced = APP_IDS.filter((id) => APPS[id].sources.length > 0);
+---
+
+<Topic
+  title={`Compare audiobook and podcast players · ${site.name}`}
+  description={`${site.name} beside other audiobook and podcast players: where they run, what they play, which servers they work with, and what they cost.`}
+  heading="Compare audiobook players."
+  lead={`We make ${site.name}, so read this knowing that. The answers come from each app’s own pages and code, and from users’ reviews where those are silent. We read them ${read}.`}
+>
+  <p slot="note" class="lacks">
+    What {site.name} doesn’t have: an iPhone app, a watch app, and a reader for ebooks. It plays
+    audio only. On an iPhone there is the web app, which needs a recent Safari.
+  </p>
+
+  <section class="container part" aria-labelledby="table">
+    <h2 id="table">Side by side</h2>
+    <p>
+      A tick is yes. A cross is no: the maker says so, or we found no sign of it. All of these play
+      books you already have. Services that sell their own books, such as Audible, are another kind
+      of app and aren’t here.
+    </p>
+    <CompareTable labelledby="table" />
+  </section>
+
+  <section class="container part" aria-labelledby="fits">
+    <h2 id="fits">Which one fits you?</h2>
+    <dl>
+      {FITS.map((f) => (
+        <div>
+          <dt>{f.want}</dt>
+          <dd>
+            <strong>{APPS[f.app].name}.</strong> {f.why}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </section>
+
+  <section class="container part" aria-labelledby="sources">
+    <h2 id="sources">Sources</h2>
+    <p>
+      Read {read}. {site.name}’s answers are checked against{' '}
+      <a href={site.repoUrl}>its source code</a>. Apps change: if something here is wrong or out of
+      date, <a href={`${site.repoUrl}/issues`}>tell us on GitHub</a>.
+    </p>
+    {sourced.length > 0 && (
+      <ul>
+        {sourced.map((id) => (
+          <li>
+            {APPS[id].name}:{' '}
+            {APPS[id].sources.map((s, i) => (
+              <>
+                {i > 0 && ', '}
+                <a href={s.url}>{s.label}</a>
+              </>
+            ))}
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Topic>
+
+<style>
+  .part {
+    padding-bottom: clamp(48px, 7vw, 88px);
+  }
+
+  h2 {
+    margin-bottom: 24px;
+    font-size: clamp(26px, 3vw, 34px);
+  }
+
+  .lacks,
+  .part > p,
+  .part > ul,
+  dd {
+    max-width: 68ch;
+    color: var(--fg-soft);
+  }
+
+  dl {
+    margin: 0;
+    display: grid;
+    gap: 20px;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 4px 0 0;
+  }
+
+  ul {
+    margin: 16px 0 0;
+    padding-left: 20px;
+  }
+
+  li {
+    margin-bottom: 8px;
+  }
+</style>
