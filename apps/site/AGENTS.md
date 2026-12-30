@@ -39,10 +39,13 @@ The landing page for lelap.app. Astro, static output, no client-side framework.
   works (Android, web or both). A new one goes into `src/lib/guides.ts`, the header and footer
   (`Base.astro`) and a home page card; `test/guides.test.ts` checks that. When the app changes what
   a page says, change the page in the same pull request.
+- **Comparison:** `/compare/` is drawn from `src/compare.ts`, which says how to answer. Nothing
+  about another app goes in without a page of its own to point to, and `CHECKED` moves only when
+  every answer has been read again.
 - **Languages:** the home page exists in English (`/`) and Bahasa Melayu (`/ms/`), both rendered
   by `src/components/Home.astro`. Text goes through `t(lang, 'English text')` from `src/i18n`, with
   the Malay line in `src/i18n/ms.ts`; `test/i18n.test.ts` fails on a missing or unused line. The
-  topic pages, docs, help, the changelog (built from the root `CHANGELOG.md` by `src/lib/changelog.ts`), privacy,
+  topic pages, the comparison, docs, help, the changelog (built from the root `CHANGELOG.md` by `src/lib/changelog.ts`), privacy,
   terms and the 404 page stay English only.
 - **Search engines:** `src/pages/sitemap.xml.ts` lists every `.astro` page by itself, with the
   home page's language versions as hreflang alternates; `robots.txt` is an endpoint too, so both

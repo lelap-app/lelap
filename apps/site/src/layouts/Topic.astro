@@ -52,7 +52,14 @@ const others = guides.filter((g) => g.href !== here);
         ))}
       </ul>
       <p class="muted">
-        Something else? The <a href="/help/">help page</a> has short answers.
+        Something else? The <a href="/help/">help page</a> has short answers
+        {here === '/compare/' ? (
+          '.'
+        ) : (
+          <>
+            , and you can <a href="/compare/">compare players</a>.
+          </>
+        )}
       </p>
     </section>
   </div>

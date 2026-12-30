@@ -162,6 +162,8 @@ export const ms: Record<string, string> = {
   'Please include:': 'Sila sertakan:',
   'Downloads and offline': 'Muat turun dan luar talian',
   'Falling asleep to a book': 'Tidur sambil mendengar buku',
+  'Compare Lelap with other players': 'Bandingkan Lelap dengan pemain lain',
+  'Compare players': 'Bandingkan pemain',
   Guides: 'Panduan',
   'In the car and offline': 'Dalam kereta dan luar talian',
   'Switching to Lelap': 'Bertukar kepada Lelap',

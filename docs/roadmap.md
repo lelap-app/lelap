@@ -174,7 +174,7 @@ decisions in [`brief.md`](brief.md), and how it fits together in
 | [M164 Episodes first](milestones/m164.md)                 | Done        |             | A podcast's settings behind one line, Undo after Unsubscribe, and a plus for adding podcasts                                                                         |
 | [M165 More time in bed](milestones/m165.md)               | Done        |             | Ten more minutes in one press, Undo for a book's marks, its menu in sight, and more books on Home                                                                    |
 | [M166 Which server first](milestones/m166.md)             | Done        |             | “Add a server” starts with the kinds, grouped, each with a line on what it is                                                                                        |
-| [M167 Pages that answer one question](milestones/m167.md) | In progress |           2 | Pages on lelap.app for falling asleep to a book, your own server, switching players, the car and offline, and a comparison                                           |
+| [M167 Pages that answer one question](milestones/m167.md) | In progress |           3 | Pages on lelap.app for falling asleep to a book, your own server, switching players, the car and offline, and a comparison                                           |
 
 <!-- milestones:end -->
 
