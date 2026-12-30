@@ -367,10 +367,23 @@ export const GROUPS: CompareGroup[] = [
         },
       },
       {
+        label: 'Shows your lists from a reading tracker',
+        about: 'such as Want to read',
+        answers: {
+          lelap: yes('Hardcover and BookWyrm, or any list through an add-on of your own'),
+          smart: no(),
+          voice: no(),
+          listen: no(),
+          audiobookshelf: no(),
+          bookplayer: no(),
+          prologue: no(),
+        },
+      },
+      {
         label: 'Custom add-ons',
         about: 'anyone can build one, and you choose which to add',
         answers: {
-          lelap: yes('For catalogs, book details, audio and scrobbling'),
+          lelap: yes('For lists, book details, audio and scrobbling'),
           smart: no(),
           voice: no(),
           listen: no(),
