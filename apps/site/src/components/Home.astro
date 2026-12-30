@@ -235,6 +235,8 @@ const addonRoles = [
   [t(lang, 'Scrobble'), t(lang, 'Share progress elsewhere')],
 ];
 
+const addonGuide = { href: '/add-ons/', label: t(lang, 'What add-ons do') };
+
 const services = [
   ['web', t(lang, 'The PWA, served as static files.')],
   [
@@ -427,6 +429,9 @@ const compose = `services:
               'Paste an add-on’s address and you’re done. Settings live on the add-on’s own page; the app only remembers the URL. <a href="/docs/" hreflang="en">Build your own</a>.',
             )}
           />
+          <a class="more" href={addonGuide.href} hreflang={english}>
+            {addonGuide.label} <span aria-hidden="true">→</span>
+          </a>
         </div>
       </div>
     </section>

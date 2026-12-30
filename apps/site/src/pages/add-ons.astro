@@ -1,0 +1,151 @@
+---
+// Add-ons for listeners: what they do, which come along, adding one, trust, and building your own.
+// The technical side is in /docs/; this page links there and never lists others' add-ons.
+import CatalogMockup from '../components/CatalogMockup.astro';
+import TopicPart from '../components/TopicPart.astro';
+import Topic from '../layouts/Topic.astro';
+import { site } from '../site';
+---
+
+<Topic
+  title={`What add-ons do · ${site.name}`}
+  description={`Add-ons bring books and podcasts into ${site.name}. What comes with the app, how to add one, what it can see, and how to build your own.`}
+  heading="Add-ons bring the books. You choose which."
+  lead={`${site.name} is the player. Add-ons fill it: rows to browse, details about a book, and where its audio is. A few come with the app, so you can start without choosing any.`}
+>
+  <CatalogMockup slot="visual" lang="en" />
+
+  <div class="container">
+    <TopicPart id="what" heading="What can an add-on do?" where="Android and web">
+      <p>An add-on does one or more of these:</p>
+      <dl>
+        <div>
+          <dt>Shows you something to listen to</dt>
+          <dd>Rows on Home, lists in Discover, and results when you search.</dd>
+        </div>
+        <div>
+          <dt>Tells you about a book</dt>
+          <dd>The cover, the description, who reads it, the chapters, the rest of the series.</dd>
+        </div>
+        <div>
+          <dt>Finds the audio</dt>
+          <dd>It says where the files are, and your device plays them from there.</dd>
+        </div>
+        <div>
+          <dt>Passes on what you listened to</dt>
+          <dd>
+            For example to Hardcover, so your reading log fills in as you listen (scrobbling).
+          </dd>
+        </div>
+      </dl>
+      <p>
+        Playing, downloading, the sleep timer and your places are {site.name}’s own work. They are
+        the same whichever add-on a book came from.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="included" heading="Which ones come with the app?" where="Android and web">
+      <p>Three are there from the first start:</p>
+      <ul>
+        <li>
+          <strong>LibriVox</strong>: free public-domain audiobooks, read by volunteers.
+        </li>
+        <li>
+          <strong>Open Library catalog</strong>: details about books, and podcasts from Podcast
+          Index.
+        </li>
+        <li>
+          <strong>Whole series</strong>: every book of a series, in reading order.
+        </li>
+      </ul>
+      <p>
+        More of our own wait in the add-ons list, off until you want them. Open lectures has
+        complete Open Yale Courses, and Lepak has podcasts in Malay and Indonesian and from
+        Singapore.
+      </p>
+      <p>
+        If you keep a reading log, connect it. <strong>Hardcover</strong> gets the books you listen
+        to, and shows Want to read, your own lists and lists you follow as rows in {site.name}.{' '}
+        <strong>BookWyrm</strong> shows your public shelves the same way, and{' '}
+        <strong>gPodder sync</strong> passes on the podcasts you play.
+      </p>
+      <p>
+        Your own files and podcast feeds need no add-on. For books on a server at home, see{' '}
+        <a href="/servers/">Your own server</a>.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="add" heading="How do I add one?" where="Android and web">
+      <ol>
+        <li>
+          Copy the add-on’s address. It usually ends in <code>/manifest.json</code>.
+        </li>
+        <li>
+          Open Settings → Library and sources → <strong>Add-ons</strong> and paste it.
+        </li>
+        <li>
+          Read what the add-on can do, then tap <strong>Add</strong>.
+        </li>
+      </ol>
+      <p>
+        Some add-ons have a page of their own where you fill in settings first. That page gives you
+        the address, or a link that opens {site.name}.
+      </p>
+      <p>In a kids profile, add-ons can’t be added or changed.</p>
+    </TopicPart>
+
+    <TopicPart id="trust" heading="What does an add-on see?" where="Android and web">
+      <p>
+        What you ask it: the lists you open, what you search for, and the books and series you look
+        at. If it keeps a reading log, it also gets what you play and how you rate it. It doesn’t
+        see the rest of your library.
+      </p>
+      <p>
+        Like any website, the server behind it sees your internet address. The audio goes from its
+        source to your device and never through our servers.
+      </p>
+      <p>
+        Anyone can make an add-on, and we can’t check what someone else’s does. Add only the ones
+        you trust, and play only what you have the right to. That is also{' '}
+        <a href="/help/#no-directory">why there is no add-on directory</a>.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="gone" heading="What if one stops working?" where="Android and web">
+      <p>
+        What you downloaded keeps playing, and your places stay on your device. Rows from that
+        add-on are missing until it answers again.
+      </p>
+      <p>
+        The add-ons list shows how each one is doing: Working, Slow or Not working. To remove one,
+        open its menu there. Books you already play from it stay in your library.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="build" heading="Can I build my own?" where="Android and web">
+      <p>
+        Yes. An add-on is a small web service, and you need no account or approval from us. It suits
+        a catalog of recordings you made, a library you run, or a list you want as a row on Home.
+      </p>
+      <ul>
+        <li>
+          <a href="/docs/guide/">Your first add-on</a> goes from an empty folder to one that runs.
+        </li>
+        <li>
+          <a href="/docs/sdk/">The SDK</a> does the groundwork in TypeScript. It is on npm as{' '}
+          <code>@lelap/sdk</code>.
+        </li>
+        <li>
+          <a href="/docs/samples/">Samples</a> to copy, also in plain Node and Python.
+        </li>
+        <li>
+          <a href="/docs/">The add-on docs</a> have the whole protocol, for any language.
+        </li>
+      </ul>
+      <p>
+        Build only for audio you have the right to share. The{' '}
+        <a href="/docs/#policy">rules for add-ons</a> are short.
+      </p>
+    </TopicPart>
+  </div>
+</Topic>
