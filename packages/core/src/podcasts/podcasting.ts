@@ -1,7 +1,7 @@
 // Podcasting 2.0 tags: people, funding, transcripts, soundbites and the rest.
 import type { StoredChapter } from '../schema';
 import { alternatesOf, type FeedAlternate } from './alternates';
-import { asArray, htmlToText, isNode, textOf, type XmlNode } from './xml';
+import { asArray, htmlToText, isNode, replaceTags, stripTags, textOf, type XmlNode } from './xml';
 
 /** `podcast:person`: who hosts, guests or produces a show or an episode. */
 export type FeedPerson = {
@@ -390,18 +390,18 @@ function parseTimedText(text: string): TranscriptCue[] {
     const start = clockMs(match?.[1] ?? '');
     if (start === null) continue;
     let speaker: string | null = null;
-    const body = lines
-      .slice(at + 1)
-      .join(' ')
-      // WebVTT voice tags: `<v Alice>Hello`.
-      .replace(/<v(?:\.[^\s>]+)?\s+([^>]+)>/g, (_, name: string) => {
+    // WebVTT voice tags: `<v Alice>Hello`.
+    const body = replaceTags(
+      lines.slice(at + 1).join(' '),
+      /<v(?:\.[^\s<>]+)?\s+([^>]+)>/g,
+      (_, name = '') => {
         speaker ??= name.trim();
         return '';
-      })
-      .replace(/<[^>]*>/g, '');
-    let line = htmlToText(body);
+      },
+    );
+    let line = htmlToText(stripTags(body));
     // SRT has no speaker field; many files write `Alice: Hello`.
-    const named = /^([A-Z][\w .'-]{0,40}):\s+(.+)$/.exec(line);
+    const named = /^([A-Z][\w .'-]{0,40}):\s+(\S.*)$/.exec(line);
     if (!speaker && named) {
       speaker = named[1] ?? null;
       line = named[2] ?? line;

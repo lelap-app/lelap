@@ -1,4 +1,5 @@
 // The add-on client: manifests, catalogs, metas and streams over HTTP or in the sandbox.
+import { withoutEndSlashes } from '../remote/http';
 import { isLocalAddonUrl } from './local';
 import { readManifest } from './manifest';
 import {
@@ -92,7 +93,10 @@ export function normalizeManifestUrl(input: string): string | null {
   // String work only: React Native's URL has no setters.
   let text = input.trim().replace(/^lelap:\/\//i, 'https://');
   if (!/^https?:\/\//i.test(text)) text = `https://${text}`;
-  text = text.replace(/#.*$/, '');
+  // Nothing after `#` counts, but a second line is never part of an address.
+  if (/[\r\n\u2028\u2029]/.test(text)) return null;
+  text = text.split('#', 1)[0] ?? '';
+  if (/\s/.test(text)) return null;
   const match = /^(https?:\/\/[^/?#\s]+)([^?\s]*)(\?\S*)?$/i.exec(text);
   if (!match) return null;
   const [, origin = '', rawPath = '', query = ''] = match;
@@ -103,7 +107,7 @@ export function normalizeManifestUrl(input: string): string | null {
     return null;
   const path = rawPath.endsWith('/manifest.json')
     ? rawPath
-    : `${rawPath.replace(/\/+$/, '')}/manifest.json`;
+    : `${withoutEndSlashes(rawPath)}/manifest.json`;
   return `${origin.toLowerCase()}${path}${query}`;
 }
 

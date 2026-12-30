@@ -29,7 +29,7 @@ function errorStatus(error: unknown, message: string): number | null {
     return status;
   }
   // Only a number that sits next to a word saying it is one: a path may hold digits too.
-  const match = /\b(?:HTTP|status|answered|code)\s*:?\s*([1-5]\d\d)\b/i.exec(message);
+  const match = /\b(?:HTTP|status|answered|code)\s*(?::\s*)?([1-5]\d\d)\b/i.exec(message);
   return match ? Number(match[1]) : null;
 }
 
