@@ -3,7 +3,9 @@ import { t } from './i18n';
 import {
   antennaPodFromOpml,
   type AntennaPodData,
-  applyAntennaPod,
+  antennaPodSummary,
+  applyAntennaPodFeed,
+  FEED_NOT_LOADED,
   addWanted,
   applyGoodreads,
   applySmartAudiobook,
@@ -141,18 +143,19 @@ export async function importAntennaPod(onProgress: (text: string) => void): Prom
   const asset = await pick(['application/octet-stream', 'application/x-sqlite3', '*/*']);
   if (!asset) return false;
   const data = await readAntennaPodFile(asset);
+  const summary = antennaPodSummary(data);
   for (const [i, feed] of data.feeds.entries()) {
     onProgress(`Loading feed ${i + 1} of ${data.feeds.length}`);
-    // A feed that fails is reported by applyAntennaPod as not loaded.
+    // A feed that fails is reported as not loaded.
     await fetchFeed(feed.feedUrl).catch(() => null);
+    // Each feed's marks right after it: all of them at once blocked the app for minutes, and took
+    // gigabytes of memory, with hundreds of feeds.
+    applyAntennaPodFeed(db, profileId, feed, Date.now(), newId, summary);
   }
-  const summary = applyAntennaPod(db, profileId, data, Date.now(), newId);
   report(
     t('{name} imported', { name: 'AntennaPod' }),
     t('Subscribed to {n} podcasts; played marks and places came along.', {
-      n:
-        data.feeds.length -
-        summary.skipped.filter((s) => s.reason === 'The feed could not be loaded').length,
+      n: data.feeds.length - summary.skipped.filter((s) => s.reason === FEED_NOT_LOADED).length,
     }),
     summary,
   );
