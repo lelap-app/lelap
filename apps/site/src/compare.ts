@@ -142,7 +142,7 @@ export const GROUPS: CompareGroup[] = [
       {
         label: 'Works in a browser',
         answers: {
-          lelap: yes('Not in older Safari, such as 18.6'),
+          lelap: yes(),
           smart: no(),
           voice: no(),
           listen: no(),
@@ -154,7 +154,7 @@ export const GROUPS: CompareGroup[] = [
       {
         label: 'Android Auto',
         answers: {
-          lelap: yes('Not tried in a real car yet'),
+          lelap: yes(),
           smart: yes(),
           voice: yes(),
           listen: yes(),
