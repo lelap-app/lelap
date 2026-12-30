@@ -1,0 +1,100 @@
+---
+// Switching from another player: what comes along, how, and what stays behind.
+import ImportMockup from '../components/ImportMockup.astro';
+import TopicPart from '../components/TopicPart.astro';
+import Topic from '../layouts/Topic.astro';
+import { site } from '../site';
+---
+
+<Topic
+  title={`Switch from another audiobook or podcast player · ${site.name}`}
+  description={`Bring your places from Smart AudioBook Player, your podcasts from AntennaPod or an OPML file, and your shelves from Goodreads to ${site.name}.`}
+  heading="Switch players without losing your place."
+  lead={`${site.name} reads what other apps have saved. You keep your place in the books you had started, the books you have finished and the podcasts you follow.`}
+>
+  <ImportMockup slot="visual" />
+
+  <div class="container">
+    <TopicPart id="smart-audiobook-player" heading="Smart AudioBook Player" where="Android only">
+      <p>Your place in each book you had started, and the books you had finished.</p>
+      <ol>
+        <li>
+          In Settings → Library and sources, choose the audiobooks folder you used with it. Wait
+          until the books are in your library.
+        </li>
+        <li>
+          Open Settings → Backup and updates → <strong>Import from another app</strong>.
+        </li>
+        <li>Choose Smart AudioBook Player.</li>
+      </ol>
+      <p>
+        There is no file to export: it keeps your place in a small file in each book’s folder, and{' '}
+        {site.name} reads those. Bookmarks don’t come along.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="antennapod" heading="AntennaPod" where="Android and web">
+      <p>
+        Your subscriptions, the episodes you have played, and your place in the ones you started.
+      </p>
+      <ol>
+        <li>In AntennaPod, open Settings → Import/Export and export the database.</li>
+        <li>
+          In {site.name}, open Settings → Backup and updates →{' '}
+          <strong>Import from another app</strong>.
+        </li>
+        <li>Choose AntennaPod, then the file.</li>
+      </ol>
+      <p>
+        The queue, favourites and downloaded files stay behind. So do podcasts made from a folder on
+        the phone, and episodes that are no longer in their feed.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="opml" heading="Any other podcast app" where="Android and web">
+      <p>
+        Most can export their subscriptions as an OPML file. In {site.name}, open Podcasts, press
+        the plus and choose the file. OPML holds the subscriptions only, not what you have played.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="goodreads" heading="Goodreads" where="Android and web">
+      <p>
+        Your shelves become tags, and the books you have read are marked finished, for books that
+        are already in your {site.name} library.
+      </p>
+      <ol>
+        <li>On Goodreads, open My Books → Import and export, and export your library.</li>
+        <li>
+          In {site.name}, open Settings → Backup and updates →{' '}
+          <strong>Import from another app</strong>.
+        </li>
+        <li>Choose Goodreads, then the file.</li>
+      </ol>
+      <p>
+        {site.name} can also look up your to-read shelf in the catalogs you have, for a “Want to
+        read” row on Home. It asks first, since the titles and authors go to those catalogs. Your
+        star ratings stay behind.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="after" heading="What happens to what I have?" where="Android and web">
+      <p>
+        An import adds to your library. If your place in {site.name} is newer than the one in the
+        file, yours stays. At the end you see what matched and what was left out.
+      </p>
+      <p>
+        The files are read on your device. To load your podcasts, {site.name} fetches their feeds,
+        as it does when you subscribe.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="leaving" heading="And if I want to leave again?" where="Android and web">
+      <p>
+        Settings → Backup and updates saves your podcasts as an OPML file, which other podcast apps
+        can read. <strong>Export library</strong> saves your places, bookmarks, lists and tags in
+        one file.
+      </p>
+    </TopicPart>
+  </div>
+</Topic>

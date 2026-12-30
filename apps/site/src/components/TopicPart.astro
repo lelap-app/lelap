@@ -1,0 +1,92 @@
+---
+// One part of a topic page: its heading with where it works, and the text beside it.
+interface Props {
+  id: string;
+  heading: string;
+  /** Said on every part, so nobody looks for an Android feature in the browser. */
+  where: 'Android and web' | 'Android only' | 'Web app';
+}
+
+const { id, heading, where } = Astro.props;
+---
+
+<section class="part" id={id} aria-labelledby={`${id}-title`}>
+  <div class="part-head">
+    <h2 id={`${id}-title`}>{heading}</h2>
+    <span class="badge">{where}</span>
+  </div>
+  <div class="part-text">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .part {
+    display: grid;
+    gap: 16px 56px;
+    padding-block: clamp(28px, 4vw, 44px);
+    border-top: 1px solid var(--line-strong);
+    scroll-margin-top: 16px;
+  }
+
+  @media (min-width: 860px) {
+    .part {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+    }
+  }
+
+  .part-head {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  h2 {
+    font-size: clamp(23px, 2.4vw, 28px);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  .part-text {
+    min-width: 0;
+    max-width: 680px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .part-text :global(:is(p, li, dd)) {
+    color: var(--fg-soft);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .part-text :global(:is(strong, dt)) {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .part-text :global(:is(ul, ol)) {
+    margin: 0;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .part-text :global(dl) {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .part-text :global(dd) {
+    margin: 0;
+  }
+
+  .part-text :global(code) {
+    font-size: 0.88em;
+    overflow-wrap: anywhere;
+  }
+</style>

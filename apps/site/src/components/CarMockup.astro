@@ -1,0 +1,169 @@
+---
+// Car mode, upright and at night, drawn after apps/app/app/car.tsx in dp.
+import AppIcon from './AppIcon.astro';
+import LaksaCover from './LaksaCover.astro';
+import PhoneScreen from './PhoneScreen.astro';
+---
+
+<div class="stage night">
+  <PhoneScreen label="Lelap’s car mode: a large cover with the title and chapter, over six big buttons: back 30 seconds, pause, forward 30 seconds, previous chapter, next chapter and sleep timer.">
+    <div class="car">
+      <span class="exit">Exit</span>
+      <div class="now">
+        <LaksaCover lang="en" size={270} />
+        <span class="book">Early Mornings at the Laksa Café</span>
+        <span class="chapter">Chapter 3</span>
+        <span class="track">
+          <span></span>
+        </span>
+      </div>
+      <div class="controls">
+        <div class="row round-row">
+          <span class="round">
+            <AppIcon name="skipBack" size={43} />
+          </span>
+          <span class="round play">
+            <AppIcon name="pause" size={58} />
+          </span>
+          <span class="round">
+            <AppIcon name="skipForward" size={43} />
+          </span>
+        </div>
+        <div class="row">
+          <span class="wide">
+            <AppIcon name="previous" size={32} />
+            Previous chapter
+          </span>
+          <span class="wide">
+            <AppIcon name="next" size={32} />
+            Next chapter
+          </span>
+        </div>
+        <span class="wide">
+          <AppIcon name="moon" size={32} />
+          Sleep timer
+        </span>
+      </div>
+    </div>
+  </PhoneScreen>
+</div>
+
+<style>
+  .stage {
+    max-width: 300px;
+    margin-inline: auto;
+  }
+
+  .car {
+    flex: 1;
+    min-height: 0;
+    padding: calc(8 * var(--dp)) calc(24 * var(--dp)) calc(16 * var(--dp));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: calc(16 * var(--dp));
+    font-size: calc(22 * var(--dp));
+    line-height: calc(28 * var(--dp));
+    font-weight: 700;
+  }
+
+  .exit {
+    align-self: flex-end;
+    min-width: calc(112 * var(--dp));
+    padding: calc(17 * var(--dp)) calc(24 * var(--dp));
+    border: 1px solid var(--app-line);
+    border-radius: 999px;
+    text-align: center;
+  }
+
+  .now {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(8 * var(--dp));
+    text-align: center;
+  }
+
+  /* The cover keeps its own setting; only the words under it are centred. */
+  .now > :global(.cover) {
+    text-align: left;
+  }
+
+  .book {
+    margin-top: calc(16 * var(--dp));
+    font-size: calc(28 * var(--dp));
+    line-height: calc(34 * var(--dp));
+  }
+
+  .chapter {
+    font-weight: 600;
+    color: var(--app-amber);
+  }
+
+  .track {
+    align-self: stretch;
+    height: calc(6 * var(--dp));
+    margin-top: calc(8 * var(--dp));
+    border-radius: 999px;
+    background: var(--app-line);
+    overflow: hidden;
+  }
+
+  .track span {
+    display: block;
+    width: 58.6%;
+    height: 100%;
+    background: var(--app-amber);
+  }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: calc(20 * var(--dp));
+  }
+
+  .row {
+    display: flex;
+    gap: calc(16 * var(--dp));
+  }
+
+  .round-row {
+    align-items: center;
+    justify-content: center;
+    gap: calc(24 * var(--dp));
+  }
+
+  .round,
+  .wide {
+    border: 1px solid var(--app-line);
+    background: var(--app-raised);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .round {
+    width: calc(96 * var(--dp));
+    height: calc(96 * var(--dp));
+    border-radius: 50%;
+  }
+
+  .play {
+    width: calc(128 * var(--dp));
+    height: calc(128 * var(--dp));
+    border: none;
+    background: var(--app-amber);
+    color: var(--app-ink);
+  }
+
+  .wide {
+    flex: 1;
+    min-width: 0;
+    min-height: calc(80 * var(--dp));
+    padding: calc(10 * var(--dp)) calc(8 * var(--dp));
+    border-radius: calc(24 * var(--dp));
+    flex-direction: column;
+    gap: calc(4 * var(--dp));
+    text-align: center;
+  }
+</style>

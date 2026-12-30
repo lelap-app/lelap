@@ -46,6 +46,8 @@ const icons = {
     '<circle cx="12" cy="11" r="2.5" class="s"/>' +
     stroke('M12 14.5V21M7.8 15.5a6 6 0 1 1 8.4 0M5 18.3a9.5 9.5 0 1 1 14 0'),
   library: () => stroke('M4 4h4v16H4zM10 4h4v16h-4z') + stroke('m16 5 3.5-1 2.5 15.5-3.5 1z'),
+  headphones: () =>
+    stroke('M4 17v-5a8 8 0 0 1 16 0v5M4 15h3v5H5a1 1 0 0 1-1-1zM20 15h-3v5h2a1 1 0 0 0 1-1z'),
 } as const;
 
 const { name, size = 24, value = '30' } = Astro.props;
