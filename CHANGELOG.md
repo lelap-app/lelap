@@ -2,6 +2,29 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.2.1 (2026-12-30)
+
+A security release. If you host Lelap’s servers yourself, update to it soon. The app’s Android code
+is the same as 0.2.0, so 0.2.0 updates itself over the air; 0.1.8 and older need the APK, or the
+update from Google Play. No database changes and no new permissions.
+
+### Fixed
+
+- Unusually long or broken text in a podcast feed, a transcript, an audio file’s tags or an add-on’s
+  answer no longer makes the app stand still. (#483)
+
+### Self-hosting and add-on developers
+
+- Security: the catalog server reads book descriptions, BookWyrm shelves and podcast feeds in a time
+  that follows their length. Before, one very long or broken text could keep the server from
+  answering anyone else. This is in every version up to 0.2.0: pull the new images. (#482)
+- The matcher in `@lelap/sdk` got the same care for long titles and authors, and an edition note
+  with a wide gap in it is now recognised. It comes to npm with the SDK’s next version. (#484)
+
+### Known issues
+
+- Those of 0.2.0 still apply.
+
 ## 0.2.0 (2026-12-28)
 
 Search finds the books you already have, the sleep timer takes ten more minutes in one press, and a
