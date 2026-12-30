@@ -365,7 +365,7 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   again in builds with this round's fixes. The released 0.2.1 itself was not tried on an emulator. A
   stand-in WebDAV server, add-on and feeds, made-up tones, LibriVox, and the web app on lelap.app as
   the second device for sync. Not on a real phone.
-- **Passed:** COUNT checks in FILES milestones: downloads and playing offline, sync between two devices,
+- **Passed:** 77 checks in 47 milestones: downloads and playing offline, sync between two devices,
   the sleep timer, chapters, the widget, imports, the first start, Malay, TalkBack and a tablet.
 - **Found and fixed** ([#490](https://github.com/lelap-app/lelap/pull/490),
   [#491](https://github.com/lelap-app/lelap/pull/491)): a soundbite or bookmark clip ran on past its
