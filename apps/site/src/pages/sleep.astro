@@ -1,0 +1,91 @@
+---
+// Falling asleep to a book: the sleep timer, more time, the morning after and the bedtime routine.
+import PhoneMockup from '../components/PhoneMockup.astro';
+import TopicPart from '../components/TopicPart.astro';
+import Topic from '../layouts/Topic.astro';
+import { site } from '../site';
+---
+
+<Topic
+  title={`Fall asleep to an audiobook: the sleep timer · ${site.name}`}
+  description={`A sleep timer that fades out, takes ten more minutes from a shake, and helps you find your place in the morning. For audiobooks and podcasts, in ${site.name}.`}
+  heading="Fall asleep to a book, and find your place in the morning."
+  lead={`${site.name} is Indonesian for deep, peaceful sleep. The sleep timer fades the voice out instead of cutting it off, and it remembers when you last touched the player.`}
+>
+  <PhoneMockup
+    slot="visual"
+    lang="en"
+    timer={{
+      label:
+        'Lelap’s player with a sleep timer running: it says “Stops in 4:12”, with a button for ten more minutes.',
+      left: '4:12',
+      note: { title: 'Still awake?', text: 'Shake for ten more' },
+    }}
+  />
+
+  <div class="container">
+    <TopicPart id="timer" heading="How do I set a sleep timer?" where="Android and web">
+      <p>
+        Tap <strong>Sleep timer</strong> in the player. Choose 5, 15, 30, 45 or 60 minutes, or the
+        end of the chapter. For a podcast it is the end of the episode.
+      </p>
+      <p>
+        Over the last minute the sound fades to silence, then the book pauses. If you pause it
+        yourself, the timer waits until you press Play.
+      </p>
+      <p>
+        On an iPhone or iPad a web page can’t change the volume, so there the book pauses without
+        the fade.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="lock-screen" heading="Without opening the app" where="Android only">
+      <p>
+        The notification and the lock screen have a sleep timer button. Each press takes the next
+        step: 15 minutes, 30 minutes, end of chapter, off.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="more-time" heading="What if I’m still awake?" where="Android and web">
+      <p>
+        While a timer in minutes counts down, the player shows how long is left, with a{' '}
+        <strong>+10&nbsp;min</strong> button beside it.
+      </p>
+      <p>
+        On Android you can leave the screen off: shake the phone in the timer’s last five minutes
+        for ten more. This also works for a timer set to the end of the chapter. You can turn it off
+        in Settings → Sleep timer.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="morning" heading="How do I find my place again?" where="Android and web">
+      <p>
+        {site.name} can’t know when you fell asleep. It does know when you last used the player,
+        which is the last time you were surely awake. After the timer has stopped a book, the player
+        offers:
+      </p>
+      <ul>
+        <li>back to when you last used it, with the time on the clock;</li>
+        <li>or 5, 10 or 15 minutes back.</li>
+      </ul>
+      <p>Nothing moves until you choose. The offer stands for a day, or until you play on.</p>
+      <p>
+        If you press Play instead, smart rewind goes back 15 seconds after a pause of more than an
+        hour, and 5 seconds after a pause of a minute or more. You can turn it off in Settings →
+        Listening.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="bedtime" heading="A timer that starts by itself" where="Android only">
+      <p>
+        In Settings → Sleep timer, turn on <strong>Start a sleep timer at bedtime</strong> and
+        choose the hours. The timer starts once a night: when the hours begin while you listen, or
+        when you press Play within them. It works with the app closed.
+      </p>
+      <p>
+        Choose 15, 30, 45 or 60 minutes, or the end of the chapter. The volume can go down to 80, 60
+        or 40% until the timer ends.
+      </p>
+    </TopicPart>
+  </div>
+</Topic>

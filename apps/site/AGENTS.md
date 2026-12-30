@@ -26,16 +26,23 @@ The landing page for lelap.app. Astro, static output, no client-side framework.
   by day), `--accent-fill` for amber surfaces. `test/contrast.test.ts` checks every text pair
   against WCAG AA; add a new token or pair there.
 - **Pictures of the app** are drawn in markup and CSS, not screenshots: `PhoneMockup.astro` (the
-  player) and `CatalogMockup.astro` (Home), in a Pixel-sized phone from `PhoneScreen.astro` where
+  player, with a sleep timer on `/sleep/`), `CatalogMockup.astro` (Home), `ServersMockup.astro` (Add a
+  server), `ImportMockup.astro` (Import from another app) and `CarMockup.astro` (car mode), in a
+  Pixel-sized phone from `PhoneScreen.astro` where
   every size is the app's own dp (`--dp`), with the app's icons (`AppIcon.astro`) and colours
   (`--app-*`). The content is a demo library: a made-up book, shelves of real titles as metadata
   only, drawn covers. After a UI change to those screens, run the `site-screenshots` skill
   (`.claude/skills/site-screenshots/`) for reference shots of the real app and bring the drawings
   in line; the shots never go into the site.
+- **Topic pages:** `/sleep/`, `/servers/`, `/switch/` and `/car-and-offline/` each answer one thing
+  people search for, on `src/layouts/Topic.astro`, with `TopicPart.astro` saying where each part
+  works (Android, web or both). A new one goes into `src/lib/guides.ts`, the header and footer
+  (`Base.astro`) and a home page card; `test/guides.test.ts` checks that. When the app changes what
+  a page says, change the page in the same pull request.
 - **Languages:** the home page exists in English (`/`) and Bahasa Melayu (`/ms/`), both rendered
   by `src/components/Home.astro`. Text goes through `t(lang, 'English text')` from `src/i18n`, with
-  the Malay line in `src/i18n/ms.ts`; `test/i18n.test.ts` fails on a missing or unused line. Docs,
-  help, the changelog (built from the root `CHANGELOG.md` by `src/lib/changelog.ts`), privacy,
+  the Malay line in `src/i18n/ms.ts`; `test/i18n.test.ts` fails on a missing or unused line. The
+  topic pages, docs, help, the changelog (built from the root `CHANGELOG.md` by `src/lib/changelog.ts`), privacy,
   terms and the 404 page stay English only.
 - **Search engines:** `src/pages/sitemap.xml.ts` lists every `.astro` page by itself, with the
   home page's language versions as hreflang alternates; `robots.txt` is an endpoint too, so both

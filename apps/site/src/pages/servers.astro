@@ -1,0 +1,125 @@
+---
+// Listening from your own server: the kinds, home and away, places, and what a browser can't do.
+import ServersMockup from '../components/ServersMockup.astro';
+import TopicPart from '../components/TopicPart.astro';
+import Topic from '../layouts/Topic.astro';
+import { site } from '../site';
+---
+
+<Topic
+  title={`Play audiobooks from your own server · ${site.name}`}
+  description={`Stream and download audiobooks from Audiobookshelf, Jellyfin, Plex, Emby, Navidrome, WebDAV, S3, OPDS, SMB or SFTP with ${site.name}, at home and away.`}
+  heading="Your audiobooks, straight from your own server."
+  lead={`${site.name} plays from the server you already have. The app talks to it directly: the audio never passes through us, and the login stays on your device.`}
+>
+  <ServersMockup slot="visual" />
+
+  <div class="container">
+    <TopicPart id="which" heading="Which servers work?" where="Android and web">
+      <dl>
+        <div>
+          <dt>Audiobookshelf</dt>
+          <dd>Version 2.26 or later, with an API key.</dd>
+        </div>
+        <div>
+          <dt>Jellyfin and Emby</dt>
+          <dd>The libraries where you keep audiobooks.</dd>
+        </div>
+        <div>
+          <dt>Plex</dt>
+          <dd>The music libraries of your Plex Media Server. You sign in with a code at Plex.</dd>
+        </div>
+        <div>
+          <dt>Navidrome and other Subsonic servers</dt>
+          <dd>Airsonic-Advanced and Gonic, for example.</dd>
+        </div>
+        <div>
+          <dt>WebDAV</dt>
+          <dd>Nextcloud, ownCloud and many NAS boxes. In a browser, see below.</dd>
+        </div>
+        <div>
+          <dt>S3-compatible storage</dt>
+          <dd>A bucket on AWS, Cloudflare R2, Backblaze B2, MinIO and others.</dd>
+        </div>
+        <div>
+          <dt>OPDS</dt>
+          <dd>The audiobooks in a catalog, such as a Calibre server’s. Ebooks are left out.</dd>
+        </div>
+        <div>
+          <dt>HTTP folder</dt>
+          <dd>One that nginx, Apache or Caddy lists.</dd>
+        </div>
+      </dl>
+    </TopicPart>
+
+    <TopicPart id="android" heading="SMB and SFTP" where="Android only">
+      <p>
+        A shared folder on a NAS or a computer (SMB), or a folder you reach with SSH (SFTP). Windows
+        shares, Synology, QNAP and Samba work; SMB 1 does not. SFTP takes a password or a private
+        key, and {site.name} refuses to connect if the server’s key has changed.
+      </p>
+      <p>A browser can’t open these connections, so the web app doesn’t offer them.</p>
+    </TopicPart>
+
+    <TopicPart id="add" heading="How do I add one?" where="Android and web">
+      <ol>
+        <li>
+          Open Settings → Library and sources → <strong>Add a server</strong>.
+        </li>
+        <li>Choose the kind of server.</li>
+        <li>Enter its address and your login.</li>
+      </ol>
+      <p>
+        Your books appear in the library as {site.name} reads the server. You can stream them, or
+        download them for when you have no connection.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="home-and-away" heading="At home and away" where="Android and web">
+      <p>
+        An Audiobookshelf, Jellyfin, WebDAV, SMB or SFTP server can have two addresses, such as one
+        on your home network and one for everywhere else. {site.name} uses whichever answers, and
+        the login, books and places stay the same. Add the second one under{' '}
+        <strong>Addresses</strong> beside the server in Settings.
+      </p>
+      <p>
+        For Plex, signing in finds both addresses. Emby, Subsonic, S3, OPDS and HTTP folders have
+        one address each.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="places" heading="Does the server know where I stopped?" where="Android and web">
+      <p>
+        Audiobookshelf, Jellyfin, Emby, Plex and Subsonic servers keep your place too, and it goes
+        both ways: stop in {site.name}, go on in the server’s own app. An OPDS catalog does the same
+        if it offers a place to save it.
+      </p>
+      <p>
+        If the server can’t be reached, the place waits on your device and goes out later. With the
+        other kinds, <a href="/#features">sync between your devices</a> carries it.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="browser" heading="What a browser can’t do" where="Web app">
+      <p>
+        The server must allow the web app’s address (CORS) and use https. Books on WebDAV stream in
+        the Android app only, because a browser can’t send the login with the audio. The same goes
+        for an HTTP folder or an OPDS catalog behind a password.
+      </p>
+      <p>
+        The Android app has none of these limits. It uses plain http only for servers on your home
+        network.
+      </p>
+    </TopicPart>
+
+    <TopicPart id="private" heading="Where the login is kept" where="Android and web">
+      <p>
+        On the device you typed it on. It isn’t synced and isn’t in a library export, so you enter
+        it again on a new phone.
+      </p>
+      <p>
+        You can run {site.name}’s own services too. See <a href="/#selfhost">self-hosting</a>.
+      </p>
+    </TopicPart>
+  </div>
+</Topic>

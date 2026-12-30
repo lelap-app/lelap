@@ -156,10 +156,16 @@ export const ms: Record<string, string> = {
   'Phone, tablet or laptop': 'Telefon, tablet atau komputer riba',
   'Pick up on your laptop where you stopped on your phone. Pair devices with a code; sync is end-to-end encrypted.':
     'Sambung di komputer riba dari tempat anda berhenti di telefon. Gandingkan peranti dengan kod; segerak disulitkan hujung ke hujung.',
-  'Play straight from your WebDAV, S3-compatible, Jellyfin, Emby, Plex, Navidrome or Audiobookshelf server, or an OPDS catalog such as Calibre’s, and on Android from SMB and SFTP. A server can have a home and an away address, and the app uses whichever answers. The app talks to it directly and keeps the credentials on your device.':
-    'Main terus dari pelayan WebDAV, storan serasi S3, Jellyfin, Emby, Plex, Navidrome atau Audiobookshelf anda, atau katalog OPDS seperti katalog Calibre, dan di Android dari SMB dan SFTP. Pelayan boleh mempunyai alamat di rumah dan alamat di luar, dan aplikasi menggunakan yang mana menjawab. Aplikasi berhubung terus dengannya dan menyimpan butiran log masuk dalam peranti anda.',
+  'Play straight from WebDAV, S3-compatible storage, Jellyfin, Emby, Plex, Navidrome, Audiobookshelf or an OPDS catalog, and on Android from SMB and SFTP. Many servers can have a home and an away address. The app talks to yours directly and keeps the login on your device.':
+    'Main terus dari WebDAV, storan serasi S3, Jellyfin, Emby, Plex, Navidrome, Audiobookshelf atau katalog OPDS, dan di Android dari SMB dan SFTP. Banyak pelayan boleh mempunyai alamat di rumah dan alamat di luar. Aplikasi berhubung terus dengan pelayan anda dan menyimpan butiran log masuk dalam peranti anda.',
   'Playlists, tags and Up next': 'Senarai main, tag dan Seterusnya',
   'Please include:': 'Sila sertakan:',
+  'Downloads and offline': 'Muat turun dan luar talian',
+  'Falling asleep to a book': 'Tidur sambil mendengar buku',
+  Guides: 'Panduan',
+  'In the car and offline': 'Dalam kereta dan luar talian',
+  'Switching to Lelap': 'Bertukar kepada Lelap',
+  'Your own server': 'Pelayan anda sendiri',
   Primary: 'Navigasi utama',
   Privacy: 'Privasi',
   'Progress that follows you': 'Kemajuan yang mengikut anda',
@@ -194,8 +200,8 @@ export const ms: Record<string, string> = {
     'Aplikasi memainkan audio. <span class="nowrap">Alat tambah</span> membawa pustaka.',
   'The built-in catalog add-on: Open Library, LibriVox and Podcast Index, cached.':
     'Alat tambah katalog terbina dalam: Open Library, LibriVox dan Podcast Index, dengan cache.',
-  'The docs, help, changelog, terms and privacy policy are in English.':
-    'Dokumentasi, bantuan, log perubahan, terma dan dasar privasi hanya dalam bahasa Inggeris.',
+  'The guides, docs, help, changelog, terms and privacy policy are in English.':
+    'Panduan, dokumentasi, bantuan, log perubahan, terma dan dasar privasi hanya dalam bahasa Inggeris.',
   'The full experience: background playback, downloads with the screen off, casting and Android Auto. Small updates install themselves; new versions take one tap.':
     'Pengalaman penuh: main balik di latar belakang, muat turun dengan skrin dimatikan, penghantaran dan Android Auto. Kemas kini kecil dipasang sendiri; versi baharu hanya perlu satu ketikan.',
   'The library opens in groups: in progress, not started, finished and did not finish. One queue for books and episodes, hand-made lists, and smart ones like “short and not started” or “for the flight”. Hide what you don’t want in the library; files that look like music are pointed out.':

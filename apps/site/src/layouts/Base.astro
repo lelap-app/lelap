@@ -35,6 +35,12 @@ const anchor = (id: string) => (home ? `#${id}` : `/#${id}`);
 const other: Lang = lang === 'en' ? 'ms' : 'en';
 // Docs, terms and privacy are English only; on a page in another language their links say so.
 const english = lang === 'en' ? undefined : 'en';
+const guideLinks = [
+  { href: '/sleep/', label: t(lang, 'Falling asleep to a book') },
+  { href: '/servers/', label: t(lang, 'Your own server') },
+  { href: '/switch/', label: t(lang, 'Switching to Lelap') },
+  { href: '/car-and-offline/', label: t(lang, 'In the car and offline') },
+];
 ---
 
 <!doctype html>
@@ -93,8 +99,23 @@ const english = lang === 'en' ? undefined : 'en';
       <nav class="primary" aria-label={t(lang, 'Primary')}>
         <a href={anchor('how')}>{t(lang, 'How it works')}</a>
         <a href={anchor('features')}>{t(lang, 'Features')}</a>
+        {/* A details toggle, so the menu works without a script and from a keyboard. */}
+        <details class="guides">
+          <summary>{t(lang, 'Guides')}</summary>
+          <ul>
+            {guideLinks.map((g) => (
+              <li>
+                <a href={g.href} hreflang={english}>
+                  {g.label}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href={anchor('selfhost')}>{t(lang, 'Self-host')}</a>
+            </li>
+          </ul>
+        </details>
         <a href={anchor('get')}>{t(lang, 'Get it')}</a>
-        <a href={anchor('selfhost')}>{t(lang, 'Self-host')}</a>
         <a href={anchor('faq')}>{t(lang, 'FAQ')}</a>
         <a href="/docs/" hreflang={english}>
           {t(lang, 'Docs')}
@@ -175,11 +196,19 @@ const english = lang === 'en' ? undefined : 'en';
           </p>
           {english && (
             <p class="muted">
-              {t(lang, 'The docs, help, changelog, terms and privacy policy are in English.')}
+              {t(
+                lang,
+                'The guides, docs, help, changelog, terms and privacy policy are in English.',
+              )}
             </p>
           )}
         </div>
         <nav aria-label={t(lang, 'Footer')} class="footer-nav">
+          {guideLinks.map((g) => (
+            <a href={g.href} hreflang={english}>
+              {g.label}
+            </a>
+          ))}
           <a href={site.repoUrl}>GitHub</a>
           <a href={site.contributingUrl} hreflang={english}>
             {t(lang, 'Contribute')}
@@ -257,6 +286,57 @@ const english = lang === 'en' ? undefined : 'en';
   .primary a:hover,
   .footer-nav a:hover {
     color: var(--fg);
+  }
+
+  .guides {
+    position: relative;
+  }
+
+  .guides summary {
+    padding-block: 10px;
+    color: var(--fg-soft);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .guides summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .guides summary::after {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 2px 3px 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+  }
+
+  .guides summary:hover,
+  .guides[open] summary {
+    color: var(--fg);
+  }
+
+  .guides ul {
+    position: absolute;
+    top: 100%;
+    left: -16px;
+    z-index: 3;
+    margin: 0;
+    padding: 8px 0;
+    list-style: none;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: var(--surface-float);
+    box-shadow: 0 12px 32px var(--shadow);
+  }
+
+  .guides li a {
+    display: block;
+    padding-inline: 16px 24px;
+    white-space: nowrap;
   }
 
   .header-actions {

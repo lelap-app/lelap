@@ -1,0 +1,140 @@
+---
+// “Add a server”, drawn after apps/app/app/server.tsx, ServerTypes.tsx and Choice.tsx in dp.
+import AppIcon from './AppIcon.astro';
+import PhoneScreen from './PhoneScreen.astro';
+
+const media = [
+  ['Audiobookshelf', 'A server for audiobooks, version 2.26 or later'],
+  ['Jellyfin', 'Its book and music libraries'],
+  ['Plex', 'The music libraries of your Plex Media Server'],
+  ['Emby', 'Audiobooks on an Emby server'],
+  ['Subsonic', 'Navidrome, Airsonic-Advanced, Gonic and others'],
+];
+const files = [
+  ['SMB', 'A shared folder on a NAS or computer at home'],
+  ['SFTP', 'A folder on a computer you reach with SSH'],
+  ['WebDAV', 'Nextcloud, ownCloud and many NAS boxes'],
+];
+---
+
+<div class="stage night">
+  <PhoneScreen label="Lelap’s “Add a server” screen on Android: Audiobookshelf, Jellyfin, Plex, Emby and Subsonic under Media servers, then SMB, SFTP and WebDAV under Files on a server.">
+    <div class="page">
+      <span class="back">
+        <AppIcon name="down" size={26} />
+      </span>
+      <span class="title">Add a server</span>
+      <span class="sub">
+        Books on your own storage, played straight from it. The address and login stay on this
+        device and are never synced.
+      </span>
+      <span class="group">Media servers</span>
+      {media.map(([name, detail]) => (
+        <span class="choice">
+          <AppIcon name="headphones" />
+          <span class="words">
+            <b>{name}</b>
+            <span>{detail}</span>
+          </span>
+          <AppIcon name="forward" size={20} />
+        </span>
+      ))}
+      <span class="group">Files on a server</span>
+      {files.map(([name, detail]) => (
+        <span class="choice">
+          <AppIcon name="library" />
+          <span class="words">
+            <b>{name}</b>
+            <span>{detail}</span>
+          </span>
+          <AppIcon name="forward" size={20} />
+        </span>
+      ))}
+    </div>
+  </PhoneScreen>
+</div>
+
+<style>
+  .stage {
+    max-width: 300px;
+    margin-inline: auto;
+  }
+
+  /* The list goes on below the screen, as it does in the app. */
+  .page {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    padding: calc(4 * var(--dp)) calc(16 * var(--dp)) 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(8 * var(--dp));
+  }
+
+  .page > * {
+    flex: none;
+  }
+
+  .back {
+    height: calc(44 * var(--dp));
+    display: flex;
+    align-items: center;
+  }
+
+  .back :global(svg) {
+    transform: rotate(90deg);
+  }
+
+  .title {
+    font-size: calc(30 * var(--dp));
+    line-height: calc(36 * var(--dp));
+    font-weight: 700;
+  }
+
+  .sub {
+    font-size: calc(14 * var(--dp));
+    line-height: calc(20 * var(--dp));
+    color: var(--app-muted);
+  }
+
+  .group {
+    padding-top: calc(10 * var(--dp));
+    font-size: calc(18 * var(--dp));
+    line-height: calc(28 * var(--dp));
+    font-weight: 600;
+  }
+
+  .choice {
+    padding: calc(14 * var(--dp)) calc(16 * var(--dp));
+    border: 1px solid var(--app-line);
+    border-radius: calc(12 * var(--dp));
+    display: flex;
+    align-items: center;
+    gap: calc(16 * var(--dp));
+  }
+
+  .choice > :global(svg:first-child) {
+    color: var(--app-amber);
+  }
+
+  .choice > :global(svg:last-child) {
+    color: var(--app-muted);
+  }
+
+  .words {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(4 * var(--dp));
+    font-size: calc(14 * var(--dp));
+    line-height: calc(20 * var(--dp));
+    color: var(--app-soft);
+  }
+
+  .words b {
+    font-size: calc(16 * var(--dp));
+    font-weight: 600;
+    color: var(--app-paper);
+  }
+</style>

@@ -1,0 +1,130 @@
+---
+// “Import from another app” over Settings, drawn after apps/app/app/settings/backup.tsx and
+// ImportSheet.tsx in dp.
+import PhoneScreen from './PhoneScreen.astro';
+
+const rows = [
+  ['Export library', 'Places, bookmarks, lists, tags, podcasts and add-on addresses in one file.'],
+  ['Import library', 'Merges an export into this device.'],
+  [
+    'Import from another app',
+    'Goodreads shelves, AntennaPod subscriptions and Smart AudioBook Player places.',
+  ],
+];
+const sources = [
+  [
+    'Goodreads',
+    'The CSV from My Books → Import and export. Shelves become tags; read books are marked finished.',
+  ],
+  [
+    'AntennaPod',
+    'The database export (or OPML) from Settings → Import/Export. Subscriptions, played episodes and places.',
+  ],
+  [
+    'Smart AudioBook Player',
+    'Reads the position files it keeps in each book folder of your audiobooks folder. Places and finished books.',
+  ],
+];
+---
+
+<div class="stage night">
+  <PhoneScreen
+    raisedBar
+    label="Lelap’s “Import from another app” on Android, with three choices: Goodreads, AntennaPod and Smart AudioBook Player."
+  >
+    <div class="page">
+      <div class="behind">
+        <span class="title">Backup and updates</span>
+        {rows.map(([name, detail]) => (
+          <span class="row">
+            <b>{name}</b>
+            <span>{detail}</span>
+          </span>
+        ))}
+      </div>
+      <div class="sheet">
+        <span class="sheet-title">Import from another app</span>
+        {sources.map(([name, detail]) => (
+          <span class="row">
+            <b>{name}</b>
+            <span>{detail}</span>
+          </span>
+        ))}
+        <span class="foot">
+          Nothing leaves this device; only podcast feeds are fetched, as when you subscribe.
+        </span>
+      </div>
+    </div>
+  </PhoneScreen>
+</div>
+
+<style>
+  .stage {
+    max-width: 300px;
+    margin-inline: auto;
+  }
+
+  .page {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .behind,
+  .sheet {
+    padding: calc(16 * var(--dp)) calc(16 * var(--dp)) 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .behind {
+    padding-top: calc(48 * var(--dp));
+    opacity: 0.4;
+  }
+
+  .title {
+    padding-bottom: calc(12 * var(--dp));
+    font-size: calc(30 * var(--dp));
+    line-height: calc(36 * var(--dp));
+    font-weight: 700;
+  }
+
+  .sheet {
+    border-radius: calc(16 * var(--dp)) calc(16 * var(--dp)) 0 0;
+    background: var(--app-raised);
+  }
+
+  .sheet-title {
+    padding-bottom: calc(8 * var(--dp));
+    font-size: calc(18 * var(--dp));
+    line-height: calc(28 * var(--dp));
+    font-weight: 600;
+  }
+
+  .row {
+    padding-block: calc(12 * var(--dp));
+    border-bottom: 1px solid var(--app-line);
+    display: flex;
+    flex-direction: column;
+    gap: calc(4 * var(--dp));
+    font-size: calc(14 * var(--dp));
+    line-height: calc(20 * var(--dp));
+    color: var(--app-muted);
+  }
+
+  .row b {
+    font-size: calc(16 * var(--dp));
+    line-height: calc(24 * var(--dp));
+    font-weight: 400;
+    color: var(--app-paper);
+  }
+
+  .foot {
+    padding-block: calc(12 * var(--dp));
+    font-size: calc(12 * var(--dp));
+    line-height: calc(16 * var(--dp));
+    color: var(--app-muted);
+  }
+</style>

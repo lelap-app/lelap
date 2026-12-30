@@ -16,7 +16,13 @@ const { lang } = Astro.props;
 // Links to English-only pages carry hreflang on pages in other languages.
 const english = lang === 'en' ? undefined : 'en';
 
-const features: { icon: IconName; title: string; text: string }[] = [
+const features: {
+  icon: IconName;
+  title: string;
+  text: string;
+  /** The page that tells the whole of it. */
+  more?: { href: string; label: string };
+}[] = [
   {
     icon: 'moon',
     title: t(lang, 'A sleep timer that fades'),
@@ -24,6 +30,7 @@ const features: { icon: IconName; title: string; text: string }[] = [
       lang,
       'Minutes or end of chapter. Fades out over the last minute, rewinds a little so you can find your place, and a shake or a press buys you ten more.',
     ),
+    more: { href: '/sleep/', label: t(lang, 'Falling asleep to a book') },
   },
   {
     icon: 'plane',
@@ -32,14 +39,16 @@ const features: { icon: IconName; title: string; text: string }[] = [
       lang,
       'Download books and episodes over Wi-Fi with the screen off, on Android to an SD card if you like. Airplane mode is a normal day, not an error state.',
     ),
+    more: { href: '/car-and-offline/#downloads', label: t(lang, 'Downloads and offline') },
   },
   {
     icon: 'cloud',
     title: t(lang, 'Your server, your bucket'),
     text: t(
       lang,
-      'Play straight from your WebDAV, S3-compatible, Jellyfin, Emby, Plex, Navidrome or Audiobookshelf server, or an OPDS catalog such as Calibre’s, and on Android from SMB and SFTP. A server can have a home and an away address, and the app uses whichever answers. The app talks to it directly and keeps the credentials on your device.',
+      'Play straight from WebDAV, S3-compatible storage, Jellyfin, Emby, Plex, Navidrome, Audiobookshelf or an OPDS catalog, and on Android from SMB and SFTP. Many servers can have a home and an away address. The app talks to yours directly and keeps the login on your device.',
     ),
+    more: { href: '/servers/', label: t(lang, 'Your own server') },
   },
   {
     icon: 'call',
@@ -64,6 +73,7 @@ const features: { icon: IconName; title: string; text: string }[] = [
       lang,
       'Bring your places and finished books from Smart AudioBook Player, your podcasts and played episodes from AntennaPod, and your shelves and read books from Goodreads.',
     ),
+    more: { href: '/switch/', label: t(lang, 'Switching to Lelap') },
   },
   {
     icon: 'gauge',
@@ -112,6 +122,7 @@ const features: { icon: IconName; title: string; text: string }[] = [
       lang,
       'Car mode shows a large cover and six big buttons. Android Auto shows the covers saved on your phone, plays your lists and finds a book you ask for by voice.',
     ),
+    more: { href: '/car-and-offline/', label: t(lang, 'In the car and offline') },
   },
   {
     icon: 'folder',
@@ -452,6 +463,11 @@ const compose = `services:
           </span>
           <h3>{f.title}</h3>
           <p>{f.text}</p>
+          {f.more && (
+            <a class="more" href={f.more.href} hreflang={english}>
+              {f.more.label} <span aria-hidden="true">→</span>
+            </a>
+          )}
         </div>
       ))}
     </div>
@@ -1325,6 +1341,14 @@ const compose = `services:
     gap: 6px;
     font-size: 15px;
     color: var(--fg-soft);
+  }
+
+  /* At the foot of the card, so a row of cards lines up; a full-height target on a phone. */
+  .more {
+    margin-top: auto;
+    padding-block: 10px;
+    font-size: 15px;
+    font-weight: 600;
   }
 
   .features-head {

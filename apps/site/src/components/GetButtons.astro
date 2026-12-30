@@ -1,0 +1,40 @@
+---
+// The way on from an English page: Google Play (or the APK) and the web app, or the repository
+// while nothing is released.
+import Icon from './Icon.astro';
+import { site } from '../site';
+---
+
+<div class="get-buttons">
+  {site.released ? (
+    <>
+      {site.play ? (
+        <a class="btn btn-lg btn-primary" href={site.playUrl}>
+          <Icon name="play" size={18} strokeWidth={2} />
+          Get it on Google Play
+        </a>
+      ) : (
+        <a class="btn btn-lg btn-primary" href={site.apkUrl}>
+          <Icon name="download" size={18} strokeWidth={2} />
+          Download for Android
+        </a>
+      )}
+      <a class="btn btn-lg btn-outline" href={site.appUrl}>
+        Open in web player
+      </a>
+    </>
+  ) : (
+    <a class="btn btn-lg btn-primary" href={site.beta ? site.betaApkUrl : site.repoUrl}>
+      <Icon name={site.beta ? 'download' : 'code'} size={18} strokeWidth={2} />
+      {site.beta ? 'Try the Android beta' : 'Follow on GitHub'}
+    </a>
+  )}
+</div>
+
+<style>
+  .get-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+</style>
