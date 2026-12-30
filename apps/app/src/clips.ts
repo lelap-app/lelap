@@ -44,7 +44,9 @@ export function ClipStop() {
     if (step.kind === 'leave') clip = null;
     if (step.kind === 'stop') stop(current);
     if (step.kind !== 'wait') return;
-    // Between the player's once-a-second updates, a timer meets the end on time.
+    // Between the player's updates, a timer meets the end on time: this one while the app shows,
+    // the player's own with the screen off.
+    void audio.lookIn(step.ms).catch(() => {});
     const timer = setTimeout(() => stop(current), step.ms);
     return () => clearTimeout(timer);
   }, [state]);

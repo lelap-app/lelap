@@ -1,14 +1,17 @@
 // Plain http on Android only to the listener's servers on the home network (brief, 2026-12-21).
 import {
   addonSourceHosts,
+  listAddons,
   listRoots,
   needsHttps,
   plainHttpHosts,
   remoteAddresses,
+  savedSettingHosts,
 } from '@lelap/core';
+import { setUpWithSettings } from '@lelap/sdk';
 import { Platform } from 'react-native';
 
-import { sourceManifest } from './addonSources';
+import { codeFingerprint, sourceManifest } from './addonSources';
 import { db } from './db';
 import { t } from './i18n';
 import { setPlainHttpHosts } from './platform/netfs';
@@ -23,13 +26,24 @@ function serverAddresses(): string[] {
   });
 }
 
+/** The addresses typed in the settings of add-ons inside the app, such as Home shelf's (M104). */
+function addonAddresses(): string[] {
+  return listAddons(db).flatMap(({ url }) => {
+    const manifest = sourceManifest(url);
+    return manifest && setUpWithSettings(manifest)
+      ? savedSettingHosts(db, url, manifest, codeFingerprint(url))
+      : [];
+  });
+}
+
 /**
- * Hands the native code the hosts plain http may reach: the servers' home addresses, and
- * [extra] for a form being checked before it is saved. Call after servers change.
+ * Hands the native code the hosts plain http may reach: the home addresses of servers and
+ * of add-ons' own settings, and [extra] for a form being checked before it is saved. Call after
+ * either changes.
  */
 export function updatePlainHttp(extra: string[] = []): void {
   if (Platform.OS !== 'android') return;
-  setPlainHttpHosts(plainHttpHosts([...serverAddresses(), ...extra]));
+  setPlainHttpHosts(plainHttpHosts([...serverAddresses(), ...addonAddresses(), ...extra]));
 }
 
 /** The first typed address that needs https, said in the listener's words; null when none does. */

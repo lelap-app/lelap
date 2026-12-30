@@ -4,16 +4,34 @@
  * The BCP 47 tag to format with for a profile in [language]: the language with the phone's
  * region, whatever the phone's language (`en-DK` on a Danish phone), so dates keep the region's
  * order while month and weekday names follow the profile. A language with its own region keeps
- * it; without a region on the phone, the language alone.
+ * it; without a region on the phone, the language alone. The same where the phone has no such pair:
+ * asked for `ms-DK`, Android writes in its own language, while `ms` alone is Malay.
  */
-export function localeTag(language: string, device: string | null | undefined): string {
+export function localeTag(
+  language: string,
+  device: string | null | undefined,
+  resolve: (tag: string) => string = resolvedTag,
+): string {
   if (language.includes('-')) return language;
   for (const part of device?.split(/[-_]/).slice(1) ?? []) {
     // A one-letter subtag starts extensions such as `-u-ca-…`, which hold no region.
     if (part.length === 1) break;
-    if (/^([A-Za-z]{2}|\d{3})$/.test(part)) return `${language}-${part.toUpperCase()}`;
+    if (!/^([A-Za-z]{2}|\d{3})$/.test(part)) continue;
+    const tag = `${language}-${part.toUpperCase()}`;
+    return resolve(tag).split(/[-_]/)[0] === language ? tag : language;
   }
   return language;
+}
+
+const resolved = new Map<string, string>();
+
+/** The tag `Intl` really writes in when asked for [tag]. Kept: every row of a list asks. */
+function resolvedTag(tag: string): string {
+  const known = resolved.get(tag);
+  if (known !== undefined) return known;
+  const found = new Intl.DateTimeFormat(tag).resolvedOptions().locale;
+  resolved.set(tag, found);
+  return found;
 }
 
 /** `18/11/2026` or `11/18/2026`, as the language writes a date. */

@@ -17,6 +17,7 @@ import { listAddons, installAddon, removeAddon } from './repository';
 import {
   CannotSealError,
   loadAddonSettings,
+  savedSettingHosts,
   saveAddonSettings,
   scrobblerCall,
   scrobblerStandIn,
@@ -182,5 +183,30 @@ describe('a scrobbler’s settings on this device', () => {
     expect(scrobblerStandIn('production', 'http://localhost:18480')).toBeNull();
     expect(scrobblerStandIn('development', '')).toBeNull();
     expect(scrobblerStandIn('development', undefined)).toBeNull();
+  });
+});
+
+describe('savedSettingHosts', () => {
+  const shelf: Manifest = {
+    ...manifest,
+    id: 'app.lelap.shelf',
+    sandbox: { hosts: [] },
+    settings: [{ key: 'address', label: 'Address', type: 'url', required: true, host: true }],
+  };
+  const url = 'lelap-local://app.lelap.shelf/manifest.json';
+
+  it('names the home address typed in an add-on’s settings, for its own code only', () => {
+    setSecretBox(createSecretBox(random(32), random));
+    const db = createTestDb();
+    expect(savedSettingHosts(db, url, shelf, 'a')).toEqual([]);
+    saveAddonSettings(db, {
+      url,
+      manifest: shelf,
+      settings: { address: 'http://192.168.1.20:8080/books' },
+      codeSha: 'a',
+      now: 1,
+    });
+    expect(savedSettingHosts(db, url, shelf, 'a')).toEqual(['192.168.1.20:8080']);
+    expect(savedSettingHosts(db, url, shelf, 'b')).toEqual([]);
   });
 });

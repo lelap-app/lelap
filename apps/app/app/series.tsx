@@ -80,7 +80,7 @@ export default function SeriesScreen() {
         : null,
     [series],
   );
-  const { list, asking, retry } = useSeriesList(lookup);
+  const { list, asking, failed, retry } = useSeriesList(lookup);
   const rows = useMemo(() => (series ? seriesRows(series, list) : []), [series, list]);
 
   const open = useCallback(
@@ -143,6 +143,14 @@ export default function SeriesScreen() {
                     <Text accessibilityLiveRegion="polite" className="text-detail text-muted">
                       {t('Looking up the whole series in your add-ons…')}
                     </Text>
+                  )}
+                  {failed && !list && (
+                    <View className="flex-row flex-wrap items-center gap-x-4">
+                      <Text accessibilityLiveRegion="polite" className="text-detail text-muted">
+                        {t('The whole series didn’t load.')}
+                      </Text>
+                      <TextButton text={t('Try again')} onPress={retry} />
+                    </View>
                   )}
                   {count > 1 && (
                     <View className="flex-row flex-wrap gap-x-4">

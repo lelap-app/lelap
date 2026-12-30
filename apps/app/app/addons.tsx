@@ -1,5 +1,6 @@
 // Settings → Add-ons: the add-ons this profile has, adding, ordering and removing them.
 import {
+  errorReason,
   type AddonHealth,
   healthState,
   type HealthState,
@@ -224,7 +225,7 @@ function AddonsManager() {
           changed();
         }
       } catch (error) {
-        showAlert(t('Cannot add'), error instanceof Error ? error.message : String(error));
+        showAlert(t('Cannot add'), errorReason(error));
       } finally {
         setAdding(false);
       }
@@ -242,7 +243,7 @@ function AddonsManager() {
         changed();
       }
     } catch (error) {
-      showAlert(t('Cannot add'), error instanceof Error ? error.message : String(error));
+      showAlert(t('Cannot add'), errorReason(error));
     } finally {
       setAdding(false);
     }

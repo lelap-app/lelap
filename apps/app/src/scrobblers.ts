@@ -17,6 +17,7 @@ import {
   type ScrobbleEvent,
   ScrobbleRequest,
   scrobblesWithSettings,
+  settingHosts,
   setUpWithSettings,
   type Settings,
 } from '@lelap/sdk';
@@ -26,6 +27,7 @@ import { codeFingerprint, sourceManifest } from './addonSources';
 import { clientName, scrobblerStandInSetting } from './config';
 import { db, newId } from './db';
 import { t } from './i18n';
+import { updatePlainHttp } from './plainHttp';
 import { callAddonScrobble, callAddonSettings, callAddonWithSettings } from './sandbox';
 
 // Scrobblers inside the app (M61, protocol revision 8), such as the Open Library reading log: set
@@ -68,6 +70,20 @@ const given = (manifest: Manifest, settings: Settings) =>
     server: scrobblerStandIn(process.env.NODE_ENV, scrobblerStandInSetting),
   });
 
+/** Runs a check of settings not saved yet, with plain http open to the home addresses in them. */
+async function withTyped<T>(
+  manifest: Manifest,
+  settings: Settings,
+  run: () => Promise<T>,
+): Promise<T> {
+  updatePlainHttp(settingHosts(manifest.settings ?? [], settings));
+  try {
+    return await run();
+  } finally {
+    updatePlainHttp();
+  }
+}
+
 async function call(url: string, manifest: Manifest, settings: Settings, events: ScrobbleEvent[]) {
   const sandbox = given(manifest, settings);
   return callAddonScrobble({ addonUrl: url, ...sandbox, events });
@@ -83,7 +99,9 @@ export async function settingOptions(
   settings: Settings,
 ): Promise<{ status: number; body: unknown }> {
   const sandbox = given(manifest, settings);
-  return callAddonSettings({ addonUrl: manifestUrl, sandboxId: 'settings-options', ...sandbox });
+  return withTyped(manifest, settings, () =>
+    callAddonSettings({ addonUrl: manifestUrl, sandboxId: 'settings-options', ...sandbox }),
+  );
 }
 
 /**
@@ -150,7 +168,7 @@ export async function setUpScrobbler(url: string, settings: Settings): Promise<v
   // Checked first, so keys that couldn't be kept are never sent either.
   if (!secretBox().sealing) throw new Error(CANNOT_SEAL());
   const result = scrobblesWithSettings(manifest)
-    ? await call(url, manifest, settings, [])
+    ? await withTyped(manifest, settings, () => call(url, manifest, settings, []))
     : { status: 200, body: null };
   if (result.status !== 200) {
     const said =
@@ -173,4 +191,5 @@ export async function setUpScrobbler(url: string, settings: Settings): Promise<v
   }
   if (!listAddons(db).some((a) => a.url === url))
     installAddon(db, { url, manifest, now: Date.now(), newId });
+  updatePlainHttp();
 }

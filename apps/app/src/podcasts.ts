@@ -29,6 +29,7 @@ import { db, newId } from './db';
 import { logDiagnostic } from './diagnostics';
 import { deleteDownload, startDownload } from './downloads';
 import { playClip } from './clips';
+import { t } from './i18n';
 import { loadChapterImages, loadEpisodeChapters, loadEpisodeChaptersWithin } from './podcasting';
 import { playAt, playBook, updateArtworks, useLibrary, usePlayerState } from './player';
 import { profileId } from './profile';
@@ -67,14 +68,20 @@ function feedRequest(feedUrl: string, etag: string | null, lastModified: string 
 }
 
 /** Fetches and stores a feed. An unchanged feed (304) keeps what is stored. */
-export async function fetchFeed(feedUrl: string): Promise<string> {
+export async function fetchFeed(feedUrl: string, signal?: AbortSignal): Promise<string> {
   // The test library's feeds: no request, not even to the proxy.
   if (isPlaceholderFeed(feedUrl)) throw new FeedError('This feed is made up for testing.');
   const cache = feedCache(db, feedUrl);
   const { url, headers } = feedRequest(feedUrl, cache?.etag ?? null, cache?.lastModified ?? null);
   if (Platform.OS === 'web') await proxySlot();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  let late = false;
+  const timer = setTimeout(() => {
+    late = true;
+    controller.abort();
+  }, FETCH_TIMEOUT_MS);
+  const cancel = () => controller.abort();
+  signal?.addEventListener('abort', cancel);
   try {
     const response = await fetch(url, { headers, signal: controller.signal });
     const existing = findPodcast(db, { feedUrl });
@@ -89,8 +96,16 @@ export async function fetchFeed(feedUrl: string): Promise<string> {
       Date.now(),
       newId,
     ).podcastId;
+  } catch (error) {
+    // The name keeps the reason for the diagnostics log, whatever the language.
+    if (late)
+      throw Object.assign(new FeedError(t('The feed took too long to answer.'), { cause: error }), {
+        name: 'TimeoutError',
+      });
+    throw error;
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
   }
 }
 

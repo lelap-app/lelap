@@ -44,6 +44,10 @@ class AudioModule : Module() {
     }
   }
 
+  // One more look at the state, at a moment the app asked for (a clip's end), however slowly it
+  // hears it in the background, where its own timers stand still.
+  private val look = Runnable { emit() }
+
   private val playerListener = object : Player.Listener {
     override fun onEvents(player: Player, events: Player.Events) = emit()
 
@@ -241,6 +245,12 @@ class AudioModule : Module() {
       val snapshot = CarLibrary.encode(CarLibrary.decode(json))
       context.getSharedPreferences(Commands.AUDIO_PREFS, Context.MODE_PRIVATE)
         .edit().putString(Commands.PREF_CAR_LIBRARY, snapshot).apply()
+    }
+
+    // The app's own timers stop in the background, so a clip's end (M88) is timed here.
+    AsyncFunction("lookIn") { ms: Double ->
+      handler.removeCallbacks(look)
+      handler.postDelayed(look, ms.toLong().coerceAtLeast(0L))
     }
 
     // Same process: the service reads the window whenever playback starts, and the alarm wakes it
@@ -476,6 +486,7 @@ class AudioModule : Module() {
 
   private fun startTicker() {
     handler.removeCallbacks(ticker)
+    handler.removeCallbacks(look)
     handler.post(ticker)
   }
 

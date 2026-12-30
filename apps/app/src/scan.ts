@@ -1,6 +1,7 @@
 // Scanning the library: the chosen folder and the listener's servers into the database.
 import { t } from './i18n';
 import {
+  errorReason,
   addonLibraryScan,
   addonLogin,
   addonSettings,
@@ -341,7 +342,7 @@ async function run(onProgress: (done: number, total: number) => void): Promise<S
       const lost = !root.remote && isCode(error, FOLDER_UNAVAILABLE);
       if (lost) lostLocal = true;
       if (root.remote?.type === 'addon') {
-        problems.set(root.id, error instanceof Error ? error.message : String(error));
+        problems.set(root.id, errorReason(error));
       }
       // A refused login or a changed host key shows in Settings until a scan works again.
       const kind = root.remote?.type;

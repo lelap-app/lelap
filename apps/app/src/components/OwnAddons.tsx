@@ -1,5 +1,5 @@
 // Lelap's own optional add-ons, offered with Set up or Add.
-import { bundledAddons, type InstalledAddon, listRoots } from '@lelap/core';
+import { bundledAddons, errorReason, type InstalledAddon, listRoots } from '@lelap/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Linking, Platform, Text, View } from 'react-native';
@@ -81,7 +81,7 @@ export function useOwnAddonOffers(
         void queryClient.invalidateQueries();
       }
     } catch (error) {
-      showAlert(t('Cannot add'), error instanceof Error ? error.message : String(error));
+      showAlert(t('Cannot add'), errorReason(error));
     }
   };
   // A server without Podcast Index keys doesn't serve Lepak; its root lists what it does serve.

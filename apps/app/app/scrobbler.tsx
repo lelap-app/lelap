@@ -1,6 +1,6 @@
 // `/scrobbler?url=…`: sets up a scrobbler inside the app (M61) with the form its manifest
 // describes.
-import { addonBase } from '@lelap/core';
+import { addonBase, errorReason } from '@lelap/core';
 import { readSettings, type Settings } from '@lelap/sdk';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -63,7 +63,7 @@ export default function ScrobblerScreen() {
       void queryClient.invalidateQueries();
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorReason(e));
     } finally {
       setSaving(false);
     }
@@ -147,10 +147,14 @@ export default function ScrobblerScreen() {
                   ),
                 )}
                 <Text className="text-caption text-muted">
-                  {t(
-                    'Runs on this device, in a sandbox. It can reach only {hosts}, and what you enter stays sealed on this device.',
-                    { hosts: (manifest.sandbox?.hosts ?? []).join(', ') },
-                  )}
+                  {(manifest.sandbox?.hosts ?? []).length > 0
+                    ? t(
+                        'Runs on this device, in a sandbox. It can reach only {hosts}, and what you enter stays sealed on this device.',
+                        { hosts: (manifest.sandbox?.hosts ?? []).join(', ') },
+                      )
+                    : t(
+                        'Runs on this device, in a sandbox. It can reach only the address you enter, and what you enter stays sealed on this device.',
+                      )}
                 </Text>
                 {error && (
                   <Text accessibilityLiveRegion="assertive" className="text-detail text-danger">
