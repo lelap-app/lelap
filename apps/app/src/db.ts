@@ -2,18 +2,20 @@
 import {
   createIdGenerator,
   type Db,
+  freeingStatements,
   migrateSafely,
   nameAddonServers,
   plainBox,
   schema,
   sealStoredSecrets,
   setSecretBox,
+  type StatementClient,
 } from '@lelap/core';
 import migrations from '@lelap/core/migrations';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { getRandomBytes } from 'expo-crypto';
-import { openDatabaseSync } from 'expo-sqlite';
+import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 
 import { loadSecretBox } from './secrets';
@@ -22,7 +24,9 @@ import { startupMark } from './startup';
 const sqlite = openDatabaseSync('lelap.db');
 sqlite.execSync('PRAGMA journal_mode = WAL;');
 
-const expoDb = drizzle(sqlite, { schema });
+// Drizzle only prepares statements on it, so the wrapped part is all it needs.
+const freeing = freeingStatements(sqlite as unknown as StatementClient);
+const expoDb = drizzle(freeing as unknown as SQLiteDatabase, { schema });
 
 export const db: Db = expoDb;
 

@@ -14,6 +14,9 @@ import { ImportError, type ImportSummary } from './summary';
 // AntennaPod's "Database export" is its SQLite file: Feeds → FeedItems → FeedMedia. Its OPML
 // export has the subscriptions only. Positions and dates there are in milliseconds.
 
+/** Why a feed that didn't load is left out. */
+export const FEED_NOT_LOADED = 'The feed could not be loaded';
+
 export type AntennaPodEpisode = {
   /** The feed's guid; AntennaPod leaves it empty when the feed has none. */
   guid: string | null;
@@ -175,41 +178,46 @@ function applyEpisode(
   );
 }
 
+/** What AntennaPod's export has that can't come along: its local folders. */
+export const antennaPodSummary = (data: AntennaPodData): ImportSummary => ({
+  matched: 0,
+  skipped: data.localFeeds.map((item) => ({ item, reason: 'A local folder in AntennaPod' })),
+});
+
 /**
- * Subscribes to the feeds and carries over played marks and places. The app fetches each feed
- * first (subscribing needs its episodes); a feed that is not stored here is reported.
+ * Subscribes to one feed and carries over its played marks and places, adding to `summary`. The
+ * app fetches the feed first (subscribing needs its episodes); one that is not stored here is
+ * reported. One transaction, as a feed can bring hundreds of marks.
  */
-export function applyAntennaPod(
+export function applyAntennaPodFeed(
   db: Db,
   profileId: string,
-  data: AntennaPodData,
+  feed: AntennaPodFeed,
   now: number,
   newId: IdGenerator,
-): ImportSummary {
-  const summary: ImportSummary = { matched: 0, skipped: [] };
-  for (const title of data.localFeeds) {
-    summary.skipped.push({ item: title, reason: 'A local folder in AntennaPod' });
+  summary: ImportSummary,
+): void {
+  const podcast = findPodcast(db, { feedUrl: feed.feedUrl });
+  if (!podcast) {
+    summary.skipped.push({ item: feed.title, reason: FEED_NOT_LOADED });
+    return;
   }
-  for (const feed of data.feeds) {
-    const podcast = findPodcast(db, { feedUrl: feed.feedUrl });
-    if (!podcast) {
-      summary.skipped.push({ item: feed.title, reason: 'The feed could not be loaded' });
-      continue;
-    }
-    subscribe(db, profileId, podcast.id, now);
-    summary.matched++;
+  const { matched, gone } = db.transaction((tx) => {
+    subscribe(tx, profileId, podcast.id, now);
+    let matched = 1;
     let gone = 0;
     for (const item of feed.episodes) {
-      const episodeId = findEpisode(db, podcast.id, item);
+      const episodeId = findEpisode(tx, podcast.id, item);
       if (!episodeId) gone++;
-      else if (applyEpisode(db, profileId, episodeId, item, now, newId)) summary.matched++;
+      else if (applyEpisode(tx, profileId, episodeId, item, now, newId)) matched++;
     }
-    if (gone > 0) {
-      summary.skipped.push({
-        item: feed.title,
-        reason: `${gone} episode${gone === 1 ? ' is' : 's are'} no longer in the feed`,
-      });
-    }
+    return { matched, gone };
+  });
+  summary.matched += matched;
+  if (gone > 0) {
+    summary.skipped.push({
+      item: feed.title,
+      reason: `${gone} episode${gone === 1 ? ' is' : 's are'} no longer in the feed`,
+    });
   }
-  return summary;
 }
