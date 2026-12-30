@@ -529,3 +529,37 @@ describe('gPodder', () => {
     expect(() => serverUrl('not a url')).toThrow();
   });
 });
+
+describe('enclosuresByGuid on long text', () => {
+  it.each([
+    ['items that never end', '<item>'.repeat(40_000)],
+    ['enclosures that never close', `<item>${'<enclosure '.repeat(20_000)}</item>`],
+    [
+      'guids that never end',
+      `<item><enclosure url="https://a.example/1.mp3"/>${'<guid>'.repeat(40_000)}</item>`,
+    ],
+  ])('reads %s in time', (_, xml) => {
+    const from = performance.now();
+    enclosuresByGuid(xml);
+    // Reading is linear and takes a few ms; the limit leaves room for a busy CI.
+    expect(performance.now() - from).toBeLessThan(500);
+  });
+});
+
+describe('enclosuresByGuid', () => {
+  const AUDIO = 'https://a.example/1.mp3';
+  const item = (before: string, enclosure = `<enclosure url="${AUDIO}"/>`) =>
+    enclosuresByGuid(`<item>${before}${enclosure}<guid>g</guid></item>`).get('g');
+
+  it('ignores a `url=` outside the enclosure, also one whose quote never closes', () => {
+    expect(item('<description>Set the server url=" in settings.</description>')).toBe(AUDIO);
+    expect(item('<a href="https://share.example/?url=">Share</a>')).toBe(AUDIO);
+    expect(item('<media url="https://a.example/other.mp3"/>')).toBe(AUDIO);
+  });
+
+  it('reads an address after a `>` in another enclosure’s value, and with single quotes', () => {
+    expect(item('', `<enclosure type="x"/><enclosure url = '${AUDIO}?a>b' type="x"/>`)).toBe(
+      `${AUDIO}?a>b`,
+    );
+  });
+});

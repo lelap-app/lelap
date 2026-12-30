@@ -83,3 +83,30 @@ describe('naturalCompare', () => {
     ]);
   });
 });
+
+/** How long `work` takes. Reading is linear, so these take a few ms; the limit leaves room for CI. */
+const msOf = (work: () => unknown): number => {
+  const from = performance.now();
+  work();
+  return performance.now() - from;
+};
+const LIMIT_MS = 500;
+
+describe('htmlToText on long text', () => {
+  it.each([
+    ['unclosed angle brackets', '<'.repeat(40_000)],
+    ['brackets before the only line break', `${'<'.repeat(40_000)}<br>`],
+    ['unclosed paragraphs', '<p '.repeat(20_000)],
+    ['scripts that never end', '<script>'.repeat(30_000)],
+    ['script tags that never close', `${'<script'.repeat(10_000)}>`],
+  ])('reads %s in time', (_, html) => {
+    expect(msOf(() => htmlToText(html))).toBeLessThan(LIMIT_MS);
+  });
+
+  it('drops scripts and styles with their content, and keeps text after a stray bracket', () => {
+    expect(htmlToText('a<script type="x">1 < 2</SCRIPT>b<style>p{}</style>c')).toBe('abc');
+    expect(htmlToText('<script>one</script>x<script>two')).toBe('xtwo');
+    expect(htmlToText('<style>a</script>b</style>c')).toBe('c');
+    expect(htmlToText('<b>5 < 6')).toBe('5 < 6');
+  });
+});

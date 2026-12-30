@@ -2,7 +2,7 @@
 import { AddonError } from '@lelap/sdk';
 import { z } from 'zod';
 
-import { htmlToText } from '../text';
+import { between, htmlToText } from '../text';
 import type { FetchLike, ResponseCache } from '../upstream';
 
 // Reading a listener's BookWyrm instance (M130): public shelves as ActivityPub JSON, or as RSS on
@@ -209,8 +209,10 @@ const decodeXml = (text: string) =>
     })
     .replace(/&amp;/g, '&');
 
-const tag = (item: string, name: string) =>
-  decodeXml(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, 'i').exec(item)?.[1] ?? '');
+const tag = (item: string, name: string) => {
+  const [first] = between(item, new RegExp(`<${name}\\b`, 'gi'), new RegExp(`</${name}>`, 'gi'));
+  return decodeXml(first?.body ?? '');
+};
 
 /**
  * The books of a shelf's RSS feed, newest first. An item's title is `Authors: Title`; its
@@ -218,7 +220,7 @@ const tag = (item: string, name: string) =>
  */
 export function parseShelfRss(xml: string, origin: string): ShelvedBook[] {
   const books: ShelvedBook[] = [];
-  for (const [, item = ''] of xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
+  for (const { body: item } of between(xml, /<item\b/gi, /<\/item>/gi)) {
     const link = httpsOn(tag(item, 'link').trim(), origin);
     const path = link ? /^(\/book\/\d+)/.exec(new URL(link).pathname)?.[1] : undefined;
     if (!link || !path) continue;
