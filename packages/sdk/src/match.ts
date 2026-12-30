@@ -23,8 +23,7 @@ const NOISE =
 const BRACKETED_SERIES =
   /[([]([^()[\]]*?)(?:#\s*|\b(?:book|bk|vol|volume|part|tome|band|bog)\.?\s*)?(\d{1,3})\s*[)\]]/gi;
 // The same at the end: “Harry Potter, Book 2”, “Dune - Book 1”, “… #4”.
-const TRAILING_SERIES =
-  /[\s,;:-]+(?:#\s*|\b(?:book|bk|vol|volume|part|tome|band|bog)\.?\s*)(\d{1,3})\s*$/i;
+const TRAILING_SERIES = /(?:#\s*|\b(?:book|bk|vol|volume|part|tome|band|bog)\.?\s*)(\d{1,3})\s*$/i;
 // A leading number before a separator, as folder names have it: “03 - The Dragon Reborn”, also
 // with a word before it: “Book 2 - The Two Towers”.
 const LEADING_NUMBER =
@@ -51,17 +50,22 @@ export function titleKey(title: string): TitleKey {
     const parsed = value === undefined ? NaN : parseInt(value, 10);
     if (Number.isFinite(parsed) && number === null) number = parsed;
   };
-  let text = title.replace(NOISE, ' ');
+  // One space for every gap: the patterns look for a gap from each of its characters.
+  let text = title.replace(/\s+/g, ' ').replace(NOISE, ' ');
   text = text.replace(BRACKETED_SERIES, (match: string, _series: string, n: string) => {
     // A bracket that is only a year, “(1965)”, is not a series number.
     if (/^[([]\s*\d{4}\s*[)\]]$/.test(match)) return ' ';
     take(n);
     return ' ';
   });
-  text = text.replace(TRAILING_SERIES, (_match: string, n: string) => {
-    take(n);
-    return '';
-  });
+  const trailing = TRAILING_SERIES.exec(text);
+  // Only after a separator, which goes too.
+  if (trailing && /[\s,;:-]/.test(text[trailing.index - 1] ?? '')) {
+    take(trailing[1]);
+    let end = trailing.index;
+    while (/[\s,;:-]/.test(text[end - 1] ?? '')) end--;
+    text = text.slice(0, end);
+  }
   text = text.replace(LEADING_NUMBER, (_match: string, n: string) => {
     take(n);
     return '';
@@ -76,16 +80,27 @@ const NO_AUTHOR = new Set(['unknown', 'various', 'various authors', 'anonymous',
 const SUFFIX = new Set(['jr', 'sr', 'ii', 'iii', 'iv', 'phd', 'dr']);
 const PARTICLES = new Set(['de', 'van', 'von', 'le', 'la', 'du', 'da', 'di', 'del', 'der', 'ten']);
 
+/** The text before “read by …” at its end: a narrator in the artist tag is not an author. */
+function withoutNarrator(text: string): string {
+  const line = Math.max(...['\n', '\r', '\u2028', '\u2029'].map((end) => text.lastIndexOf(end)));
+  for (const match of text.matchAll(/\b(?:read|narrated|performed)\s+by\b/gi)) {
+    if (match.index + match[0].length > line)
+      return text
+        .slice(0, match.index)
+        .trimEnd()
+        .replace(/[,;(]$/, '');
+  }
+  return text;
+}
+
 /**
  * The people in an author field: “Terry Pratchett, Neil Gaiman”, “A & B”, “A; B”. “Le Guin,
  * Ursula K.” stays one name.
  */
 export function splitAuthors(text: string | null | undefined): string[] {
   if (!text) return [];
-  const parts = text
-    // A narrator in the artist tag is not an author.
-    .replace(/[,;(]?\s*\b(read|narrated|performed)\s+by\b.*$/i, '')
-    .split(/\s*(?:;|&|\/|\band\b|\bog\b|\bund\b|\bet\b|\by\b)\s*/i)
+  const parts = withoutNarrator(text)
+    .split(/;|&|\/|\band\b|\bog\b|\bund\b|\bet\b|\by\b/i)
     .flatMap((part) => {
       const commas = part.split(',').map((p) => p.trim());
       if (commas.length === 2 && isLastFirst(commas[0] ?? '', commas[1] ?? '')) return [part];
