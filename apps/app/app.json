@@ -3,7 +3,7 @@
     "name": "Lelap",
     "slug": "lelap",
     "scheme": "lelap",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "backgroundColor": "#0d0e11",
@@ -14,7 +14,7 @@
         "backgroundColor": "#0d0e11",
         "foregroundImage": "./assets/adaptive-icon.png"
       },
-      "versionCode": 20199
+      "versionCode": 20299
     },
     "plugins": [
       [

@@ -2,6 +2,59 @@
 
 What changed in each Lelap release, newest first.
 
+## 0.2.2 (2026-12-31)
+
+Mostly fixes: Lelap on Android no longer uses more memory the longer it runs, big AntennaPod imports
+finish much sooner, and TalkBack reads text boxes properly. It changes the app’s Android code, so
+0.2.0 and 0.2.1 can’t get it over the air: install the new APK, or the update from Google Play,
+which goes from 0.2.0 straight to this version and so gets the security fixes of 0.2.1 too. No
+database changes and no new permissions.
+
+### Improved
+
+- Importing from AntennaPod is much faster with many podcasts, and the app no longer stands still
+  at the end. 300 podcasts with 30,000 played episodes took under 2 minutes on an emulator, and
+  about 8 before. (#491)
+- An add-on inside the app, such as the example Home shelf, can use plain http for the address you
+  type in its settings, when that address is on your home network. Only servers in the Library could
+  do that before. (#490)
+
+### Fixed
+
+- On Android, every look in Lelap’s own database kept a little memory until the app closed. A large
+  import could take over 3 GB; the same one now ends at about 220 MB. (#491)
+- A soundbite or a bookmark’s clip stops on time with the screen off. It ran on for 3 to 6
+  seconds. (#490)
+- TalkBack reads what is written in a text box, not only the box’s name. A PIN or a password is
+  still never read out. (#498)
+- TalkBack no longer says “Fish replaced Fish” after each letter you write. (#502)
+- Android’s navigation buttons can be seen when Lelap’s theme differs from the phone’s, also on a
+  sheet that slides up and behind a dialog. (#494)
+- Try again on a podcast that doesn’t answer asks anew at once, and a feed that never answers says
+  so in plain words. (#490)
+- A series says when the whole series didn’t load, with a Try again button. It used to say
+  nothing. (#490)
+- In Malay, dates and weekdays are in Malay on every phone. (#490)
+- Error messages no longer start with stray letters. (#490)
+- In the web app, archive.org’s M4B, M4A and Opus files play after an MP3 with a sound effect or skip
+  silence on, and a downloaded episode of a LibriVox podcast keeps its cover. This has been live
+  since 31 December. (#500)
+
+### Self-hosting and add-on developers
+
+- `@lelap/sdk` 0.8.1 is on npm, with the faster matcher from 0.2.1. (#486)
+
+### Known issues
+
+- The HTTP folder add-on can’t connect to some simple servers, such as Python’s `http.server`.
+- A podcast address on plain http is refused.
+- After Undo, a reading tracker such as Hardcover keeps the finish it was already told of.
+- With around 10,000 books, Lelap still uses a lot of memory while you scroll through them.
+- The web app doesn’t open in older versions of Safari, such as 18.6.
+- Plex still takes a late place over a newer one of its own.
+- Tested on emulators and with stand-in servers. Casting, Bluetooth, foldables and a whole night with
+  the sleep timer haven’t been checked on a real phone for this release yet.
+
 ## 0.2.1 (2026-12-30)
 
 A security release. If you host Lelap’s servers yourself, update to it soon. The app’s Android code
