@@ -23,9 +23,10 @@ overrides:
   'minimatch@>=7.0.0 <11.0.10': 11.0.10
   # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f: cross-spawn before 7.1.2 (published over 7 days ago).
   'cross-spawn@>=7.0.0 <7.1.2': 7.1.2
-  # GHSA-37g9-w4hg-h9qr: ws before 7.5.14 and before 8.23.0.
-  'ws@>=7.0.0 <7.5.14': 7.5.14
-  'ws@>=8.0.0 <8.23.0': 8.23.1
+  # GHSA-37g9-w4hg-h9qr, GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-25qv-j4h4-x525 and
+  # GHSA-8862-65x6-997w: ws before 7.5.16 and before 8.23.4. Miniflare pins 8.23.1 exactly.
+  'ws@>=7.0.0 <7.5.16': 7.5.16
+  'ws@>=8.0.0 <8.23.4': 8.23.4
   # GHSA-9j36-46c5-8qff: css-what before 8.1.0. css-select 5 (react-native-svg) and 6 (svgo, for
   # Astro) still ask for ^6 and ^7, with no release that moves up.
   'css-what@<8.1.0': ^8.1.0
