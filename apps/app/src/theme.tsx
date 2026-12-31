@@ -27,6 +27,7 @@ import { Appearance, Platform, useColorScheme, View } from 'react-native';
 
 import { showAlert } from './dialog';
 import { t } from './i18n';
+import { useAppButtons } from './platform/bars';
 import { readPickedText, shareText } from './platform/files';
 
 // The look (M108). Classes such as `bg-night` read CSS variables, set here; icons and other
@@ -112,6 +113,7 @@ export const useStatsPalette = (): StatsPalette => statsPalette(useTheme());
 /** Sets the theme's variables for everything inside, on Android; the web has them on the page. */
 export function ThemeRoot({ children }: { children: ReactNode }) {
   const theme = useTheme();
+  useAppButtons(theme.dark);
   return (
     <View
       style={[

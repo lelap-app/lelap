@@ -21,5 +21,6 @@ Native Kotlin modules for the Expo app:
 - `text`: the profile's language for notifications, the widget, the tile and Android Auto.
 - `headless`: add-on sandboxes and server tasks while no screen of the app is up.
 - `fold`: a foldable's hinge, through Jetpack WindowManager.
+- `bars`: the navigation buttons' colour, for Lelap's theme rather than the phone's dark mode.
 
 See [`docs/architecture.md`](../docs/architecture.md) and [`docs/brief.md`](../docs/brief.md).

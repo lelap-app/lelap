@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@lelap/audio": "workspace:*",
+    "@lelap/bars": "workspace:*",
     "@lelap/bluetooth": "workspace:*",
     "@lelap/cast": "workspace:*",
     "@lelap/core": "workspace:*",

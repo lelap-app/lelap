@@ -13,6 +13,7 @@ import {
 
 import { t } from './i18n';
 import { useReducedMotion } from './components/Motion';
+import { colourButtons, useDimmedButtons } from './platform/bars';
 
 // React Native's Alert does nothing on the web, and on Android it is light or dark as the phone is,
 // not as the theme: white over the night theme on a light phone.
@@ -97,6 +98,7 @@ export function DialogHost() {
     },
     [],
   );
+  useDimmedButtons(dialog !== null);
   if (!dialog) return null;
   const answer = (act: () => void) => {
     // A second tap while it fades must not press for the next one.
@@ -114,6 +116,7 @@ export function DialogHost() {
       animationType={reduced ? 'none' : 'fade'}
       visible
       onRequestClose={close}
+      onShow={colourButtons}
       aria-label={dialog.title}
     >
       <View className="flex-1 items-center justify-center bg-black/60 px-6 py-12">
