@@ -235,6 +235,9 @@ importers:
       '@lelap/bluetooth':
         specifier: workspace:*
         version: link:../../modules/bluetooth
+      '@lelap/boxes':
+        specifier: workspace:*
+        version: link:../../modules/boxes
       '@lelap/cast':
         specifier: workspace:*
         version: link:../../modules/cast
@@ -552,6 +555,12 @@ importers:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
+
+  modules/boxes:
+    devDependencies:
+      expo:
+        specifier: ~59.0.1
+        version: 59.0.1(@babel/core@7.29.13(supports-color@10.2.2))(@expo/dom-webview@59.0.0)(@expo/log-box@59.0.1)(@expo/metro-runtime@59.0.1)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.22.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.13(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native-webview@14.0.1(react-native@0.89.1(@babel/core@7.29.13(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1))(react-native@0.89.1(@babel/core@7.29.13(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.1)(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3)
 
   modules/cast:
     dependencies:
