@@ -23,8 +23,8 @@ database changes and no new permissions.
 
 - On Android, every look in Lelap’s own database kept a little memory until the app closed. A large
   import could take over 3 GB; the same one now ends at about 220 MB. (#491)
-- A soundbite or a bookmark’s clip stops on time with the screen off. It ran on for 3 to 6
-  seconds. (#490)
+- A podcast’s soundbite, or a clip opened from a shared link, stops on time with the screen off. It
+  ran on for 3 to 6 seconds. (#490)
 - TalkBack reads what is written in a text box, not only the box’s name. A PIN or a password is
   still never read out. (#498)
 - TalkBack no longer says “Fish replaced Fish” after each letter you write. (#502)
