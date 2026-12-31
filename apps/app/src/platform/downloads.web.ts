@@ -4,6 +4,7 @@ import {
   integrityCheck,
   retryAfterSeconds,
   webAudioUrl,
+  webCoverUrl,
   withoutDigestLogin,
 } from '@lelap/core';
 
@@ -200,7 +201,7 @@ async function run(job: DownloadJob): Promise<void> {
     }
     if (job.cover && !(await opfs.exists(`${dir}/${job.cover.name}`))) {
       await fetchTo(
-        job.cover.url,
+        webCoverUrl(job.cover.url),
         `${dir}/${job.cover.name}`,
         state.controller.signal,
         () => {},
