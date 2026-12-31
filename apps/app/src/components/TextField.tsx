@@ -1,8 +1,9 @@
 // The app's one text field: bordered, 48 tall, the accent border while it has focus.
 import { type ComponentRef, type Ref, useState } from 'react';
-import { TextInput, type TextInputProps } from 'react-native';
+import { Platform, TextInput, type TextInputProps } from 'react-native';
 
 import { useColors } from '../theme';
+import { boxSays } from './boxSays';
 
 /**
  * The app's one text field: bordered, 48 tall, text 12 in, the accent border while it has focus.
@@ -16,6 +17,7 @@ export function TextField({
   digits = false,
   onFocus,
   onBlur,
+  accessibilityLabel,
   ref,
   ...props
 }: Omit<TextInputProps, 'className'> & {
@@ -40,6 +42,7 @@ export function TextField({
       {...(locked ? { editable: false } : {})}
       {...(invalid ? { 'aria-invalid': true } : {})}
       {...props}
+      {...boxSays(Platform.OS, accessibilityLabel, props.value, props.secureTextEntry)}
       onFocus={(e) => {
         setFocused(true);
         onFocus?.(e);

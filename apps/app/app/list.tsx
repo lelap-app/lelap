@@ -15,7 +15,7 @@ import {
 } from '@lelap/core';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { hint } from '../src/a11y';
@@ -38,6 +38,7 @@ import { TextButton } from '../src/components/TextButton';
 import { Pill } from '../src/components/Pill';
 import { LIST_COLUMN } from '../src/layout';
 import { useColors } from '../src/theme';
+import { boxSays } from '../src/components/boxSays';
 
 const HOUR = 3_600_000;
 
@@ -310,7 +311,7 @@ export default function ListScreen() {
                   autoFocus
                   selectTextOnFocus
                   returnKeyType="done"
-                  accessibilityLabel={t('List name')}
+                  {...boxSays(Platform.OS, t('List name'), name ?? list.name)}
                   className="border-b border-amber pb-1 text-title font-semibold text-paper"
                 />
               ) : (
