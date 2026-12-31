@@ -1,0 +1,12 @@
+{
+  "name": "@lelap/boxes",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Text boxes that tell TalkBack about their words only when the words change. No JavaScript API.",
+  "peerDependencies": {
+    "expo": "*"
+  },
+  "devDependencies": {
+    "expo": "~59.0.1"
+  }
+}

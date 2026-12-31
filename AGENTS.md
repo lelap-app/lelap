@@ -82,6 +82,7 @@ modules/text    Kotlin Expo module: translated lines for notifications, widget a
 modules/headless Kotlin Expo module: add-on sandboxes without a screen, server tasks the playback service asks for
 modules/fold    Kotlin Expo module: a foldable's hinge from Jetpack WindowManager, for the layout
 modules/bars    Kotlin Expo module: the navigation buttons' colour, for the theme on the screen
+modules/boxes   Kotlin module: text boxes that tell TalkBack of their words only when they change, no JavaScript API
 examples/       add-on samples: plain Node, Python (stdlib), seasonal catalogs, a source add-on
                 that maps its files to works; tested in CI
 docker/         Node entries, Dockerfiles and compose for self-hosting      → docker/README.md

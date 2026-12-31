@@ -30,6 +30,7 @@
       "expo-sharing",
       "expo-status-bar",
       "./plugins/withReleaseSigning",
+      "./plugins/withQuietBoxes",
       [
         "expo-secure-store",
         {
