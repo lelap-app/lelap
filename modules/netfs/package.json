@@ -15,7 +15,7 @@
     "expo": "*"
   },
   "devDependencies": {
-    "expo": "~59.0.1",
+    "expo": "~59.0.5",
     "typescript": "~6.0.3"
   }
 }

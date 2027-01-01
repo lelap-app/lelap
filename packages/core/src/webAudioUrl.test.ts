@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { webAudioUrl } from './webAudioUrl';
+import { corsKey, webAudioUrl, webCoverUrl } from './webAudioUrl';
 
 describe('webAudioUrl', () => {
   it('reads a LibriVox feed’s episode from the host that allows CORS', () => {
@@ -34,5 +34,50 @@ describe('webAudioUrl', () => {
       '',
     ])
       expect(webAudioUrl(url)).toBe(url);
+  });
+});
+
+describe('webCoverUrl', () => {
+  it('reads a LibriVox feed’s cover from the host that allows CORS', () => {
+    expect(
+      webCoverUrl('https://www.archive.org/download/LibrivoxCdCoverArt12/Deuteronomy_ASV_1110.jpg'),
+    ).toBe('https://archive.org/download/LibrivoxCdCoverArt12/Deuteronomy_ASV_1110.jpg');
+    for (const name of ['a.JPEG', 'a.png?x=1'])
+      expect(webCoverUrl(`https://www.archive.org/download/x/${name}`)).toBe(
+        `https://archive.org/download/x/${name}`,
+      );
+  });
+
+  it('leaves every other address as it is', () => {
+    for (const url of [
+      'https://archive.org/download/a/b.jpg',
+      'https://www.archive.org/download/a/b.mp3',
+      'https://www.archive.org/services/img/a',
+      'https://www.archive.org.example.com/download/a/b.jpg',
+      'https://example.com/cover.jpg',
+    ])
+      expect(webCoverUrl(url)).toBe(url);
+  });
+});
+
+describe('corsKey', () => {
+  const key = (url: string) => corsKey(new URL(url));
+
+  it('shares an answer between files of one kind on one host', () => {
+    expect(key('https://archive.org/download/a/01.mp3')).toBe(
+      key('https://archive.org/download/b/02.MP3?x=1#t=2'),
+    );
+  });
+
+  it('asks again for another kind, another host, and a name without a kind', () => {
+    const urls = [
+      'https://archive.org/download/a/a.mp3',
+      'https://archive.org/download/a/a.m4b',
+      'https://archive.org/download/a/a.opus',
+      'https://archive.org/download/a/stream',
+      'https://www.archive.org/download/a/a.mp3',
+      'http://archive.org/download/a/a.mp3',
+    ];
+    expect(new Set(urls.map(key)).size).toBe(urls.length);
   });
 });

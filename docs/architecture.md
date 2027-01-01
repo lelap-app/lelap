@@ -42,6 +42,7 @@ directly.
 | `modules/headless`  | Add-on sandboxes and server tasks without a screen                                                   |
 | `modules/fold`      | A foldable's hinge                                                                                   |
 | `modules/bars`      | The navigation buttons' colour, for the theme on the screen                                          |
+| `modules/boxes`     | Text boxes that tell TalkBack of their words only when they change                                   |
 | `services/*`        | Hono services: `catalog` (the first-party add-ons), `proxy`, `sync`, `updates`, `status`, `template` |
 | `docker/`           | Node entries, Dockerfiles and compose for self-hosting                                               |
 | `examples/`         | Add-on samples in Node, Python and in-app JavaScript; tested in CI                                   |

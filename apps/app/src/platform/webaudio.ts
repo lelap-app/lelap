@@ -6,7 +6,7 @@
 // as silence. So the player routes an element only for sources Web Audio may read (downloads,
 // hosts that send CORS headers) and gives other sources a plain element without the effects.
 
-import { LOUDNESS_RULES, Loudness, levelTargetDb } from '@lelap/core';
+import { corsKey, LOUDNESS_RULES, Loudness, levelTargetDb } from '@lelap/core';
 
 export type SoundSettings = {
   mono: boolean;
@@ -63,16 +63,16 @@ export const isRouted = (element: HTMLMediaElement): boolean => graphs.has(eleme
 /** Whether Web Audio may read this source: same origin, a blob, or a host that allows CORS. */
 export function canRoute(src: string): Promise<boolean> {
   if (typeof AudioContext === 'undefined') return Promise.resolve(false);
-  let origin: string;
+  let key: string;
   try {
     const url = new URL(src, location.href);
     if (url.protocol === 'blob:' || url.origin === location.origin) return Promise.resolve(true);
-    origin = url.origin;
+    key = corsKey(url);
   } catch {
     return Promise.resolve(false);
   }
-  // One small request straight to the audio host, once per host.
-  let answer = readable.get(origin);
+  // One small request straight to the audio host, once per host and kind of file.
+  let answer = readable.get(key);
   if (!answer) {
     answer = fetch(src, { mode: 'cors', headers: { Range: 'bytes=0-0' } })
       .then(async (response) => {
@@ -80,7 +80,7 @@ export function canRoute(src: string): Promise<boolean> {
         return response.ok;
       })
       .catch(() => false);
-    readable.set(origin, answer);
+    readable.set(key, answer);
   }
   return answer;
 }

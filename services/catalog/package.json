@@ -14,14 +14,14 @@
   },
   "dependencies": {
     "@lelap/sdk": "workspace:*",
-    "hono": "^5.0.3",
+    "hono": "^5.0.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261214.1",
-    "cf": "^1.1.0",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "cf": "^1.2.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.173.1"
+    "wrangler": "^4.176.1"
   }
 }
