@@ -1,8 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { createTestDb } from '../../test/db';
+import { createPlannedDb, createTestDb } from '../../test/db';
 import { ROOT, scanned } from '../../test/files';
+import { seedBigLibrary } from '../bigLibrary';
+import { seedBook } from '../../test/seed';
 import type { Db } from '../db';
 import { DEFAULT_PROFILE_ID as ME } from '../profiles';
 import { resumePoint, saveProgress } from '../progress';
@@ -18,7 +20,8 @@ import {
 } from '../schema';
 import type { ScannedFile } from './files';
 import { collectOps } from '../sync/ops';
-import { chapterTitleAt, regroupedBook } from './bookFiles';
+import { libraryBooks } from './bookChanges';
+import { chapterTitleAt, learnFileDuration, regroupedBook } from './bookFiles';
 import { applyScan, filesNeedingTags, type ListedFile, splitScanned, upsertRoot } from './scan';
 
 let n = 0;
@@ -120,6 +123,60 @@ describe('applyScan', () => {
     expect(collectOps(db, 160)).toEqual(pending);
     expect(db.select().from(bookFiles).all()).toEqual(files);
     expect(db.select({ id: chapters.id }).from(chapters).all()).toEqual(chapterIds);
+  });
+
+  it('leaves the places of other books alone when nothing changed, however many there are', () => {
+    // Books the scan has nothing to do with: other servers', streamed ones and episodes.
+    const planned = createPlannedDb();
+    seedBigLibrary(planned.db, ME, { books: 300, podcasts: 20, episodesPerPodcast: 10 });
+    scan(planned.db, twoBooks());
+    const places = planned.db.select().from(progress).all();
+    const marks = planned.db.select().from(bookmarks).all();
+    expect(places.length).toBeGreaterThan(20);
+
+    const queries = planned.plans(() => scan(planned.db, twoBooks(), ROOT, 200)).map((q) => q.sql);
+
+    expect(queries.filter((sql) => /^(insert|delete)|^update "(progress|book)/.test(sql))).toEqual(
+      [],
+    );
+    // A fixed number of them, not a few for each place.
+    expect(queries.length).toBeLessThan(20);
+    expect(planned.db.select().from(progress).all()).toEqual(places);
+    expect(planned.db.select().from(bookmarks).all()).toEqual(marks);
+  });
+
+  it('shows a new part of a book without lengths in the Library’s reader at once (M126)', () => {
+    const parts = (...names: string[]) =>
+      names.map((name) => scanned(`Novel/${name}.mp3`, { durationMs: 0 }));
+    scan(db, parts('01', '02'));
+    const novel = bookByLocation(db, `${ROOT}/Novel`)?.id ?? '';
+    const second = db.select().from(bookFiles).where(eq(bookFiles.idx, 1)).get()?.location ?? '';
+    saveProgress(db, ME, { bookId: novel, fileLocation: second, filePositionMs: 0, savedAt: 1 });
+    const reader = libraryBooks(db);
+    expect(reader.read(ME).map((b) => b.partsDone)).toEqual([1 / 2]);
+
+    // The place and the book's own row stay as they are; only how far in it is changes.
+    scan(db, parts('01', '02', '03', '04'), ROOT, 200);
+
+    expect(reader.read(ME).map((b) => b.partsDone)).toEqual([1 / 4]);
+  });
+
+  it('moves a place in another folder’s book once the lengths before it are known (M140)', () => {
+    scan(db, twoBooks());
+    const streamed = seedBook(db, 'addon:audiobook:x', [
+      { location: 'x/1', durationMs: 0 },
+      { location: 'x/2', durationMs: 4000 },
+    ]);
+    db.update(books).set({ rootId: null, source: 'addon' }).where(eq(books.id, streamed)).run();
+    db.update(bookFiles).set({ rootId: null }).where(eq(bookFiles.bookId, streamed)).run();
+    const place = { bookId: streamed, fileLocation: 'x/2', filePositionMs: 500, savedAt: 1 };
+    saveProgress(db, ME, place);
+    learnFileDuration(db, 'x/1', 3000);
+
+    scan(db, twoBooks(), ROOT, 200);
+
+    const row = db.select().from(progress).where(eq(progress.bookId, streamed)).get();
+    expect(row?.bookPositionMs).toBe(3500);
   });
 
   it('reads single files once more for genre and ISRC (M77), not the parts of a book', () => {

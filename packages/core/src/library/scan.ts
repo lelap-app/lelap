@@ -23,7 +23,6 @@ import { audiobookshelfRootLocation } from '../remote/audiobookshelf';
 import { jellyfinRootLocation } from '../remote/jellyfin';
 import { netName, netRootLocation } from '../remote/netfs';
 import { isSealed, secretBox } from '../secrets';
-import { presentFiles } from './bookFiles';
 import { buildChapters } from './chapters';
 import { isAudioFile, type ScannedFile } from './files';
 import { groupIntoBooks, withoutDownloads } from './group';
@@ -327,12 +326,14 @@ export function applyScan(db: Db, args: ApplyScanArgs): { added: number; missing
         });
       }
     }
+    let filesGone = false;
     for (const stored of storedFiles.values()) {
       if (
         stored.rootId === rootId &&
         !listedLocations.has(stored.location) &&
         stored.missingSince === null
       ) {
+        filesGone = true;
         tx.update(bookFiles)
           .set({ missingSince: now, updatedAt: now })
           .where(eq(bookFiles.id, stored.id))
@@ -423,35 +424,50 @@ export function applyScan(db: Db, args: ApplyScanArgs): { added: number; missing
     }
     for (const chunk of chunks(newChapters)) tx.insert(chapters).values(chunk).run();
 
-    // 3. Places follow their file into whichever book now holds it.
-    const fileBook = new Map(
-      tx
-        .select({
-          location: bookFiles.location,
-          bookId: bookFiles.bookId,
-          missingSince: bookFiles.missingSince,
-        })
-        .from(bookFiles)
-        .all()
-        .filter((f) => f.missingSince === null && f.bookId !== null)
-        .map((f) => [f.location, f.bookId as string]),
-    );
-    const timelines = new Map<string, ReturnType<typeof presentFiles>>();
-    const timeline = (bookId: string) => {
-      let files = timelines.get(bookId);
-      if (!files) {
-        files = presentFiles(tx, bookId);
-        timelines.set(bookId, files);
-      }
-      return files;
-    };
+    // 3. Places follow their file into whichever book now holds it. The files are read again only
+    // when the scan wrote any: 30,000 rows take a quarter of a second on an emulator.
+    const files: Iterable<PlacedFile> =
+      changedFiles.size > 0 || moves.length > 0 || filesGone
+        ? tx
+            .select({
+              location: bookFiles.location,
+              bookId: bookFiles.bookId,
+              idx: bookFiles.idx,
+              durationMs: bookFiles.durationMs,
+              missingSince: bookFiles.missingSince,
+            })
+            .from(bookFiles)
+            .all()
+        : storedFiles.values();
+    const fileBook = new Map<string, string>();
+    const timelines = new Map<string, PlacedFile[]>();
+    for (const file of files) {
+      if (file.missingSince !== null || file.bookId === null) continue;
+      fileBook.set(file.location, file.bookId);
+      const list = timelines.get(file.bookId);
+      if (list) list.push(file);
+      else timelines.set(file.bookId, [file]);
+    }
+    for (const list of timelines.values()) list.sort((a, b) => a.idx - b.idx);
+    const timeline = (bookId: string) => timelines.get(bookId) ?? [];
 
     // A place in a book this scan kept as it was stays as it is.
     const settled = (bookId: string, target: string) =>
       target === bookId && keptBookIds.has(bookId) && !changedBooks.has(bookId);
 
     for (const snapshot of tx.select().from(progress).all()) {
-      if (settled(snapshot.bookId, fileBook.get(snapshot.fileLocation) ?? '')) continue;
+      const holder = fileBook.get(snapshot.fileLocation);
+      if (!holder || settled(snapshot.bookId, holder)) continue;
+      // Most places are in books this scan has nothing to do with (another server's, a streamed
+      // one's, an episode's) and are right already; a length learned since may still move one. A book
+      // whose files changed is written all the same: that has the Library read it again (M126).
+      if (
+        holder === snapshot.bookId &&
+        !changedBooks.has(holder) &&
+        snapshot.bookPositionMs ===
+          toBookPosition(timeline(holder), snapshot.fileLocation, snapshot.filePositionMs)
+      )
+        continue;
       // Re-read: an earlier move in this loop may have replaced the row.
       const row = tx
         .select()
@@ -483,6 +499,7 @@ export function applyScan(db: Db, args: ApplyScanArgs): { added: number; missing
       const target = fileBook.get(row.fileLocation);
       if (!target || settled(row.bookId, target)) continue;
       const bookPositionMs = toBookPosition(timeline(target), row.fileLocation, row.filePositionMs);
+      if (row.bookId === target && row.bookPositionMs === bookPositionMs) continue;
       tx.update(bookmarks)
         .set({ bookId: target, bookPositionMs })
         .where(eq(bookmarks.id, row.id))
@@ -529,6 +546,8 @@ function* chunks<T>(rows: T[], size = 200): Generator<T[]> {
 
 type StoredFile = typeof bookFiles.$inferSelect;
 type StoredBook = typeof books.$inferSelect;
+/** What a place needs of a file: the book that holds it, and where in it. */
+type PlacedFile = Pick<StoredFile, 'location' | 'bookId' | 'idx' | 'durationMs' | 'missingSince'>;
 
 const sameChapters = (a: StoredChapter[], b: StoredChapter[]) =>
   a.length === b.length &&
