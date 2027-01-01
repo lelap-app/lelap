@@ -1,14 +1,7 @@
 // The hidden WebView that runs in-app add-ons on Android; mounted once at the root.
-import {
-  type ComponentType,
-  type Ref,
-  useEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-} from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
-import { WebView, type WebViewProps } from 'react-native-webview';
+import { WebView } from 'react-native-webview';
 
 import {
   attachSandbox,
@@ -24,9 +17,6 @@ import { sandboxPage } from './page';
 // navigation is refused, and it has no file or content access and keeps nothing between runs.
 // The add-on's code runs in a worker inside it (see page.ts), which can't navigate at all.
 
-// react-native-webview 14's class typings don't fit React 19's; its own props type still does.
-const Web = WebView as unknown as ComponentType<WebViewProps & { ref?: Ref<WebView> }>;
-
 function Sandbox({ box }: { box: Box }) {
   const ref = useRef<WebView>(null);
   const html = useMemo(() => sandboxPage(box.code), [box.code]);
@@ -34,7 +24,7 @@ function Sandbox({ box }: { box: Box }) {
     attachSandbox(box.key, (message) => ref.current?.postMessage(message));
   }, [box.key]);
   return (
-    <Web
+    <WebView
       ref={ref}
       source={{ html, baseUrl: 'about:blank' }}
       // Every address passes the list so the check below decides: one that fails the list is
