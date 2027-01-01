@@ -13,15 +13,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "hono": "^5.0.4"
+    "hono": "^5.0.5"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/sql.js": "^1.16.1",
-    "cf": "^1.2.0",
+    "cf": "^1.4.0",
     "sql.js": "^1.17.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.176.1"
+    "wrangler": "^4.177.0"
   }
 }
