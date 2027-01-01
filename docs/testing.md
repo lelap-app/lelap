@@ -390,3 +390,21 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   answers the “nearby devices” question. TalkBack goes off after each `uiautomator dump`. While a tablet
   plays, that dump takes minutes: tap by position from a screenshot. An older build won't install over
   a newer one. A hidden browser tab may hold up the web player, so touch it often.
+
+### Round 15 (2027-01-01)
+
+- **Build:** release builds of `main` at 0.2.2 (`3ee05154`), and the same with the fixes below, signed
+  with a test key, on one Android 17 emulator at phone size with 4 GB. The test library of 10,000 books,
+  and three made-up books in a folder. Not on a real phone.
+- **Measured, all still open:** the cold start and a pause (M126), scrolling (M43) and switching tabs
+  (M151). The numbers are in those milestones.
+- **Found and fixed** ([#506](https://github.com/lelap-app/lelap/pull/506)): every scan of a folder or server read and wrote again the places in all books
+  that were not its own, which held the app up for about 4 s after a start; the Library's index of titles
+  was built twice, from nothing, at each change.
+- **Found, not fixed:** the car's shelves hold the app up for about 1 s after each change (M126, Later);
+  scrolling 10,000 books takes 357 to 386 MB, against 300 (M43).
+- **Not tried:** a real phone, and the hand-made list in M43.
+- **Notes:** the milliseconds in `Lelap nav:` start when JavaScript hears the tap. To see a freeze, time a
+  tap from the computer until its line comes. Processor time of the thread `mqt_v_js`, in
+  `/proc/<pid>/task/<tid>/stat`, hardly changes with how busy the computer is. Leave about half a second
+  between flings, or each one stops the last and the list hardly moves.
