@@ -398,7 +398,7 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   and three made-up books in a folder. Not on a real phone.
 - **Measured, all still open:** the cold start and a pause (M126), scrolling (M43) and switching tabs
   (M151). The numbers are in those milestones.
-- **Found and fixed:** every scan of a folder or server read and wrote again the places in all books
+- **Found and fixed** ([#506](https://github.com/lelap-app/lelap/pull/506)): every scan of a folder or server read and wrote again the places in all books
   that were not its own, which held the app up for about 4 s after a start; the Library's index of titles
   was built twice, from nothing, at each change.
 - **Found, not fixed:** the car's shelves hold the app up for about 1 s after each change (M126, Later);
