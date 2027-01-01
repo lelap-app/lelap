@@ -1,6 +1,11 @@
 package app.lelap.netfs
 
+import java.io.IOException
 import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import okhttp3.Dns
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -120,5 +125,109 @@ class AddonFetchTest {
     // Without a length, too: the body is read only one byte past the cap.
     server.enqueue(MockResponse().setChunkedBody("y".repeat(2_000), 100))
     assertThrows(TooLargeException::class.java) { fetch(at("/"), localNetwork = true) }
+  }
+
+  /**
+   * A server of plain sockets: [answer] gets a connection, its request's line, the number of
+   * requests it has read there and says whether the connection stays open. MockWebServer speaks
+   * only HTTP/1.1.
+   */
+  private class RawServer(private val answer: (Socket, String, Int) -> Boolean) : AutoCloseable {
+    private val listener = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+    val connections = AtomicInteger()
+    val requests = AtomicInteger()
+    val url = "http://127.0.0.1:${listener.localPort}"
+
+    init {
+      thread(isDaemon = true) {
+        while (true) {
+          val socket = runCatching { listener.accept() }.getOrNull() ?: break
+          connections.incrementAndGet()
+          thread(isDaemon = true) { runCatching { socket.use(::serve) } }
+        }
+      }
+    }
+
+    private fun serve(socket: Socket) {
+      val reader = socket.getInputStream().bufferedReader()
+      var here = 0
+      while (true) {
+        val line = reader.readLine() ?: return
+        var length = 0
+        while (true) {
+          val header = reader.readLine() ?: return
+          if (header.isEmpty()) break
+          if (header.startsWith("Content-Length:", ignoreCase = true)) length = header.substringAfter(':').trim().toInt()
+        }
+        repeat(length) { reader.read() }
+        requests.incrementAndGet()
+        if (!answer(socket, line, ++here)) return
+      }
+    }
+
+    override fun close() = listener.close()
+  }
+
+  private fun reply(socket: Socket, protocol: String, body: String, vararg headers: String) {
+    val head = listOf("$protocol 200 OK", "Content-Length: ${body.length}", *headers)
+    socket.getOutputStream().write((head.joinToString("\r\n") + "\r\n\r\n" + body).toByteArray())
+  }
+
+  private fun AddonFetch.ask(url: String, method: String = "GET", body: String? = null) =
+    fetch(url, method, emptyMap(), body, 5_000, 1_000, true)
+
+  @Test
+  fun readsFolderAfterFolderFromAServerThatClosesWithoutSayingSo() {
+    // As `python3 -m http.server` does: HTTP/1.0, no Connection header, one answer a connection.
+    RawServer { socket, line, _ ->
+      reply(socket, "HTTP/1.0", line.split(' ')[1])
+      false
+    }.use { python ->
+      val fetcher = AddonFetch()
+      for (i in 1..20) assertEquals("/$i/", fetcher.ask("${python.url}/$i/").text)
+      assertEquals(20, python.requests.get())
+    }
+  }
+
+  @Test
+  fun readsAgainAfterAServerClosedAConnectionItKept() {
+    // HTTP/1.1 servers close an idle connection too, after a few seconds of their choosing.
+    RawServer { socket, line, _ ->
+      reply(socket, "HTTP/1.1", line.split(' ')[1])
+      false
+    }.use { idle ->
+      val fetcher = AddonFetch()
+      for (i in 1..5) assertEquals("/$i/", fetcher.ask("${idle.url}/$i/").text)
+      assertEquals(5, idle.requests.get())
+    }
+  }
+
+  @Test
+  fun keepsOneConnectionToAServerThatKeepsIt() {
+    for ((protocol, headers) in listOf("HTTP/1.1" to emptyArray(), "HTTP/1.0" to arrayOf("Connection: keep-alive"))) {
+      RawServer { socket, line, _ ->
+        reply(socket, protocol, line.split(' ')[1], *headers)
+        true
+      }.use { kept ->
+        val fetcher = AddonFetch()
+        for (i in 1..5) assertEquals("/$i/", fetcher.ask("${kept.url}/$i/").text)
+        assertEquals(protocol, 1, kept.connections.get())
+      }
+    }
+  }
+
+  @Test
+  fun neverSendsAChangeTwice() {
+    // The server reads the second request on the connection, then closes it without an answer: it
+    // may have done what was asked, so only a request that changes nothing goes out again.
+    RawServer { socket, _, here ->
+      if (here == 1) reply(socket, "HTTP/1.1", "ok")
+      here == 1
+    }.use { dropping ->
+      val fetcher = AddonFetch()
+      assertEquals("ok", fetcher.ask("${dropping.url}/").text)
+      assertThrows(IOException::class.java) { fetcher.ask("${dropping.url}/", "POST", "x") }
+      assertEquals(2, dropping.requests.get())
+    }
   }
 }

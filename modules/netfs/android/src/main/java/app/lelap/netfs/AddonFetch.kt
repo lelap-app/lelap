@@ -47,7 +47,6 @@ class AddonFetch(private val system: Dns = Dns.SYSTEM) {
   private val base = OkHttpClient.Builder()
     .followRedirects(false)
     .followSslRedirects(false)
-    .retryOnConnectionFailure(false)
     .dns(system)
     .addNetworkInterceptor(PlainHttp.interceptor)
     .build()
@@ -75,7 +74,12 @@ class AddonFetch(private val system: Dns = Dns.SYSTEM) {
     val requestBody = body?.toRequestBody(type.toMediaTypeOrNull())
       ?: if (method.uppercase() in setOf("POST", "PUT", "PATCH")) ByteArray(0).toRequestBody() else null
     val request = Request.Builder().url(parsed).headers(requestHeaders).method(method.uppercase(), requestBody).build()
+    // A server may close a kept connection without saying so: `python3 -m http.server` after every
+    // answer (HTTP/1.0), others once it was idle. OkHttp notices only when the next request on it
+    // fails, so a request that changes nothing goes out again; another might be done twice.
+    val changesNothing = request.method == "GET" || request.method == "HEAD"
     val client = (if (localNetwork) base else guarded).newBuilder()
+      .retryOnConnectionFailure(changesNothing)
       .callTimeout(timeoutMs, TimeUnit.MILLISECONDS)
       .build()
     client.newCall(request).execute().use { response ->
