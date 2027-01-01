@@ -53,14 +53,32 @@ export function bookIndex(
   return indexBooks(listAllBooks(db, profileId, show));
 }
 
-/** `bookIndex` from books already read. */
+// A book's title key, kept while the library reader keeps the book's object (M126), so a pause
+// with 10,000 books works out one title and not all of them.
+const keys = new WeakMap<LibraryBook, string>();
+
+function keyOf(book: LibraryBook): string {
+  let key = keys.get(book);
+  if (key === undefined) keys.set(book, (key = titleKey(book.title)));
+  return key;
+}
+
+// The index of a list, for the badges and the availability marks, which both ask for it.
+const indexes = new WeakMap<LibraryBook[], Map<string, LibraryBook[]>>();
+
+/** `bookIndex` from books already read. The same list gives the same index: change neither. */
 export function indexBooks(all: LibraryBook[]): Map<string, LibraryBook[]> {
+  const made = indexes.get(all);
+  if (made) return made;
   const index = new Map<string, LibraryBook[]>();
   for (const book of all) {
     if (book.source === 'feed' || book.missing) continue;
-    const key = titleKey(book.title);
-    index.set(key, [...(index.get(key) ?? []), book]);
+    const key = keyOf(book);
+    const same = index.get(key);
+    if (same) same.push(book);
+    else index.set(key, [book]);
   }
+  indexes.set(all, index);
   return index;
 }
 

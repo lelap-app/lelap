@@ -11,6 +11,7 @@ import { seedBigLibrary } from '../src/bigLibrary';
 import { carShelves } from '../src/car';
 import { type ChunkStore, ChunkedFile } from '../src/chunkedFile';
 import { listDownloads } from '../src/downloads';
+import { indexBooks } from '../src/importers/match';
 import { groupByProgress } from '../src/library/byProgress';
 import { hiddenCount } from '../src/library/hidden';
 import { musicSuggestions } from '../src/library/musicSuggestions';
@@ -155,6 +156,17 @@ describe('10,000 books, 500 podcasts', () => {
       reader.read(ME);
     });
     measure('  saveProgress', play);
+    // The badges and the availability marks both ask for it after each change.
+    measure(
+      '  title index, one book changed',
+      () => {
+        play();
+        indexBooks(reader.read(ME));
+        indexBooks(reader.read(ME));
+      },
+      15,
+      10,
+    );
   });
 
   it('Home screen', () => {
@@ -302,6 +314,19 @@ describe('folder scan of 10,000 books, 30,000 files', () => {
       },
       3,
       1000,
+    );
+
+    // The other books are another server's, streamed ones and episodes, with 2,000 places in them.
+    const shared = createTestDb();
+    seedBigLibrary(shared, ME);
+    const small = bigScan(3);
+    const args = { ...small, rootId: upsertRoot(shared, folder, 1, newId), newId };
+    applyScan(shared, { ...args, folderCovers: new Map(), now: 1 });
+    measure(
+      'rescan of three books beside 10,000',
+      () => applyScan(shared, { ...args, folderCovers: new Map(), now: 2 }),
+      5,
+      500,
     );
   });
 });
