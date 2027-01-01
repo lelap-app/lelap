@@ -17,10 +17,10 @@ allowBuilds:
 overrides:
   # GHSA-67mh-4wv8-2f99: drizzle-kit's @esbuild-kit loader pins esbuild ^0.18.
   'esbuild@<0.25.0': 0.25.12
-  # GHSA-g3hv-75wg-m249, GHSA-3924-r96c-gp9w and the advisories fixed in 11.0.7 and 11.0.8:
+  # GHSA-g3hv-75wg-m249, GHSA-3924-r96c-gp9w, GHSA-p9q2-3w37-w9wr and the others fixed up to 11.0.25:
   # @expo/fingerprint and typescript-eslint still ask for minimatch ^10, and 11.0.5 came in
   # through another range.
-  'minimatch@>=7.0.0 <11.0.10': 11.0.10
+  'minimatch@>=7.0.0 <11.0.25': 11.0.25
   # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f: cross-spawn before 7.1.2 (published over 7 days ago).
   'cross-spawn@>=7.0.0 <7.1.2': 7.1.2
   # GHSA-37g9-w4hg-h9qr, GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-25qv-j4h4-x525 and
