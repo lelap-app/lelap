@@ -148,7 +148,7 @@ What the player needs of a book (files, chapters, place, sound) is read for many
   JavaScript; both give the same bytes.
 - **What syncs:** places, finished, speed and a book's own sound, bookmarks, streamed books, podcast subscriptions and
   episode places, Up Next, playback settings, profiles, hidden books, which library books are
-  which add-on works (keyed on the book's location), the source picked for a work (M68), and a
+  which add-on works (keyed on the book's location), the source picked for a work, with a later return to the own copy (M68, M56), and a
   listener's own order of a series (M109). Not:
   local files, downloads, download rules, add-on lists, the list that plays now (M112).
 - **Snapshots:** once a group's messages older than 30 days reach 1 MB, a device folds them,
