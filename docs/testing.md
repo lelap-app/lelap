@@ -415,7 +415,7 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   timers added that are not in the code, signed with a test key, on one Android 17 emulator at phone
   size with 4 GB. The test library of 10,000 books, 13 of them on two made-up servers. Not on a real
   phone.
-- **Changed** (#PR#): the car's shelves and the badges of Home's tiles read their
+- **Changed** (#509): the car's shelves and the badges of Home's tiles read their
   books together (M126, Later, with the numbers).
 - **Passed:** the shelves sent are the same before and after; they go at once when the app is left; a
   LibriVox book streams, pauses, and stands at its place after a restart.
