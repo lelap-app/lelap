@@ -22,6 +22,7 @@ import {
   downloads,
   libraryEntries,
   libraryRoots,
+  type KindTags,
   type PartStates,
   progress,
   type StoredChapter,
@@ -216,14 +217,19 @@ export function listAllBooks(
 
 /**
  * The visible books and episodes with these ids, in no particular order: a list that plays reads
- * only its own items, not the whole library (M119).
+ * only its own items, not the whole library (M119). Hidden ones too with `show: 'all'`.
  */
-export function listBooksById(db: Db, profileId: string, ids: readonly string[]): LibraryBook[] {
+export function listBooksById(
+  db: Db,
+  profileId: string,
+  ids: readonly string[],
+  show: HiddenFilter = 'visible',
+): LibraryBook[] {
   const unique = [...new Set(ids)];
   const found: LibraryBook[] = [];
   // Within SQLite's limit on bound values, for a very long list.
   for (let at = 0; at < unique.length; at += 500) {
-    found.push(...selectBooks(db, profileId, inArray(books.id, unique.slice(at, at + 500))));
+    found.push(...selectBooks(db, profileId, inArray(books.id, unique.slice(at, at + 500)), show));
   }
   return found;
 }
@@ -336,19 +342,42 @@ export function getBook(db: Db, profileId: string, bookId: string): BookDetail |
     .orderBy(asc(bookFiles.idx))
     .limit(1)
     .get();
-  // A song's composer is no narrator.
-  const music = first?.kindTags?.mediaKind === 'music';
-  return {
+  return bookDetail({
     book,
     files: presentFiles(db, bookId),
+    chapters: list,
+    own,
+    speed: entry?.speed,
+    tags: first?.kindTags,
+    linkedSeries: linkedSeries(db, bookId),
+  });
+}
+
+/** A book's detail from its rows, read for one book (`getBook`) or many (`readPlayFacts`). */
+export function bookDetail(rows: {
+  book: LibraryBook;
+  files: BookDetail['files'];
+  chapters: ReturnType<typeof bookChapters>;
+  own: StoredChapter[] | null;
+  speed: number | undefined;
+  /** The first file's. */
+  tags: KindTags | null | undefined;
+  linkedSeries: string | null;
+}): BookDetail {
+  const { book, files, chapters: list, own, speed, tags } = rows;
+  // A song's composer is no narrator.
+  const music = tags?.mediaKind === 'music';
+  return {
+    book,
+    files,
     chapters: namedChapters(own ?? list).map(({ title, startMs }) => ({ title, startMs })),
     ownChapters: own !== null,
     foundChapters: own === null && list.length > 0 && list.every((c) => c.found),
-    speed: entry?.speed ?? 1,
-    narrator: (!music && first?.kindTags?.narrator?.trim()) || null,
-    series: linkedSeries(db, bookId) ?? (first?.kindTags?.series?.trim() || null),
-    description: first?.kindTags?.description?.trim() || null,
-    language: first?.kindTags?.language?.trim() || null,
+    speed: speed ?? 1,
+    narrator: (!music && tags?.narrator?.trim()) || null,
+    series: rows.linkedSeries ?? (tags?.series?.trim() || null),
+    description: tags?.description?.trim() || null,
+    language: tags?.language?.trim() || null,
   };
 }
 

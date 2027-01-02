@@ -73,10 +73,14 @@ export function forgetServerPlaceParts(): void {
  * Whether a book's server keeps places for `profile`, so the service asks for a server task after
  * each pause (M123).
  */
-export function keepsServerPlaces(files: { rootId: string | null }[], profile: string): boolean {
+export function keepsServerPlaces(
+  files: { rootId: string | null }[],
+  profile: string,
+  roots: () => Root[] = () => listRoots(db),
+): boolean {
   const rootId = files[0]?.rootId;
   if (!rootId || files.some((f) => f.rootId !== rootId)) return false;
-  const server = serverOf(rootId);
+  const server = serverOf(rootId, roots);
   return !!server && server.owner === profile && !server.root.needsLogin;
 }
 
@@ -89,8 +93,11 @@ function addonKeepsPlaces(remote: Extract<NonNullable<Root['remote']>, { type: '
 }
 
 /** The server that keeps places for these files, and the profile it keeps them for. */
-function serverOf(rootId: string | null | undefined): { root: Root; owner: string } | null {
-  const root = rootId ? listRoots(db).find((r) => r.id === rootId) : undefined;
+function serverOf(
+  rootId: string | null | undefined,
+  roots: () => Root[] = () => listRoots(db),
+): { root: Root; owner: string } | null {
+  const root = rootId ? roots().find((r) => r.id === rootId) : undefined;
   const remote = root?.remote;
   if (!root || !remote) return null;
   if (remote.type === 'addon') {

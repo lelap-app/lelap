@@ -11,7 +11,9 @@ import {
   presignGet,
   type RemoteSource,
   sameAddonCode,
+  type SealedStreamHeaders,
   streamHeadersFor,
+  streamHeadersFrom,
   webdavHeaders,
 } from '@lelap/core';
 import { Platform } from 'react-native';
@@ -27,9 +29,18 @@ import { db } from './db';
  */
 export type FileAccess = { uri: string; headers: Record<string, string>; private?: boolean };
 
-function remoteOf(rootId: string | null): RemoteSource | null {
+/** The servers, read from the database at the first ask. */
+export type Roots = () => ReturnType<typeof listRoots>;
+
+/** One read of the servers for the loads of many books made in one go (M126); never kept. */
+export function rootsOnce(): Roots {
+  let roots: ReturnType<Roots> | null = null;
+  return () => (roots ??= listRoots(db));
+}
+
+function remoteOf(rootId: string | null, roots: Roots = () => listRoots(db)): RemoteSource | null {
   if (!rootId) return null;
-  const root = listRoots(db).find((r) => r.id === rootId);
+  const root = roots().find((r) => r.id === rootId);
   // SMB and SFTP without their password would only make failed logins, which servers count.
   if (root?.needsLogin && (root.remote?.type === 'smb' || root.remote?.type === 'sftp'))
     return null;
@@ -41,13 +52,14 @@ function remoteOf(rootId: string | null): RemoteSource | null {
  * pre-signed link, a Jellyfin item with its token (a header on the phone; in the address in a
  * browser, whose audio element can't send headers), an Audiobookshelf track the same way with its
  * API key, a file from an add-on inside the app with the headers and query parameters it asked
- * for (only on its own hosts), anything else as stored.
+ * for (only on its own hosts), anything else as stored. `known` is what the caller read already.
  */
 export function fileAccess(
   file: { uri: string; rootId: string | null; bookId?: string | null },
   now = Date.now(),
+  known: { roots?: Roots; streamHeaders?: SealedStreamHeaders | null } = {},
 ): FileAccess {
-  const remote = remoteOf(file.rootId);
+  const remote = remoteOf(file.rootId, known.roots);
   if (remote?.type === 'addon') {
     // Another file under the add-on's ID gets none of the login entered for the old one.
     const trusted = sameAddonCode(remote, codeFingerprint(remote.addonUrl));
@@ -60,7 +72,11 @@ export function fileAccess(
     return addonFileAccess(located ?? file.uri, addonLogin(remote), hosts, Platform.OS !== 'web');
   }
   if (!remote && file.bookId) {
-    return { uri: file.uri, headers: streamHeadersFor(db, file.bookId, file.uri, declaredHosts) };
+    const headers =
+      known.streamHeaders === undefined
+        ? streamHeadersFor(db, file.bookId, file.uri, declaredHosts)
+        : streamHeadersFrom(known.streamHeaders, file.uri, declaredHosts);
+    return { uri: file.uri, headers };
   }
   // A server with two addresses plays from the one that answered last (M146); the stored
   // address is always its own.

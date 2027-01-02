@@ -1,5 +1,5 @@
 // A feed's `podcast:alternateEnclosure` files, and picking one.
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import type { Db } from '../db';
 import { bookFiles, downloads, episodes, subscriptions } from '../schema';
@@ -194,45 +194,99 @@ function audioChoiceOf(db: Db, profileId: string, podcastId: string): string | n
 }
 
 /** Done or on its way; a failed one holds no file. */
-const isDownload = (db: Db, bookId: string) => {
-  const download = db
-    .select({ state: downloads.state })
+export const holdsFile = (state: DownloadState | undefined) =>
+  state !== undefined && state !== 'failed';
+
+type DownloadState = typeof downloads.$inferSelect.state;
+
+const isDownload = (db: Db, bookId: string) => holdsFile(downloadStates(db, [bookId]).get(bookId));
+
+function downloadStates(db: Db, bookIds: readonly string[]): Map<string, DownloadState> {
+  const rows = db
+    .select({ bookId: downloads.bookId, state: downloads.state })
     .from(downloads)
-    .where(eq(downloads.bookId, bookId))
-    .get();
-  return download !== undefined && download.state !== 'failed';
-};
+    .where(inArray(downloads.bookId, [...bookIds]))
+    .all();
+  return new Map(rows.map((r) => [r.bookId, r.state]));
+}
 
 /**
  * Points an episode's book at the file its show's choice and the connection call for. The book
  * keeps its ID and its file its location, so the place, bookmarks and what syncs stay. A book
  * with a download, done or on its way, keeps the file it downloads. Returns whether it changed.
  */
-export function chooseEpisodeFile(
+export const chooseEpisodeFile = (
   db: Db,
   profileId: string,
   bookId: string,
   metered: boolean,
   now: number,
-): boolean {
-  const found = episodeFilesOfBook(db, bookId);
-  if (!found) return false;
-  const choice = audioChoiceOf(db, profileId, found.podcastId);
-  const pick = pickAudioFile(found.files, choice, metered);
-  if (!pick) return false;
-  if (isDownload(db, bookId)) return false;
-  const files = db
-    .select({ id: bookFiles.id, uri: bookFiles.uri })
-    .from(bookFiles)
-    .where(eq(bookFiles.bookId, bookId))
-    .all();
-  const file = files[0];
-  if (!file || files.length !== 1 || file.uri === pick.url) return false;
-  db.update(bookFiles)
-    .set({ uri: pick.url, relPath: pick.url, size: pick.size, updatedAt: now })
-    .where(eq(bookFiles.id, file.id))
-    .run();
-  return true;
+): boolean => chooseEpisodeFiles(db, profileId, [bookId], metered, now).length > 0;
+
+/**
+ * `chooseEpisodeFile` for many books in a few queries (M126); other books are left alone.
+ * Returns the books it changed.
+ */
+export function chooseEpisodeFiles(
+  db: Db,
+  profileId: string,
+  bookIds: readonly string[],
+  metered: boolean,
+  now: number,
+): string[] {
+  const changed: string[] = [];
+  const unique = [...new Set(bookIds)];
+  // Within SQLite's limit on bound values.
+  for (let i = 0; i < unique.length; i += 500) {
+    const ids = unique.slice(i, i + 500);
+    const picks = new Map<string, AudioFile>();
+    const rows = db
+      .select({
+        bookId: episodes.bookId,
+        url: episodes.url,
+        mime: episodes.mime,
+        size: episodes.size,
+        extras: episodes.extras,
+        audioChoice: subscriptions.audioChoice,
+      })
+      .from(episodes)
+      .leftJoin(
+        subscriptions,
+        and(
+          eq(subscriptions.podcastId, episodes.podcastId),
+          eq(subscriptions.profileId, profileId),
+        ),
+      )
+      .where(inArray(episodes.bookId, ids))
+      .all();
+    for (const row of rows) {
+      if (row.bookId === null || picks.has(row.bookId)) continue;
+      const pick = pickAudioFile(audioFilesOf(row), row.audioChoice, metered);
+      if (pick) picks.set(row.bookId, pick);
+    }
+    if (picks.size === 0) continue;
+    const states = downloadStates(db, [...picks.keys()]);
+    const files = new Map<string, { id: string; uri: string }[]>();
+    for (const { bookId, ...file } of db
+      .select({ bookId: bookFiles.bookId, id: bookFiles.id, uri: bookFiles.uri })
+      .from(bookFiles)
+      .where(inArray(bookFiles.bookId, [...picks.keys()]))
+      .all()) {
+      if (bookId !== null) files.set(bookId, [...(files.get(bookId) ?? []), file]);
+    }
+    for (const id of ids) {
+      const pick = picks.get(id);
+      const [file, ...more] = files.get(id) ?? [];
+      if (!pick || !file || more.length > 0 || file.uri === pick.url) continue;
+      if (holdsFile(states.get(id))) continue;
+      db.update(bookFiles)
+        .set({ uri: pick.url, relPath: pick.url, size: pick.size, updatedAt: now })
+        .where(eq(bookFiles.id, file.id))
+        .run();
+      changed.push(id);
+    }
+  }
+  return changed;
 }
 
 /** The SRI hash the feed gives for the file at `url` of an episode's book, if any. */
@@ -252,10 +306,19 @@ export function automaticEpisodeFiles(
   bookId: string,
 ): { unmetered: string; metered: string } | null {
   const found = episodeFilesOfBook(db, bookId);
-  if (!found || audioChoiceOf(db, profileId, found.podcastId) !== null) return null;
-  const unmetered = pickAudioFile(found.files, null, false);
-  const metered = pickAudioFile(found.files, null, true);
+  if (!found) return null;
+  const files = automaticFilesIn(found.files, audioChoiceOf(db, profileId, found.podcastId));
+  return files && isDownload(db, bookId) ? null : files;
+}
+
+/** The two files `automaticEpisodeFiles` gives, for an episode without a download. */
+export function automaticFilesIn(
+  files: AudioFile[],
+  audioChoice: string | null,
+): { unmetered: string; metered: string } | null {
+  if (audioChoice !== null) return null;
+  const unmetered = pickAudioFile(files, null, false);
+  const metered = pickAudioFile(files, null, true);
   if (!unmetered || !metered || unmetered.url === metered.url) return null;
-  if (isDownload(db, bookId)) return null;
   return { unmetered: unmetered.url, metered: metered.url };
 }

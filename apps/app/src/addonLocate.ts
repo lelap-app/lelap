@@ -39,11 +39,11 @@ export function locatedUri(rootId: string, uri: string): string | null | undefin
 type Part = { rootId: string | null; downloadPath?: string | null };
 
 /** The add-on server that locates the files still streamed, with what it needs to ask it. */
-function locator<T extends Part>(all: T[]) {
+function locator<T extends Part>(all: T[], roots = () => listRoots(db)) {
   const files = all.filter((f) => !f.downloadPath);
   const rootId = files[0]?.rootId;
   if (!rootId || files.some((f) => f.rootId !== rootId)) return null;
-  const root = listRoots(db).find((r) => r.id === rootId);
+  const root = roots().find((r) => r.id === rootId);
   const remote = root?.remote;
   if (!root || remote?.type !== 'addon' || root.needsLogin) return null;
   if (!sameAddonCode(remote, codeFingerprint(remote.addonUrl))) return null;
@@ -56,7 +56,8 @@ function locator<T extends Part>(all: T[]) {
  * Whether a book streams from an add-on server that locates its files, so the playback service
  * asks the app to locate them when it starts the book by itself (M123).
  */
-export const locatesFiles = (files: Part[]): boolean => locator(files) !== null;
+export const locatesFiles = (files: Part[], roots?: () => ReturnType<typeof listRoots>): boolean =>
+  locator(files, roots) !== null;
 
 /** Asks the book's add-on where its files are, when it offers that; never throws. */
 export async function locateAddonBook(bookId: string, profile: string): Promise<void> {

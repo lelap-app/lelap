@@ -48,17 +48,22 @@ export function getOwnChapters(db: Db, profileId: string, bookId: string): Store
       .where(and(eq(ownChapters.profileId, profileId), eq(ownChapters.bookKey, key)))
       .get()?.chapters ?? null;
   if (!list) return list;
-  // Synced from a device whose copy may be longer: nothing starts past this copy's end.
   const durationMs =
     db.select({ d: books.durationMs }).from(books).where(eq(books.id, bookId)).get()?.d ?? 0;
+  return fitOwnChapters(list, durationMs, bookChapters(db, bookId));
+}
+
+/** The listener's own chapters as they fit this device's copy of the book. */
+export function fitOwnChapters(
+  list: StoredChapter[],
+  durationMs: number,
+  ofBook: readonly StoredChapter[],
+): StoredChapter[] {
+  // Synced from a device whose copy may be longer: nothing starts past this copy's end.
   const kept = durationMs > 0 ? list.filter((c) => c.startMs < durationMs) : list;
   // A list saved before M124 doesn't say which chapters were found: one untitled at the start of
   // a chapter found from silences is a “Part” too.
-  const found = new Set(
-    bookChapters(db, bookId)
-      .filter((c) => c.found)
-      .map((c) => c.startMs),
-  );
+  const found = new Set(ofBook.filter((c) => c.found).map((c) => c.startMs));
   return kept.map((c) =>
     !c.found && c.title === '' && found.has(c.startMs) ? { ...c, found: true } : c,
   );

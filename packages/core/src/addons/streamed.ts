@@ -452,20 +452,38 @@ export function addStreamedBook(db: Db, args: StreamedBookArgs): string {
 }
 
 /** The library book for an add-on item, if it was played before. */
-export function findStreamedBook(db: Db, type: string, id: string): string | null {
-  const direct = db
-    .select({ id: books.id })
-    .from(books)
-    .where(eq(books.location, streamedBookLocation(type, id)))
-    .get();
-  if (direct) return direct.id;
-  // A book first added from another item that plays the same recording.
-  const candidates = db
-    .select({ id: books.id, addonItem: books.addonItem })
-    .from(books)
-    .where(eq(books.source, 'addon'))
-    .all();
-  return candidates.find((b) => b.addonItem?.type === type && b.addonItem.id === id)?.id ?? null;
+export const findStreamedBook = (db: Db, type: string, id: string): string | null =>
+  streamedBookFinder(db)(type, id);
+
+/**
+ * `findStreamedBook` for many items, such as Home's tiles: every streamed book is read once, at
+ * the first item that needs it (M126). Make a new one when the library changes.
+ */
+export function streamedBookFinder(db: Db): (type: string, id: string) => string | null {
+  let byItem: Map<string, string> | null = null;
+  const readItems = () => {
+    const items = new Map<string, string>();
+    for (const { id, addonItem } of db
+      .select({ id: books.id, addonItem: books.addonItem })
+      .from(books)
+      .where(eq(books.source, 'addon'))
+      .all()) {
+      const key = addonItem && `${addonItem.type}\n${addonItem.id}`;
+      if (key && !items.has(key)) items.set(key, id);
+    }
+    return items;
+  };
+  return (type, id) => {
+    const direct = db
+      .select({ id: books.id })
+      .from(books)
+      .where(eq(books.location, streamedBookLocation(type, id)))
+      .get();
+    if (direct) return direct.id;
+    // A book first added from another item that plays the same recording.
+    byItem ??= readItems();
+    return byItem.get(`${type}\n${id}`) ?? null;
+  };
 }
 
 /** Removes a streamed book with its place and bookmarks. Local books are left alone. */
