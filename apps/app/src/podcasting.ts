@@ -115,11 +115,11 @@ export async function loadChapterImages(bookId: string): Promise<ChapterImage[]>
 const readImages = new Map<string, ChapterImage[]>();
 
 /**
- * The chapter pictures already read this app start, for the lock screen and the car (M103):
- * the player's load is built at once, so pictures still on their way follow with an update.
+ * The pictures of the chapters file at `url` if already read this app start, for the lock screen
+ * and the car (M103): the player's load is built at once, so pictures still on their way follow
+ * with an update.
  */
-export function chapterImagesRead(bookId: string): ChapterImage[] {
-  const url = episodeDetail(db, bookId)?.extras?.chaptersUrl;
+export function chapterImagesRead(url: string | null): ChapterImage[] {
   return url ? (readImages.get(url) ?? []) : [];
 }
 

@@ -6,7 +6,12 @@ import { presentFiles } from './library/bookFiles';
 import { noteFileChange, showsAsPodcast } from './library/folderPodcast';
 import { FINISH_SETTLE_MS, heardAgain } from './library/heardAgain';
 import { isLiveBook } from './live';
-import { type FilePosition, toBookPosition, toFilePosition } from './library/timeline';
+import {
+  type FilePosition,
+  type TimelineFile,
+  toBookPosition,
+  toFilePosition,
+} from './library/timeline';
 import { getProfile } from './profiles';
 import { bookFiles, books, libraryEntries, progress } from './schema';
 
@@ -121,13 +126,18 @@ export function foldPlaces(
 
 /** The saved place itself, also when it is the book's end. */
 function savedPoint(db: Db, profileId: string, bookId: string): FilePosition | null {
-  const files = presentFiles(db, bookId);
-  if (files.length === 0) return null;
   const stored = db
     .select()
     .from(progress)
     .where(and(eq(progress.profileId, profileId), eq(progress.bookId, bookId)))
     .get();
+  return savedPointIn(presentFiles(db, bookId), stored);
+}
+
+type StoredPlace = { fileLocation: string; filePositionMs: number; bookPositionMs: number };
+
+function savedPointIn(files: TimelineFile[], stored: StoredPlace | undefined): FilePosition | null {
+  if (files.length === 0) return null;
   if (!stored) return toFilePosition(files, 0);
 
   const index = files.findIndex((f) => f.location === stored.fileLocation);
@@ -138,6 +148,14 @@ function savedPoint(db: Db, profileId: string, bookId: string): FilePosition | n
 
 // Rounding and a player that stops a moment short; a listener who paused before that goes on.
 const AT_END_MS = 2_000;
+
+type FinishRow = {
+  finishedAt: number | null;
+  lastPlayedAt: number | null;
+  /** Null without a place. */
+  bookPositionMs: number | null;
+  durationMs: number;
+};
 
 /** What tells a finished book from one heard again; undefined for a book that is gone. */
 const finishRow = (db: Db, profileId: string, bookId: string) =>
@@ -166,16 +184,32 @@ const finishRow = (db: Db, profileId: string, bookId: string) =>
 export function startsOver(db: Db, profileId: string, bookId: string, movedAt = 0): boolean {
   const row = finishRow(db, profileId, bookId);
   if (!row) return false;
+  return startsOverAt(row, movedAt, () => {
+    const files = presentFiles(db, bookId);
+    return {
+      files,
+      at: savedPoint(db, profileId, bookId),
+      asPodcast: showsAsPodcast(db, profileId, bookId),
+    };
+  });
+}
+
+/** `startsOver` from a book's rows; `read` gives those most books don't need. */
+function startsOverAt(
+  row: FinishRow,
+  movedAt: number,
+  read: () => { files: TimelineFile[]; at: FilePosition | null; asPodcast: boolean },
+): boolean {
   const again =
     row.finishedAt === null ||
     movedAt > row.finishedAt + FINISH_SETTLE_MS ||
     heardAgain({ ...row, bookPositionMs: row.bookPositionMs ?? 0 });
   if (!again) return true;
+  if (row.bookPositionMs === null) return false;
+  const { files, at, asPodcast } = read();
   // One shown as a podcast goes on to its next episode not played at the end (M157).
-  if (row.bookPositionMs === null || showsAsPodcast(db, profileId, bookId)) return false;
-  const files = presentFiles(db, bookId);
+  if (asPodcast) return false;
   const last = files.at(-1);
-  const at = savedPoint(db, profileId, bookId);
   return (
     !!last &&
     !!at &&
@@ -193,6 +227,25 @@ export function resumePoint(db: Db, profileId: string, bookId: string): FilePosi
   const saved = savedPoint(db, profileId, bookId);
   if (!saved || !startsOver(db, profileId, bookId)) return saved;
   return toFilePosition(presentFiles(db, bookId), 0);
+}
+
+/** `resumePoint` from a book's rows, for a reader of many books (`readPlayFacts`). */
+export function resumePointIn(
+  files: TimelineFile[],
+  stored: StoredPlace | undefined,
+  entry: { finishedAt: number | null; lastPlayedAt: number | null; asPodcast: boolean } | undefined,
+  durationMs: number,
+): FilePosition | null {
+  const at = savedPointIn(files, stored);
+  if (!at) return null;
+  const row: FinishRow = {
+    finishedAt: entry?.finishedAt ?? null,
+    lastPlayedAt: entry?.lastPlayedAt ?? null,
+    bookPositionMs: stored?.bookPositionMs ?? null,
+    durationMs,
+  };
+  const over = startsOverAt(row, 0, () => ({ files, at, asPodcast: entry?.asPodcast ?? false }));
+  return over ? toFilePosition(files, 0) : at;
 }
 
 // The app's save of a pause is dated a moment after the player's own, and up to 1.7 s of listening

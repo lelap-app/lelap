@@ -67,14 +67,27 @@ export function streamHeadersFor(
   hostsOf: (addonUrl: string) => string[] | null,
 ): Record<string, string> {
   const row = db.select().from(streamHeaders).where(eq(streamHeaders.bookId, bookId)).get();
-  if (!row || !isLocalAddonUrl(row.addonUrl)) return {};
-  // The book now plays from another add-on: these were never meant for it.
+  if (!row) return {};
   const book = db
     .select({ addonItem: books.addonItem })
     .from(books)
     .where(eq(books.id, bookId))
     .get();
-  if (book?.addonItem?.addonUrl !== row.addonUrl) return {};
+  return streamHeadersFrom({ ...row, playsFrom: book?.addonItem?.addonUrl ?? null }, url, hostsOf);
+}
+
+/** A streamed book's headers, still sealed, with the add-on the book plays from now. */
+export type SealedStreamHeaders = { addonUrl: string; headers: string; playsFrom: string | null };
+
+/** `streamHeadersFor` from a book's rows, for a reader of many books (`readPlayFacts`). */
+export function streamHeadersFrom(
+  row: SealedStreamHeaders | null,
+  url: string,
+  hostsOf: (addonUrl: string) => string[] | null,
+): Record<string, string> {
+  if (!row || !isLocalAddonUrl(row.addonUrl)) return {};
+  // The book now plays from another add-on: these were never meant for it.
+  if (row.playsFrom !== row.addonUrl) return {};
   const hosts = hostsOf(row.addonUrl);
   if (!hosts) return {};
   const opened = secretBox().open(row.headers);

@@ -56,6 +56,7 @@ export * from './remote';
 export * from './secrets';
 export * from './storedSecrets';
 export * from './car';
+export * from './playFacts';
 export * from './onceSettled';
 export * from './sleep';
 export * from './history';

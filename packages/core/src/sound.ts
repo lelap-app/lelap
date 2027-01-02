@@ -53,7 +53,8 @@ export function setOverrides(overrides: SoundOverrides): Partial<Record<BookSoun
   return out;
 }
 
-const pickOverrides = (row: Partial<SoundOverrides> | undefined): SoundOverrides => ({
+/** The choices in a book's or show's row; none without one. */
+export const pickOverrides = (row: Partial<SoundOverrides> | undefined): SoundOverrides => ({
   voiceEq: row?.voiceEq ?? null,
   skipSilence: row?.skipSilence ?? null,
   evenLoudness: row?.evenLoudness ?? null,

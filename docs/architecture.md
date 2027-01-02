@@ -96,6 +96,8 @@ a rising `seq`. The Library reads every book once, then only the books noted sin
 saying what it touched, so a scan, sync's apply or a writer added later can't leave a stale row.
 They are made in code by `migrateSafely`, dropped for the migrations and made again after:
 drizzle-kit rebuilds a table to change it, which would drop them or fail on them.
+What the player needs of a book (files, chapters, place, sound) is read for many books at once by
+`readPlayFacts` in `packages/core/src/playFacts.ts`; the car's shelves are about 150 books.
 
 ### Web
 

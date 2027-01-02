@@ -1,7 +1,5 @@
 // The player's state for every screen, the library version, and following a list.
 import {
-  automaticEpisodeFiles,
-  bookSound,
   carLists,
   carShelves,
   continueListening,
@@ -16,13 +14,9 @@ import {
   learnFileDuration,
   chaptersOnceMeasured,
   getSettings,
-  isLiveBook,
-  resumePoint,
-  streamMime,
   saveProgress,
   serverMove,
   isFinished,
-  episodeMarks,
   episodeStart,
   finishedSince,
   markFilesPlayed,
@@ -37,7 +31,6 @@ import {
   listenedBetween,
   recordListening,
   localFileUri,
-  trimOfBook,
   trimmedStart,
   sharedHeaders,
   isLocalAddress,
@@ -64,6 +57,8 @@ import {
   type LibraryBook,
   type ListFollow,
   onceSettled,
+  type PlayFacts,
+  readPlayFacts,
 } from '@lelap/core';
 import {
   createContext,
@@ -85,14 +80,14 @@ import { logCaught } from './diagnostics';
 import { foldHistory, logged, playPause as logPlayPause, pruneOldHistory } from './history';
 import { subscribeLanguage } from './i18n';
 import { bookReader } from './libraryBooks';
-import { pickEpisodeFile } from './episodeFiles';
+import { pickEpisodeFile, pickEpisodeFiles } from './episodeFiles';
 import { chapterImagesRead } from './podcasting';
 import * as audio from './platform/audio';
 import { profileId, setProfileId } from './profile';
 import { locateAddonBook, locatesFiles } from './addonLocate';
 import { prepareAudiobookshelfBook } from './audiobookshelf';
 import { askLocalNetwork } from './localNetwork';
-import { fileAccess } from './remote';
+import { fileAccess, type Roots, rootsOnce } from './remote';
 import { onPlacesMoved, onRootScanned } from './scan';
 import { flushScrobbles, foldServiceAccounting, trackFinished, trackPlayerState } from './scrobble';
 import { checkServerAfterError } from './serverCheck';
@@ -616,18 +611,29 @@ async function load(
   if (autoplay) await logged('play', async () => {}, undefined, bookId);
 }
 
+/** What loads made in one go share, read in a few queries; never kept, as the books change. */
+type SharedReads = { facts: Map<string, PlayFacts>; roots: Roots };
+
+const readTogether = (bookIds: string[]): SharedReads => ({
+  facts: readPlayFacts(db, profileId, bookIds),
+  roots: rootsOnce(),
+});
+
 /**
  * What the player needs for a book, at its saved place; null when it has no files here. While a
- * list plays (`following`, by default whether one does), every item hands over to the next.
+ * list plays (`following`, by default whether one does), every item hands over to the next. For
+ * many books, `readTogether` reads them all first (M126).
  */
 export function bookLoad(
   bookId: string,
   options: { fromStart?: boolean; following?: boolean; episode?: string | null } = {},
+  { facts, roots }: SharedReads = readTogether([bookId]),
 ): audio.BookLoad | null {
-  const detail = getBook(db, profileId, bookId);
-  if (!detail || detail.files.length === 0) return null;
-  const saved = resumePoint(db, profileId, bookId);
-  if (!saved) return null;
+  const known = facts.get(bookId);
+  if (!known) return null;
+  // `live` starts at what is on air (M154); `mime` tells HLS without `.m3u8`. `marks`: played
+  // episodes playing on skips, and the files the service logs at their end (M158).
+  const { detail, saved, live, mime, marks } = known;
   // One episode of a book shown as a podcast, from Up Next (M158): the files up to it, so it ends
   // and hands over with that episode, at the same indexes as the whole book.
   const alone =
@@ -638,19 +644,16 @@ export function bookLoad(
   // A finished item of a list that keeps them plays again from the top.
   const start = options.fromStart ? { index: 0, positionMs: 0 } : saved;
   const following = options.following ?? followedList(db, profileId) !== null;
-  const trim = detail.book.source === 'feed' ? trimOfBook(db, profileId, bookId) : null;
+  const trim = detail.book.source === 'feed' ? known.trim : null;
   const now = Date.now();
-  const access = detail.files.map((f) => fileAccess({ ...f, bookId }, now));
-  // A live stream (M154) starts at what is on air; its MIME type tells HLS without `.m3u8`.
-  const live = isLiveBook(db, bookId);
-  const mime = streamMime(db, bookId);
+  const access = detail.files.map((f) =>
+    fileAccess({ ...f, bookId }, now, { roots, streamHeaders: known.streamHeaders }),
+  );
   // The Android service picks an automatic episode's file by itself (M121); the web is unmetered.
   const auto =
     Platform.OS === 'android' && detail.book.source === 'feed' && detail.files.length === 1
-      ? automaticEpisodeFiles(db, profileId, bookId)
+      ? known.auto
       : null;
-  // Played episodes playing on skips, and the files the service logs at their end (M158).
-  const marks = episodeMarks(db, profileId, bookId);
   return {
     bookId,
     profileId,
@@ -691,9 +694,9 @@ export function bookLoad(
     // The player skips them, also for episodes Up Next or the car starts with the app closed.
     ...trim,
     // The book's or show's own sound (M84), for the same reason.
-    sound: setOverrides(bookSound(db, profileId, bookId).overrides),
-    ...(detail.book.source === 'feed' ? artworksOf(bookId) : {}),
-    ...serverTasksOf(detail.files),
+    sound: setOverrides(known.sound),
+    ...(detail.book.source === 'feed' ? artworksOf(known.chaptersUrl) : {}),
+    ...serverTasksOf(detail.files, roots),
     ...(marks ? { marksFiles: true, ...(marks.skipsPlayed ? { skipsPlayed: true } : {}) } : {}),
     ...(live ? { live: true, speed: 1, startIndex: 0, startPositionMs: 0, pausedAt: null } : {}),
   };
@@ -731,11 +734,12 @@ function episodeLoad(bookId: string, start: FilePosition): audio.BookLoad | null
 /** What the service asks the app for with this book, also when it is closed (M123). */
 function serverTasksOf(
   files: { rootId: string | null; downloadPath?: string | null }[],
+  roots: Roots,
 ): Pick<audio.BookLoad, 'serverPlaces' | 'locate'> {
   if (Platform.OS !== 'android') return {};
   return {
-    ...(keepsServerPlaces(files, profileId) ? { serverPlaces: true } : {}),
-    ...(locatesFiles(files) ? { locate: true } : {}),
+    ...(keepsServerPlaces(files, profileId, roots) ? { serverPlaces: true } : {}),
+    ...(locatesFiles(files, roots) ? { locate: true } : {}),
   };
 }
 
@@ -779,8 +783,8 @@ function followServerAddress(rootIds: Set<string>): Promise<void> {
  * An episode's chapter pictures for the lock screen and the car (M103) and the browser's media
  * controls (M121), when read already.
  */
-function artworksOf(bookId: string): Pick<audio.BookLoad, 'artworks'> {
-  const images = chapterImagesRead(bookId);
+function artworksOf(chaptersUrl: string | null): Pick<audio.BookLoad, 'artworks'> {
+  const images = chapterImagesRead(chaptersUrl);
   return images.length > 0
     ? { artworks: images.map((i) => ({ startMs: i.startMs, uri: i.img })) }
     : {};
@@ -896,7 +900,7 @@ async function sendQueue(): Promise<void> {
   await audio.setQueue(queue, listNext, list).catch(() => {});
 }
 
-// With 10,000 books the car's shelves take about a second of JavaScript, and a start or a scan brings
+// With 10,000 books the car's shelves take a moment of JavaScript, and a start or a scan brings
 // several changes in a row (M126): they are sent once, after the last. The service keeps the
 // shelves it has meanwhile.
 const carSync = onceSettled(() => void syncCar().catch(logCaught), {
@@ -928,20 +932,35 @@ async function syncCar(): Promise<void> {
   carProfile = profileId;
   const shelves = carShelves(db, profileId, bookReader);
   const loaded = (await audio.getState()).bookId;
-  // A book often sits on several shelves and lists; each is read once.
+  const lists = carLists(db, profileId, bookReader);
+  // An episode needs its library book before it can play; it is made here, like on first play.
+  const episodes = shelves.latestEpisodes.map(
+    (e) => e.bookId ?? episodeBook(db, e.episodeId, Date.now(), newId),
+  );
+  // Every book is read together: one by one they held the app up for about a second (M126).
+  const offered = new Set([
+    ...shelves.continueListening,
+    ...shelves.onPhone,
+    ...episodes,
+    ...shelves.upNext,
+    ...shelves.library,
+    ...lists.flatMap((list) => list.items.map((item) => item.bookId)),
+  ]);
+  // As `waitingLoad`: never for the loaded book, whose file is playing.
+  pickEpisodeFiles([...offered].filter((id) => id !== loaded));
+  const together = readTogether([...offered]);
+  // A book often sits on several shelves and lists; its load is made once.
   const read = new Map<string, audio.BookLoad | null>();
   const once = (id: string, options: { fromStart?: boolean; following: boolean }) => {
     const key = `${id}:${options.fromStart ? 1 : 0}:${options.following ? 1 : 0}`;
-    if (!read.has(key)) {
-      read.set(key, id === loaded ? bookLoad(id, options) : waitingLoad(id, options));
-    }
+    if (!read.has(key)) read.set(key, bookLoad(id, options, together));
     return read.get(key) ?? null;
   };
   // A book picked in the car plays on its own, as in the app outside a list.
   const loads = (ids: string[]) =>
     ids.map((id) => once(id, { following: false })).filter((b): b is audio.BookLoad => b !== null);
   // A list's items hand over to the next one, as when it plays in the app (M119).
-  const lists = carLists(db, profileId, bookReader).map((list) => ({
+  const carried = lists.map((list) => ({
     id: list.id,
     title: list.name,
     keepsFinished: list.keepFinished,
@@ -951,10 +970,6 @@ async function syncCar(): Promise<void> {
       .map((item) => once(item.bookId, { fromStart: item.fromStart, following: true }))
       .filter((b): b is audio.BookLoad => b !== null),
   }));
-  // An episode needs its library book before it can play; it is made here, like on first play.
-  const episodes = shelves.latestEpisodes.map(
-    (e) => e.bookId ?? episodeBook(db, e.episodeId, Date.now(), newId),
-  );
   // The add-ons this profile sees, for voice search with the app closed (M147).
   const hidden = new Set(getProfile(db, profileId)?.hiddenAddons ?? []);
   await audio
@@ -963,7 +978,7 @@ async function syncCar(): Promise<void> {
       onPhone: loads(shelves.onPhone),
       podcasts: loads(episodes),
       upNext: loads(shelves.upNext),
-      lists,
+      lists: carried,
       library: loads(shelves.library),
       episodes: [...shelves.episodes, ...episodes],
       searchCatalogs: voiceCatalogs(listAddons(db).filter((a) => !hidden.has(a.url))),

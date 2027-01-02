@@ -7,19 +7,22 @@ import { chapterTitle } from './chapterNames';
 import { bookChapters, getOwnChapters } from './ownChapters';
 import { chapterAt } from './timeline';
 
+/** What the player and the book's page need of each file. */
+export const presentFileColumns = {
+  location: bookFiles.location,
+  durationMs: bookFiles.durationMs,
+  uri: bookFiles.uri,
+  title: bookFiles.title,
+  name: bookFiles.name,
+  downloadPath: bookFiles.downloadPath,
+  rootId: bookFiles.rootId,
+  ref: bookFiles.ref,
+};
+
 /** The files of a book that are on disk, in play order. */
 export function presentFiles(db: Db, bookId: string) {
   return db
-    .select({
-      location: bookFiles.location,
-      durationMs: bookFiles.durationMs,
-      uri: bookFiles.uri,
-      title: bookFiles.title,
-      name: bookFiles.name,
-      downloadPath: bookFiles.downloadPath,
-      rootId: bookFiles.rootId,
-      ref: bookFiles.ref,
-    })
+    .select(presentFileColumns)
     .from(bookFiles)
     .where(and(eq(bookFiles.bookId, bookId), isNull(bookFiles.missingSince)))
     .orderBy(asc(bookFiles.idx))

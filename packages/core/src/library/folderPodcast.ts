@@ -624,25 +624,33 @@ export function endOfPodcastBook(
  * ones when it plays on into them (shown as a podcast), and per file whether it is played and
  * where it was left. Null for a book without per-file marks, whose files the service doesn't log.
  */
-export function episodeMarks(
-  db: Db,
-  profileId: string,
-  bookId: string,
-): {
-  skipsPlayed: boolean;
-  files: Map<string, { played: boolean; leftAtMs: number }>;
-} | null {
+export function episodeMarks(db: Db, profileId: string, bookId: string): EpisodeMarks | null {
   if (!tracksEpisodes(db, profileId, bookId)) return null;
   const { asPodcast, parts } = readEntry(db, profileId, bookId);
-  const files = new Map<string, { played: boolean; leftAtMs: number }>();
-  for (const file of presentFiles(db, bookId)) {
+  return episodeMarksIn({ asPodcast, parts }, presentFiles(db, bookId));
+}
+
+export type EpisodeMarks = {
+  skipsPlayed: boolean;
+  files: Map<string, { played: boolean; leftAtMs: number }>;
+};
+
+/** `episodeMarks` from a book's rows, for a reader of many books (`readPlayFacts`). */
+export function episodeMarksIn(
+  entry: { asPodcast: boolean; parts: PartStates | null } | undefined,
+  present: { location: string }[],
+): EpisodeMarks | null {
+  const parts = entry?.parts;
+  if (!parts) return null;
+  const files: EpisodeMarks['files'] = new Map();
+  for (const file of present) {
     const part = parts[file.location];
     files.set(file.location, {
       played: isPlayed(parts, file.location),
       leftAtMs: part && part.played === null ? part.positionMs : 0,
     });
   }
-  return { skipsPlayed: asPodcast, files };
+  return { skipsPlayed: entry.asPodcast, files };
 }
 
 /** Marks and the place as they were before a change, for Undo (M158). */

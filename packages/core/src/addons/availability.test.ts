@@ -1,7 +1,8 @@
 import type { Manifest } from '@lelap/sdk';
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { createTestDb } from '../../test/db';
+import { createPlannedDb, createTestDb } from '../../test/db';
 import { putOnServer, seedBook } from '../../test/seed';
 import type { Db } from '../db';
 import { DEFAULT_PROFILE_ID as ME } from '../profiles';
@@ -20,7 +21,7 @@ import {
   type WorkRef,
 } from './availability';
 import type { Fetcher, InstalledAddon } from './client';
-import { addStreamedBook } from './streamed';
+import { addStreamedBook, findStreamedBook } from './streamed';
 
 const addon = (name: string): InstalledAddon => {
   const manifest: Manifest = {
@@ -126,6 +127,66 @@ describe('libraryLookup', () => {
       .values({ bookId, state: 'done', bytesTotal: 1, requestedAt: 1, updatedAt: 1 })
       .run();
     expect(libraryLookup(db, ME)(work('ol:OL2W', 'Dune'))).toEqual({ kind: 'local' });
+  });
+
+  it('knows a tile’s streamed book as findStreamedBook does, reading them once', () => {
+    const { db, plans } = createPlannedDb();
+    const add = (id: string, sourceKey: string, type: 'audiobook' | 'podcast' = 'audiobook') =>
+      addStreamedBook(db, {
+        addonUrl: 'https://librivox.example/manifest.json',
+        meta: { type, id, name: id },
+        stream: { sourceKey, name: 'LibriVox', url: `https://audio.example/${sourceKey}.mp3` },
+        now: 1,
+        newId: () => `${sourceKey}-${++made}`,
+      });
+    let made = 0;
+    const save = (bookId: string) =>
+      db
+        .insert(downloads)
+        .values({ bookId, state: 'done', bytesTotal: 1, requestedAt: 1, updatedAt: 1 })
+        .onConflictDoNothing()
+        .run();
+    save(add('ol:OL1W', 'one'));
+    add('ol:OL2W', 'two');
+    // The same recording from another item: the book plays that one now.
+    save(add('ol:OL3W', 'three'));
+    add('librivox:three', 'three');
+    add('ol:OL5W', 'five', 'podcast');
+    // Two books that play the same item: the first one counts, as before.
+    const [a, b] = [add('ol:OL6W', 'six'), add('ol:OL7W', 'seven')];
+    const item = db.select().from(books).where(eq(books.id, a)).get()?.addonItem;
+    if (!item) throw new Error('A streamed book keeps its item.');
+    for (const id of [a, b]) {
+      db.update(books)
+        .set({ addonItem: { ...item, id: 'ol:OL8W' } })
+        .where(eq(books.id, id))
+        .run();
+    }
+    save(b);
+
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => `ol:OL${i}W`).concat('librivox:three');
+    const tiles = ids.map((id) => work(id, 'No such title'));
+    const downloaded = new Set(
+      db
+        .select()
+        .from(downloads)
+        .all()
+        .map((d) => d.bookId),
+    );
+    const find = libraryLookup(db, ME);
+    let answers: unknown[] = [];
+    const queries = plans(() => {
+      answers = tiles.map(find);
+    });
+    const before = tiles.map(({ type, id }) => {
+      const book = findStreamedBook(db, type, id);
+      return book !== null && downloaded.has(book) ? { kind: 'local' } : null;
+    });
+    expect(answers).toEqual(before);
+    expect(before.filter(Boolean).length).toBeGreaterThan(1);
+    const whole = queries.filter(({ plan }) => plan.some((line) => /^SCAN books/.test(line)));
+    // The library itself, and the streamed books.
+    expect(whole.length).toBeLessThanOrEqual(2);
   });
 
   it('does not count a streamed book that is not downloaded', () => {

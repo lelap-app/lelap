@@ -10,7 +10,7 @@ import { settings } from '../schema';
 import { type Fetcher, fetchMeta, type InstalledAddon } from './client';
 import { findSources, type Sources, sourceRequests, workIds } from './sources';
 import { APP_PROTOCOL_VERSION } from './revision';
-import { findStreamedBook } from './streamed';
+import { streamedBookFinder } from './streamed';
 
 /**
  * Where a catalog item can be heard from, for the badge on its cover. `local` is a file or a
@@ -44,6 +44,7 @@ export function libraryLookup(
 ): (work: WorkRef) => Availability | null {
   let index: Map<string, LibraryBook[]> | null = null;
   let downloaded: Set<string> | null = null;
+  const findStreamed = streamedBookFinder(db);
   const load = () => {
     // A book the listener hid is not one they have: wanted books ask the add-ons instead.
     index ??= indexBooks(library.read(profileId));
@@ -54,7 +55,7 @@ export function libraryLookup(
   const answers = new Map<string, Availability | null>();
   const lookup = (work: WorkRef): Availability | null => {
     const { index, downloaded } = load();
-    const streamed = findStreamedBook(db, work.type, work.id);
+    const streamed = findStreamed(work.type, work.id);
     if (streamed !== null && downloaded.has(streamed)) return { kind: 'local' };
     if (work.type !== 'audiobook') return null;
     const book = findBook(index, work.name, work.author ? [work.author] : []);
