@@ -408,3 +408,18 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   tap from the computer until its line comes. Processor time of the thread `mqt_v_js`, in
   `/proc/<pid>/task/<tid>/stat`, hardly changes with how busy the computer is. Leave about half a second
   between flings, or each one stops the last and the list hardly moves.
+
+### Round 16 (2027-01-02)
+
+- **Build:** release builds of `main` at `613eb533`, and the same with the changes below, both with
+  timers added that are not in the code, signed with a test key, on one Android 17 emulator at phone
+  size with 4 GB. The test library of 10,000 books, 13 of them on two made-up servers. Not on a real
+  phone.
+- **Changed** (#PR#): the car's shelves and the badges of Home's tiles read their
+  books together (M126, Later, with the numbers).
+- **Passed:** the shelves sent are the same before and after; they go at once when the app is left; a
+  LibriVox book streams, pauses, and stands at its place after a restart.
+- **Not tried:** a real phone, a car, a server that answers, a kids profile, and podcasts whose episodes
+  have files (the test library's have none; unit tests cover them).
+- **Notes:** Gradle doesn't see a change in `packages/core` alone and packs the old JavaScript again: add
+  `:app:createBundleReleaseJsAndAssets --rerun`, and look for a new string in the APK's bundle.

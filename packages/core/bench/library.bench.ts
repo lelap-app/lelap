@@ -8,7 +8,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createTestDb } from '../test/db';
 import { bigScan } from '../test/bigScan';
 import { seedBigLibrary } from '../src/bigLibrary';
-import { carShelves } from '../src/car';
+import { libraryLookup } from '../src/addons/availability';
+import { carLists, carShelves } from '../src/car';
 import { type ChunkStore, ChunkedFile } from '../src/chunkedFile';
 import { listDownloads } from '../src/downloads';
 import { indexBooks } from '../src/importers/match';
@@ -20,7 +21,12 @@ import { libraryBooks } from '../src/library/bookChanges';
 import { groupIntoBooks } from '../src/library/group';
 import { applyScan, filesNeedingTags, listRoots, localRoot, upsertRoot } from '../src/library/scan';
 import { listPlaylistsWithCounts, listTags } from '../src/organise';
-import { listEpisodes, listSubscriptions } from '../src/podcasts/repository';
+import { readPlayFacts } from '../src/playFacts';
+import {
+  listEpisodes,
+  listSubscriptions,
+  newestUnfinishedEpisodes,
+} from '../src/podcasts/repository';
 import { DEFAULT_PROFILE_ID as ME } from '../src/profiles';
 import * as schema from '../src/schema';
 import { saveProgress } from '../src/progress';
@@ -180,11 +186,34 @@ describe('10,000 books, 500 podcasts', () => {
       15,
     );
     measure('  continueListening', () => continueListening(db, ME));
+    // New after each library change (`useAvailability`); none of these is in the library.
+    const reader = libraryBooks(db);
+    libraryLookup(db, ME, reader)({ type: 'audiobook', id: 'ol:OL0W', name: 'None' });
+    measure(
+      '  badges of 20 tiles',
+      () => {
+        const find = libraryLookup(db, ME, reader);
+        for (let i = 0; i < 20; i++) find({ type: 'audiobook', id: `ol:OL${i}W`, name: `No ${i}` });
+      },
+      15,
+      10,
+    );
   });
 
   it('Android Auto', () => {
     // Sent to the playback service whenever the library changes, at start several times.
     measure('carShelves', () => carShelves(db, ME), 5, 240);
+    const reader = libraryBooks(db);
+    measure('  with the library read already', () => carShelves(db, ME, reader), 15, 30);
+    measure('  newest episode of 500 shows', () => newestUnfinishedEpisodes(db, ME), 15, 10);
+    const shelves = carShelves(db, ME, reader);
+    const offered = [
+      ...shelves.continueListening,
+      ...shelves.onPhone,
+      ...shelves.library,
+      ...carLists(db, ME, reader).flatMap((list) => list.items.map((item) => item.bookId)),
+    ];
+    measure('  what the player needs of their books', () => readPlayFacts(db, ME, offered), 15, 35);
   });
 
   it('Podcasts', () => {
