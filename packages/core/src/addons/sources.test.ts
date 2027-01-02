@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../../test/db';
 import type { Db } from '../db';
-import { DEFAULT_PROFILE_ID as ME } from '../profiles';
+import { createProfile, DEFAULT_PROFILE_ID as ME } from '../profiles';
 import { getSettings } from '../settings';
 import type { Fetcher, FoundStream, InstalledAddon } from './client';
 import {
   addonLabels,
   bookSourceChoice,
+  chooseOwnCopy,
   findSources,
   getSourceChoice,
+  ownCopyOrSource,
   pickSource,
   setSourceChoice,
   sourceLabel,
@@ -190,6 +192,52 @@ describe('choosing a source', () => {
     expect(getSourceChoice(db, ME, 'audiobook', 'ol:OL2W')).toBeNull();
     // Ordinary settings are unaffected.
     expect(Object.keys(getSettings(db, ME))).not.toContain('source:audiobook:ol:OL1W');
+  });
+
+  it('remembers the own copy over the source picked before, and keeps that source', () => {
+    const id = 'ol:OL1W';
+    // Without a picked source the own copy plays anyway: nothing to remember.
+    expect(chooseOwnCopy(db, ME, 'audiobook', id, 1)).toBeNull();
+    expect(getSourceChoice(db, ME, 'audiobook', id)).toBeNull();
+
+    const picked = { addonUrl: server.url, sourceKey: 'a' };
+    const pat = createProfile(db, { name: 'Pat', avatar: null, kids: false }, 1, () => 'pat');
+    setSourceChoice(db, ME, 'audiobook', id, picked, 2);
+    setSourceChoice(db, pat, 'audiobook', id, picked, 2);
+    expect(chooseOwnCopy(db, ME, 'audiobook', id, 3)).toEqual({ ...picked, own: true });
+    expect(getSourceChoice(db, ME, 'audiobook', id)).toEqual({ ...picked, own: true });
+    expect(getSourceChoice(db, pat, 'audiobook', id)).toEqual(picked);
+    // Once the copy is unlinked, the page still knows which source it was.
+    expect(pickSource(found, [getSourceChoice(db, ME, 'audiobook', id)])).toBe(2);
+
+    setSourceChoice(db, ME, 'audiobook', id, picked, 4);
+    expect(getSourceChoice(db, ME, 'audiobook', id)).toEqual(picked);
+  });
+
+  it('opens on the own copy unless the source picked last can play', () => {
+    const choice = { addonUrl: server.url, sourceKey: 'a' };
+    const settled = { found, looking: false, recording: null };
+    expect(ownCopyOrSource({ ...settled, choice: null })).toBe('own');
+    expect(ownCopyOrSource({ ...settled, choice: { ...choice, own: true } })).toBe('own');
+    expect(ownCopyOrSource({ ...settled, choice })).toBe('source');
+    // Gone from its add-on, or the add-on itself is gone.
+    expect(ownCopyOrSource({ ...settled, choice: { ...choice, sourceKey: 'gone' } })).toBe('own');
+    expect(ownCopyOrSource({ ...settled, choice, found: found.slice(0, 2) })).toBe('own');
+    expect(ownCopyOrSource({ ...settled, choice, found: [] })).toBe('own');
+  });
+
+  it('waits for the add-ons only for a recording the library has not got', () => {
+    const choice = { addonUrl: server.url, sourceKey: 'a' };
+    const asking = { found: [], looking: true };
+    const streamed = { downloaded: false };
+    const downloaded = { downloaded: true };
+    expect(ownCopyOrSource({ ...asking, choice: null, recording: null })).toBe('own');
+    expect(ownCopyOrSource({ ...asking, choice, recording: null })).toBe('wait');
+    expect(ownCopyOrSource({ ...asking, choice, recording: streamed })).toBe('source');
+    // Offline no add-on answers: only a downloaded recording still plays.
+    const offline = { found: [], looking: false };
+    expect(ownCopyOrSource({ ...offline, choice, recording: streamed })).toBe('own');
+    expect(ownCopyOrSource({ ...offline, choice, recording: downloaded })).toBe('source');
   });
 
   it('reads the source a library book plays', () => {

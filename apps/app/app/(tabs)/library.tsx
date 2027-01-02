@@ -1,5 +1,6 @@
 // The Library tab: every book on this device and from the listener's servers, in groups.
 import {
+  canChooseFolder,
   createPlaylist,
   getSettings,
   groupByProgress,
@@ -208,6 +209,7 @@ export default function LibraryScreen() {
   // (each start) stays out of sight.
   const [pulled, setPulled] = useState(false);
   const [lostFolder, setLostFolder] = useState(false);
+  const mayChoose = canChooseFolder(db, profileId);
   // The Hidden view (M77): only the books this profile hid, to bring back.
   const [showHidden, setShowHidden] = useState(false);
 
@@ -565,7 +567,7 @@ export default function LibraryScreen() {
         contentContainerStyle={{ paddingTop: 4, paddingBottom: 24 }}
         ListHeaderComponent={
           <View className="gap-4 pb-2">
-            {!root && LOCAL_FOLDERS && !activeProfile()?.kids && (
+            {!root && LOCAL_FOLDERS && mayChoose && (
               <Pressable
                 onPress={() => void pick()}
                 accessibilityRole="button"
@@ -580,13 +582,16 @@ export default function LibraryScreen() {
             {lostFolder && (
               <Pressable
                 onPress={() => void pick()}
-                accessibilityRole="button"
+                disabled={!mayChoose}
+                accessibilityRole={mayChoose ? 'button' : undefined}
                 className="mx-4 rounded-lg border border-danger p-3"
               >
                 <Text className="text-danger">
                   {t('Lelap can no longer read your audiobooks folder.')}
                 </Text>
-                <Text className="mt-1 font-semibold text-paper">{t('Choose folder')}</Text>
+                <Text className="mt-1 font-semibold text-paper">
+                  {mayChoose ? t('Choose folder') : t('Ask a grown-up to choose the folder again.')}
+                </Text>
               </Pressable>
             )}
             {scanning !== null && scanning.total > 0 && (

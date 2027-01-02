@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestDb } from '../test/db';
 import { seedBook } from '../test/seed';
-import { addToShelf, kidCanSee, removeFromShelf, shelfBookIds } from './kids';
+import { addToShelf, canChooseFolder, kidCanSee, removeFromShelf, shelfBookIds } from './kids';
 import {
   continueListening,
   listAllBooks,
@@ -11,7 +11,7 @@ import {
   setFinished,
 } from './library/queries';
 import { createPlaylist, listPlaylists } from './organise';
-import { createProfile } from './profiles';
+import { createProfile, updateProfile } from './profiles';
 import { saveProgress } from './progress';
 
 let n = 0;
@@ -49,6 +49,16 @@ describe('kids profile', () => {
 
     removeFromShelf(db, kid, story, 6);
     expect(listBooks(db, kid, 'title')).toEqual([]);
+  });
+
+  it('only a grown-up chooses the audiobooks folder, which is everyone’s', () => {
+    const db = createTestDb();
+    const adult = createProfile(db, { name: 'Pat', avatar: null, kids: false }, 1, newId);
+    const kid = createProfile(db, { name: 'Ida', avatar: null, kids: true }, 1, newId);
+    expect(canChooseFolder(db, adult)).toBe(true);
+    expect(canChooseFolder(db, kid)).toBe(false);
+    updateProfile(db, kid, { kids: false }, 2);
+    expect(canChooseFolder(db, kid)).toBe(true);
   });
 
   it('grown-ups see everything', () => {

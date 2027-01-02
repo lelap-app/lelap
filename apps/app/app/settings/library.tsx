@@ -1,5 +1,6 @@
 // Settings → Library and sources: the audiobooks folder, servers, add-ons and Home's suggestions.
 import {
+  canChooseFolder,
   listRoots,
   localRoot,
   type RemoteSource,
@@ -22,7 +23,7 @@ import { t } from '../../src/i18n';
 import { askLocalNetwork, useNeedsLocalNetwork } from '../../src/localNetwork';
 import { LOCAL_FOLDERS } from '../../src/platform/library';
 import { useLibrary } from '../../src/player';
-import { activeProfile } from '../../src/profile';
+import { activeProfile, profileId } from '../../src/profile';
 import { closeSandbox } from '../../src/sandbox';
 import { chooseFolder, scanLibrary, scanProblem } from '../../src/scan';
 import { LinkRow, Row, SectionHeader, SettingsPage } from '../../src/settings/rows';
@@ -38,6 +39,7 @@ export default function LibrarySettings() {
   const { version, refresh } = useLibrary();
   const { settings, update } = useSettingsState();
   const me = activeProfile();
+  const mayChoose = canChooseFolder(db, profileId);
   const [scanning, setScanning] = useState(false);
   // `version` is the signal to re-read the database.
   const root = useMemo(() => localRoot(db), [version]);
@@ -49,7 +51,14 @@ export default function LibrarySettings() {
     setScanning(true);
     try {
       const result = await scanLibrary();
-      if ('error' in result) showAlert(t('Cannot read the folder'), t('Choose the folder again.'));
+      if ('error' in result) {
+        showAlert(
+          t('Cannot read the folder'),
+          mayChoose
+            ? t('Choose the folder again.')
+            : t('Ask a grown-up to choose the folder again.'),
+        );
+      }
     } catch (error) {
       showAlert(t('Scan failed'), error instanceof Error ? error.message : String(error));
     } finally {
@@ -64,21 +73,23 @@ export default function LibrarySettings() {
         <>
           <SectionHeader text={t('Library')} />
           <Row label={t('Audiobooks folder')} detail={root?.name ?? t('Not chosen')}>
-            <TextButton
-              text={t('Change')}
-              onPress={() =>
-                void chooseFolder().then(
-                  async (ok) => {
-                    if (ok) await rescan();
-                  },
-                  (error: unknown) =>
-                    showAlert(
-                      t('Cannot open the folder'),
-                      error instanceof Error ? error.message : String(error),
-                    ),
-                )
-              }
-            />
+            {mayChoose && (
+              <TextButton
+                text={t('Change')}
+                onPress={() =>
+                  void chooseFolder().then(
+                    async (ok) => {
+                      if (ok) await rescan();
+                    },
+                    (error: unknown) =>
+                      showAlert(
+                        t('Cannot open the folder'),
+                        error instanceof Error ? error.message : String(error),
+                      ),
+                  )
+                }
+              />
+            )}
           </Row>
           <Row label={t('Look for new and changed files')}>
             <TextButton
