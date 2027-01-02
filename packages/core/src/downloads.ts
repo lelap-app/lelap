@@ -524,3 +524,18 @@ export function downloadSnapshot(db: Db, bookId: string): Meta | null {
       ?.meta ?? null
   );
 }
+
+/** What the Android app's worker says when the folder chosen for downloads can't be used. */
+export const FOLDER_ERRORS = [
+  'The download folder can’t be reached. Put the SD card back, or choose another folder in Settings.',
+  'Lelap may no longer use the folder. Choose it again in Settings.',
+] as const;
+
+/**
+ * Whether a download failed for its folder, which only a grown-up can put right (M37). `isLineOf`
+ * tells whether a kept error is this English text in the language it was written in.
+ */
+export const isFolderError = (
+  error: string,
+  isLineOf: (line: string, text: string) => boolean,
+): boolean => FOLDER_ERRORS.some((text) => isLineOf(error, text));

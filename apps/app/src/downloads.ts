@@ -1,5 +1,5 @@
 // Downloads of streamed books: starting, deleting and their Wi-Fi and charging rules.
-import { t } from './i18n';
+import { isLineOf, t } from './i18n';
 import {
   applyDownloadStatuses,
   canChooseFolder,
@@ -8,6 +8,7 @@ import {
   getDownload,
   getSettings,
   hasRoomFor,
+  isFolderError,
   isLocalAddress,
   keepSavedParts,
   listDownloads,
@@ -304,6 +305,18 @@ export async function resetDownloadFolder(): Promise<void> {
   await queryClient.invalidateQueries({ queryKey: LOCATION_KEY });
 }
 
+const askGrownUp = () =>
+  `${t('Lelap can’t use the download folder.')} ${t('Ask a grown-up to choose the folder again.')}`;
+
+/**
+ * Why a download failed, for who looks now: a kids profile, which can't choose the folder, is told
+ * to ask a grown-up. The error itself is kept as the worker wrote it, as downloads are shared.
+ */
+export function downloadError(error: string | null): string | null {
+  if (error === null || canChooseFolder(db, profileId)) return error;
+  return isFolderError(error, isLineOf) ? askGrownUp() : error;
+}
+
 /** How the download folder reads in Settings. */
 export function describeLocation(location: native.DownloadLocation): string {
   const path = location.path ?? '';
@@ -318,6 +331,7 @@ export function describeLocation(location: native.DownloadLocation): string {
           ? t('{path} on the phone.', { path })
           : t('The top of the phone’s storage.');
   if (!location.available) {
+    if (!canChooseFolder(db, profileId)) return `${where} ${askGrownUp()}`;
     return `${where} ${t('It can’t be reached. Put the SD card back, or choose another folder.')}`;
   }
   if (location.waiting === 0) return where;
@@ -328,7 +342,7 @@ export function describeLocation(location: native.DownloadLocation): string {
         : t('Moving downloads: {n} left.', { n: location.waiting });
     return `${where} ${left}`;
   }
-  return `${where} ${location.error ?? t('Some downloads are still in the old folder.')}`;
+  return `${where} ${downloadError(location.error) ?? t('Some downloads are still in the old folder.')}`;
 }
 
 /** Keeps downloads folded in while the app runs and when it returns to the foreground. */
@@ -389,7 +403,11 @@ export function describeDownload(
     };
   }
   if (entry.state === 'failed') {
-    return { label: entry.error ?? t('The download failed.'), progress: null, failed: true };
+    return {
+      label: downloadError(entry.error) ?? t('The download failed.'),
+      progress: null,
+      failed: true,
+    };
   }
   if (status?.state === 'running') {
     const total = status.bytesTotal || entry.bytesTotal;

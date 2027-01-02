@@ -64,6 +64,10 @@ export function t(text: string, vars?: Record<string, string | number>): string 
   );
 }
 
+/** Whether `line`, kept from an earlier moment, is `text` in any language Lelap has. */
+export const isLineOf = (line: string, text: string): boolean =>
+  line === text || Object.values(CATALOGS).some((catalog) => catalog[text] === line);
+
 // Untitled chapters are saved empty and named where they show, in the language current then.
 setChapterNames({
   chapter: (n) => t('Chapter {n}', { n }),

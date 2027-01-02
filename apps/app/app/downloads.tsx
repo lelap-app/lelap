@@ -18,6 +18,7 @@ import {
   cancelDownload,
   deleteDownload,
   describeDownload,
+  downloadError,
   lacksNewParts,
   startDownload,
   useDownloadStatuses,
@@ -103,7 +104,7 @@ export default function DownloadsScreen() {
             { text: t('Try again'), onPress: () => act(() => startDownload(entry.bookId, null)) },
           ]
         : [remove];
-    showAlert(entry.title, entry.error ?? undefined, [
+    showAlert(entry.title, downloadError(entry.error) ?? undefined, [
       { text: t('Close'), style: 'cancel' },
       ...buttons,
     ]);
