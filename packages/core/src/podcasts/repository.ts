@@ -1,5 +1,6 @@
 // Podcasts and episodes in the database: saving feeds, subscribing and reading.
 import { and, desc, eq, isNotNull, isNull, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 
 import type { Db } from '../db';
 import type { StoredChapter } from '../schema';
@@ -394,33 +395,26 @@ export function newestUnfinishedEpisodes(
   db: Db,
   profileId: string,
 ): { id: string; bookId: string | null; publishedAt: number | null }[] {
-  const newest = new Map<
-    string,
-    { id: string; bookId: string | null; publishedAt: number | null }
-  >();
-  const rows = db
-    .select({
-      id: episodes.id,
-      podcastId: episodes.podcastId,
-      bookId: episodes.bookId,
-      publishedAt: episodes.publishedAt,
-    })
-    .from(episodes)
-    .innerJoin(
-      subscriptions,
-      and(eq(subscriptions.podcastId, episodes.podcastId), eq(subscriptions.profileId, profileId)),
-    )
+  // One look in the index per show: going through 20,000 episodes for 500 held the app up (M126).
+  const one = alias(episodes, 'one');
+  const newest = db
+    .select({ id: one.id })
+    .from(one)
     .leftJoin(
       libraryEntries,
-      and(eq(libraryEntries.bookId, episodes.bookId), eq(libraryEntries.profileId, profileId)),
+      and(eq(libraryEntries.bookId, one.bookId), eq(libraryEntries.profileId, profileId)),
     )
-    .where(isNull(libraryEntries.finishedAt))
-    .orderBy(episodes.podcastId, desc(episodes.publishedAt))
+    .where(and(eq(one.podcastId, subscriptions.podcastId), isNull(libraryEntries.finishedAt)))
+    // Of two with the same date, the one stored first.
+    .orderBy(desc(one.publishedAt), sql`${one}.rowid`)
+    .limit(1);
+  return db
+    .select({ id: episodes.id, bookId: episodes.bookId, publishedAt: episodes.publishedAt })
+    .from(subscriptions)
+    .innerJoin(episodes, sql`${episodes.id} = ${newest}`)
+    .where(eq(subscriptions.profileId, profileId))
+    .orderBy(subscriptions.podcastId)
     .all();
-  for (const { podcastId, ...episode } of rows) {
-    if (!newest.has(podcastId)) newest.set(podcastId, episode);
-  }
-  return [...newest.values()];
 }
 
 export function getSubscription(db: Db, profileId: string, podcastId: string): Subscription | null {
