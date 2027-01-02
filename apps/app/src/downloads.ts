@@ -2,6 +2,7 @@
 import { t } from './i18n';
 import {
   applyDownloadStatuses,
+  canChooseFolder,
   type DownloadEntry,
   downloadFailureEvent,
   getDownload,
@@ -285,8 +286,12 @@ export function useDownloadLocation(): native.DownloadLocation | undefined {
   return query.data;
 }
 
-/** Android's folder picker for downloads; the ones already made move there in the background. */
+/**
+ * Android's folder picker for downloads; the ones already made move there in the background. Does
+ * nothing in a kids profile, whose Settings don't offer it.
+ */
 export async function chooseDownloadFolder(): Promise<void> {
+  if (!canChooseFolder(db, profileId)) return;
   if (await native.chooseLocation()) {
     await queryClient.invalidateQueries({ queryKey: LOCATION_KEY });
   }
@@ -294,6 +299,7 @@ export async function chooseDownloadFolder(): Promise<void> {
 
 /** Downloads go back inside Lelap; the ones in the chosen folder move back too. */
 export async function resetDownloadFolder(): Promise<void> {
+  if (!canChooseFolder(db, profileId)) return;
   await native.resetLocation();
   await queryClient.invalidateQueries({ queryKey: LOCATION_KEY });
 }
