@@ -2,6 +2,7 @@
 import { normalizeIds } from '@lelap/sdk';
 import { and, asc, eq, gt, inArray, like, lte } from 'drizzle-orm';
 
+import type { SourceChoice } from '../addons/sources';
 import type { Db } from '../db';
 import type { IdGenerator } from '../ids';
 import { BIG_LIBRARY_PREFIX } from '../bigLibrary';
@@ -61,7 +62,7 @@ const webCover = (url: string | null): string | null =>
   typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null;
 
 /** A stored or received source choice, checked: it is only data. */
-function sourceChoiceOf(value: unknown): { addonUrl: string; sourceKey: string } | null {
+function sourceChoiceOf(value: unknown): SourceChoice | null {
   let parsed: unknown = value;
   if (typeof value === 'string') {
     try {
@@ -71,9 +72,14 @@ function sourceChoiceOf(value: unknown): { addonUrl: string; sourceKey: string }
     }
   }
   if (typeof parsed !== 'object' || parsed === null) return null;
-  const { addonUrl, sourceKey } = parsed as { addonUrl?: unknown; sourceKey?: unknown };
+  const { addonUrl, sourceKey, own } = parsed as {
+    addonUrl?: unknown;
+    sourceKey?: unknown;
+    own?: unknown;
+  };
   if (!isText(addonUrl) || !/^https?:\/\//.test(addonUrl) || !isText(sourceKey, 1024)) return null;
-  return { addonUrl, sourceKey };
+  // A version before `own` drops it, and opens on the own copy anyway.
+  return { addonUrl, sourceKey, ...(own === true ? { own } : {}) };
 }
 
 /** Settings that follow the listener between devices; download rules stay with each device. */

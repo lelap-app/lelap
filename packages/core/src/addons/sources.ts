@@ -162,8 +162,11 @@ export function addonLabels(addons: InstalledAddon[]): string[] {
   });
 }
 
-/** What sets a source apart from the others: the add-on and the stream's key. */
-export type SourceChoice = { addonUrl: string; sourceKey: string };
+/**
+ * What sets a source apart from the others: the add-on and the stream's key. `own`: the listener
+ * went back to their own copy since (M56), so that plays while there is one.
+ */
+export type SourceChoice = { addonUrl: string; sourceKey: string; own?: true };
 
 const sourceId = (found: FoundStream) => `${found.addon.url}\n${found.stream.sourceKey}`;
 
@@ -183,6 +186,29 @@ export function pickSource(found: FoundStream[], choices: (SourceChoice | null)[
     if (index >= 0) return index;
   }
   return 0;
+}
+
+/**
+ * What a work's page opens on when the library has the listener's own copy (M56): the copy, unless
+ * the source they picked last (`choice`) can play. `recording` is the library's book of that
+ * source, if it was played before; `wait` while the add-ons still have to say (`looking`).
+ */
+export function ownCopyOrSource({
+  choice,
+  found,
+  looking,
+  recording,
+}: {
+  choice: SourceChoice | null;
+  found: FoundStream[];
+  looking: boolean;
+  recording: { downloaded: boolean } | null;
+}): 'own' | 'source' | 'wait' {
+  if (!choice || choice.own) return 'own';
+  if (found.some((f) => matches(f, choice))) return 'source';
+  if (looking) return recording ? 'source' : 'wait';
+  // Offline nothing is found, and a downloaded recording plays all the same.
+  return found.length === 0 && recording?.downloaded ? 'source' : 'own';
 }
 
 // Kept in the settings table under keys `getSettings` ignores, so the choice needs no migration.
@@ -213,6 +239,7 @@ export function getSourceChoice(
       return {
         addonUrl: (value as SourceChoice).addonUrl,
         sourceKey: (value as SourceChoice).sourceKey,
+        ...((value as SourceChoice).own === true ? { own: true } : {}),
       };
   } catch {
     // An unreadable row counts as no choice.
@@ -229,7 +256,8 @@ export function setSourceChoice(
   choice: SourceChoice,
   now: number,
 ): void {
-  const value = JSON.stringify({ addonUrl: choice.addonUrl, sourceKey: choice.sourceKey });
+  const { addonUrl, sourceKey, own } = choice;
+  const value = JSON.stringify({ addonUrl, sourceKey, ...(own ? { own } : {}) });
   db.insert(settings)
     .values({ profileId, key: choiceKey(type, id), value, updatedAt: now })
     .onConflictDoUpdate({
@@ -237,6 +265,24 @@ export function setSourceChoice(
       set: { value, updatedAt: now },
     })
     .run();
+}
+
+/**
+ * Remembers that this profile went back to its own copy of a work, and returns the choice as it is
+ * now. Without a source picked before there is nothing to remember: the copy plays by itself.
+ */
+export function chooseOwnCopy(
+  db: Db,
+  profileId: string,
+  type: string,
+  id: string,
+  now: number,
+): SourceChoice | null {
+  const before = getSourceChoice(db, profileId, type, id);
+  if (!before || before.own) return before;
+  const choice: SourceChoice = { ...before, own: true };
+  setSourceChoice(db, profileId, type, id, choice, now);
+  return choice;
 }
 
 /** The source a library book plays, as a choice. */

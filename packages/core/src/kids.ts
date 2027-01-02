@@ -23,6 +23,10 @@ export function isKidsProfile(db: Db, profileId: string): boolean {
   );
 }
 
+/** The audiobooks folder is everyone's on the phone, so only a grown-up chooses it. */
+export const canChooseFolder = (db: Db, profileId: string): boolean =>
+  !isKidsProfile(db, profileId);
+
 function shelfKeys(db: Db, kidProfileId: string): string[] {
   return (
     db

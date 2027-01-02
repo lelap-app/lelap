@@ -2,6 +2,7 @@
 import {
   bookFraction,
   bookSourceChoice,
+  chooseOwnCopy,
   chosenEdition,
   copyKey,
   downloadAllowed,
@@ -18,6 +19,7 @@ import {
   getSourceChoice,
   knownTotal,
   orderStreams,
+  ownCopyOrSource,
   streamPreferences,
   linkBook,
   type LinkableWork,
@@ -139,8 +141,6 @@ export function ItemPage({
   const [allParts, setAllParts] = useState(false);
   const [allEditions, setAllEditions] = useState(false);
   const [starting, setStarting] = useState(false);
-  // The listener's own copy plays unless they pick an add-on's source instead.
-  const [ownPicked, setOwnPicked] = useState(true);
 
   const meta = useQuery(queries.meta(addons, type, id));
   // Its tiles show the rating this page shows (M102).
@@ -228,23 +228,38 @@ export function ItemPage({
   );
   const own = yourCopy && yourCopy.how !== 'offer' ? yourCopy : null;
   const offer = yourCopy?.how === 'offer' ? yourCopy : null;
-  const playingOwn = own !== null && ownPicked;
+  // The own copy plays unless the source picked last, here or on an earlier visit, still can.
+  const choice = picked ?? remembered[0] ?? null;
+  const pickedBook = useMemo(() => {
+    const bookId = choice && !choice.own ? findBookBySource(db, choice.sourceKey) : null;
+    return bookId ? (getBook(db, profileId, bookId)?.book ?? null) : null;
+  }, [choice, version]);
+  const opensOn = own
+    ? ownCopyOrSource({
+        choice,
+        found,
+        // Paused is offline in a browser: no answer comes.
+        looking: sources.isPending && sources.fetchStatus !== 'paused',
+        recording: pickedBook,
+      })
+    : 'source';
+  const playingOwn = own !== null && opensOn === 'own';
   const stream = playingOwn ? undefined : found[chosen];
 
   const choose = (f: FoundStream) => {
     const choice = { addonUrl: f.addon.url, sourceKey: f.stream.sourceKey };
-    setOwnPicked(false);
     setPicked(choice);
     setSourceChoice(db, profileId, type, id, choice, Date.now());
   };
+  const chooseOwn = () => setPicked(chooseOwnCopy(db, profileId, type, id, Date.now()));
   const confirm = (yes: boolean) => {
     if (!linkable || !offer) return;
     // The work's series comes along; its title and cover don't, so the book keeps its own.
     if (yes) {
       const series = formatSeries(meta.data?.meta.series);
       linkBook(db, offer.bookId, linkable, Date.now(), null, series);
+      chooseOwn();
     } else rejectLink(db, offer.bookId, linkable, Date.now());
-    setOwnPicked(true);
     refresh();
   };
   const unlink = () => {
@@ -255,7 +270,8 @@ export function ItemPage({
 
   // The book in the library for the chosen recording, else for this item.
   // `version` is the signal to re-read the database.
-  const sourceKey = stream?.stream.sourceKey;
+  const sourceKey =
+    stream?.stream.sourceKey ?? (own && !playingOwn ? choice?.sourceKey : undefined);
   const ownId = playingOwn ? own.bookId : null;
   const saved = useMemo(() => {
     const bookId =
@@ -338,7 +354,7 @@ export function ItemPage({
   const metaBadges = useMetaBadges(saved ? undefined : item, 220);
   const badges = saved ? bookBadges : metaBadges;
   const canPlay = (item !== undefined && stream !== undefined) || saved !== null;
-  const looking = (meta.isPending || sources.isPending) && !saved;
+  const looking = opensOn === 'wait' || ((meta.isPending || sources.isPending) && !saved);
   const noAudio = !saved && !own && sources.isSuccess && found.length === 0;
   const sourceCount = found.length + (own ? 1 : 0);
   const language = item?.language ? languageName(item.language) : null;
@@ -468,7 +484,7 @@ export function ItemPage({
             <Button
               text={looking ? t('Looking for audio…') : playLabel}
               onPress={() => void play()}
-              disabled={!canPlay || preparing.waiting !== null}
+              disabled={!canPlay || opensOn === 'wait' || preparing.waiting !== null}
               busy={starting}
             />
           )}
@@ -512,7 +528,7 @@ export function ItemPage({
                   selected={playingOwn}
                   label={t('Your copy')}
                   details={[own.title, own.author].filter(Boolean).join(' · ')}
-                  onPress={() => setOwnPicked(true)}
+                  onPress={chooseOwn}
                 />
               )}
               {rows.map((row) => {

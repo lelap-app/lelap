@@ -11,6 +11,7 @@ import {
   applyWaiting,
   sameAddonCode,
   applyScan,
+  canChooseFolder,
   audiobookshelfMe,
   audiobookshelfScan,
   isLoginRefused,
@@ -68,6 +69,7 @@ import { currentLocalNetworkAccess, isLocalServer, markNeedsLocalNetwork } from 
 import { listNetServer } from './netServers';
 import { withLogin } from './jellyfin';
 import { copyTo, NETFS_ERRORS } from './platform/netfs';
+import { profileId } from './profile';
 import { fileAccess } from './remote';
 import { forgetServerPlaceParts } from './serverPlaces';
 import { saveWebCover } from './webCovers';
@@ -549,8 +551,12 @@ async function scanAddonSource(
   return addonLibraryScan(root.location, response, addonSourceHosts(manifest, remote.settings));
 }
 
-/** Lets the user choose the library folder. Returns false when they cancel. */
+/**
+ * Lets the user choose the library folder. Returns false when they cancel, and in a kids profile,
+ * whose screens don't offer it.
+ */
 export async function chooseFolder(): Promise<boolean> {
+  if (!canChooseFolder(db, profileId)) return false;
   const folder = await pickFolder();
   if (!folder) return false;
   upsertRoot(db, folder, Date.now(), newId);

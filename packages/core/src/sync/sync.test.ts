@@ -39,7 +39,7 @@ import {
 import { DEFAULT_PROFILE_ID as ME } from '../profiles';
 import { saveProgress } from '../progress';
 import { books, ownChapters, settings, subscriptions, syncState } from '../schema';
-import { getSourceChoice, setSourceChoice } from '../addons/sources';
+import { chooseOwnCopy, getSourceChoice, setSourceChoice } from '../addons/sources';
 import { getSettings, setSetting } from '../settings';
 import { addToUpNext, listUpNext } from '../upNext';
 import {
@@ -492,6 +492,25 @@ describe('sync between two devices', () => {
     await syncNow(phone, server, random, 310, newId);
     await syncNow(laptop, server, random, 320, newId);
     expect(there()).toMatchObject({ finishedAt: null, bookPositionMs: 9_000 });
+  });
+
+  it('carries going back to the own copy, with the source picked before it', async () => {
+    const choice = { addonUrl: 'https://addon.example/manifest.json', sourceKey: 'garden:128kb' };
+    const there = () => getSourceChoice(laptop, ME, 'audiobook', 'ol:OL1W');
+    setSourceChoice(phone, ME, 'audiobook', 'ol:OL1W', choice, 30);
+    await syncNow(phone, server, random, 100, newId);
+    await syncNow(laptop, server, random, 110, newId);
+    expect(there()).toEqual(choice);
+
+    chooseOwnCopy(phone, ME, 'audiobook', 'ol:OL1W', 120);
+    await syncNow(phone, server, random, 130, newId);
+    await syncNow(laptop, server, random, 140, newId);
+    expect(there()).toEqual({ ...choice, own: true });
+
+    // Anything but `true` is no word on the own copy.
+    const op = { type: 'source', profile: ME, key: 'audiobook:ol:OL1W', at: 150 };
+    applyOps(laptop, [{ ...op, data: { ...choice, own: 'yes' } } as unknown as Op], 160, newId);
+    expect(there()).toEqual(choice);
   });
 
   it('carries the source picked for a work, checked, and old versions skip it', async () => {

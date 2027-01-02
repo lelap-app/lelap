@@ -423,3 +423,17 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
   have files (the test library's have none; unit tests cover them).
 - **Notes:** Gradle doesn't see a change in `packages/core` alone and packs the old JavaScript again: add
   `:app:createBundleReleaseJsAndAssets --rerun`, and look for a new string in the APK's bundle.
+
+### Round 17 (2027-01-02)
+
+- **Build:** a release build of the changes below, signed with a test key, on an Android 17 emulator at
+  phone size. Not on a real phone.
+- **Changed** (#510): a book's page opens on the source picked last (M56), and a kids profile can't
+  choose the audiobooks folder (M37).
+- **Passed:** with a book of tones linked to The Secret Garden, a LibriVox recording picked on its page
+  was still chosen after leaving the page and after a restart, and played. “Your copy” picked again was
+  kept the same way. With that recording gone, and with the add-on gone, the page opened on the copy.
+  A kids profile saw the folder's name without “Change”; with the folder gone it was told to ask a
+  grown-up, and a tap on that card did nothing. A grown-up still had both buttons.
+- **Not tried:** sync between two devices, a downloaded recording with no answer from the add-ons, and a
+  slow add-on (unit tests cover their rules), the web app, and TalkBack.
