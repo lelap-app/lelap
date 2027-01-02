@@ -428,7 +428,7 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
 
 - **Build:** a release build of the changes below, signed with a test key, on an Android 17 emulator at
   phone size. Not on a real phone.
-- **Changed** (#PR#): a book's page opens on the source picked last (M56), and a kids profile can't
+- **Changed** (#510): a book's page opens on the source picked last (M56), and a kids profile can't
   choose the audiobooks folder (M37).
 - **Passed:** with a book of tones linked to The Secret Garden, a LibriVox recording picked on its page
   was still chosen after leaving the page and after a restart, and played. “Your copy” picked again was
