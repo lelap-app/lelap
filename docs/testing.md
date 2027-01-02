@@ -442,7 +442,7 @@ the rounds above. 43 `(you)` and 260 `(agent)` checks became 10 and 146.
 
 - **Build:** a release build of the change below, signed with a test key, on an Android 17 emulator at
   phone size. Not on a real phone.
-- **Changed** (#PR#): a kids profile can't choose the folder downloads go to, or move them back (M37).
+- **Changed** (#511): a kids profile can't choose the folder downloads go to, or move them back (M37).
 - **Passed:** with a folder chosen by a grown-up, a kids profile saw its name without “Choose” and “Move
   back”. A grown-up still had both, and both worked.
 - **Not tried:** the change with downloads in the folder, an SD card, and TalkBack.
