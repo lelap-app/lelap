@@ -51,7 +51,7 @@ describe('kids profile', () => {
     expect(listBooks(db, kid, 'title')).toEqual([]);
   });
 
-  it('only a grown-up chooses the audiobooks folder, which is everyone’s', () => {
+  it('only a grown-up chooses the audiobooks and download folders, which are everyone’s', () => {
     const db = createTestDb();
     const adult = createProfile(db, { name: 'Pat', avatar: null, kids: false }, 1, newId);
     const kid = createProfile(db, { name: 'Ida', avatar: null, kids: true }, 1, newId);

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import type { Meta, Stream } from '@lelap/sdk';
 import { asc, eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -22,6 +24,8 @@ import {
   planDownload,
   removeDownload,
   requestDownload,
+  FOLDER_ERRORS,
+  isFolderError,
 } from './downloads';
 import { getBook, listBooks } from './library/queries';
 import { DEFAULT_PROFILE_ID as ME } from './profiles';
@@ -574,5 +578,28 @@ describe('moveCheckInterval', () => {
   it('does not wait for a folder out of reach or a move that stopped', () => {
     expect(moveCheckInterval({ ...settled, waiting: 1, available: false })).toBe(false);
     expect(moveCheckInterval({ ...settled, waiting: 1, error: 'No space' })).toBe(false);
+  });
+});
+
+describe('a download folder that can’t be used', () => {
+  const ms: Record<string, string> = {
+    [FOLDER_ERRORS[0]]: 'Folder muat turun tidak dapat dicapai.',
+  };
+  const isLineOf = (line: string, text: string) => line === text || ms[text] === line;
+
+  it('is told from other errors, in whichever language the error was kept', () => {
+    for (const error of FOLDER_ERRORS) expect(isFolderError(error, isLineOf)).toBe(true);
+    expect(isFolderError('Folder muat turun tidak dapat dicapai.', isLineOf)).toBe(true);
+    expect(isFolderError('The server did not answer in time.', isLineOf)).toBe(false);
+  });
+
+  it('is named in the very words of the Android code', () => {
+    const kotlin = [
+      'download/android/src/main/java/app/lelap/download/DownloadWorker.kt',
+      'text/android/src/main/java/app/lelap/text/Reasons.kt',
+    ]
+      .map((file) => readFileSync(new URL(`../../../modules/${file}`, import.meta.url), 'utf8'))
+      .join('\n');
+    for (const error of FOLDER_ERRORS) expect(kotlin).toContain(`"${error}"`);
   });
 });

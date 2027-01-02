@@ -11,6 +11,7 @@ import {
   cancelDownload,
   deleteDownload,
   describeDownload,
+  downloadError,
   lacksNewParts,
   useDownloadStatuses,
 } from '../downloads';
@@ -92,7 +93,7 @@ export function DownloadButton({
   const onPress = () => {
     if (lacksNewParts(entry)) return askNewParts(entry, (task) => void run(task));
     if (!view.failed) return remove();
-    showAlert(t('Download failed'), entry.error ?? undefined, [
+    showAlert(t('Download failed'), downloadError(entry.error) ?? undefined, [
       { text: t('Close'), style: 'cancel' },
       {
         text: entry.savedParts > 0 ? t('Cancel download') : t('Remove'),

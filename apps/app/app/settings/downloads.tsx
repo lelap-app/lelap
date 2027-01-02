@@ -1,5 +1,5 @@
 // Settings → Downloads and storage: Wi-Fi and charging rules, the folder, what is kept.
-import { listDownloads } from '@lelap/core';
+import { canChooseFolder, listDownloads } from '@lelap/core';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 
@@ -17,6 +17,7 @@ import { t } from '../../src/i18n';
 import { CHOOSE_LOCATION } from '../../src/platform/downloads';
 import { LOCAL_FOLDERS } from '../../src/platform/library';
 import { useLibrary } from '../../src/player';
+import { profileId } from '../../src/profile';
 import { LinkRow, Row, SettingsPage } from '../../src/settings/rows';
 import { useSettingsState } from '../../src/settings/state';
 
@@ -71,6 +72,7 @@ export default function DownloadSettings() {
 /** Where downloads go: inside Lelap, or a folder such as one on the SD card (Android only). */
 function DownloadFolderRow() {
   const location = useDownloadLocation();
+  const mayChoose = canChooseFolder(db, profileId);
   const act = (task: () => Promise<void>) =>
     void task().catch((error: unknown) =>
       showAlert(t('Download folder'), error instanceof Error ? error.message : String(error)),
@@ -88,9 +90,9 @@ function DownloadFolderRow() {
   return (
     <>
       <Row label={t('Download folder')} detail={location ? describeLocation(location) : ''}>
-        <TextButton text={t('Choose')} onPress={() => act(chooseDownloadFolder)} />
+        {mayChoose && <TextButton text={t('Choose')} onPress={() => act(chooseDownloadFolder)} />}
       </Row>
-      {location?.uri != null && (
+      {mayChoose && location?.uri != null && (
         <Row
           label={t('Back inside Lelap')}
           detail={t('Downloads move back to the app’s own storage.')}
